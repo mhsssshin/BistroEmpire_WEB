@@ -1,0 +1,63 @@
+# Milestones — Bistro Empire
+
+Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
+start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
+
+Status: **pre-development** (no source code yet). Last plan update: 2026-12-12.
+
+| Milestone | Goal | Exit criteria |
+|---|---|---|
+| **M0 Foundation** | Tooling, engine loop, SDK adapter, test harnesses | Blank venue boots in < 2 s with `gameplayStart`; `npm test`, `test:e2e` (E01), `release` run green |
+| **M1 Active Kitchen Core** | PRD Stage A: walk, cook-assist, serve, collect cash, build pads, onboarding | First serve ≤ 10 s, first pad ≤ 25 s in e2e; determinism test green on V1 |
+| **M2 Automation & Economy** | Save, upgrades, Chef/Runner/Cashier, bottleneck hint, rushes, juice & audio, balance bot v1 | B1–B5, B13–B15 pass on V1; save survives reload |
+| **M3 Progression & Retention** | Stars, Golden Stars, 5 venues, royalty, offline, cards, missions, login calendar, Michelin, i18n | B6–B11, B14–B16 pass; offline modal e2e; EN/KO |
+| **M4 SDK & Monetization** | 5 rewarded placements, midgame pacing, ads-unavailable paths, lifecycle, determinism/perf/responsive suites | All ad e2e tests; 10 QA sizes; Hz suite; perf budgets |
+| **M5 Polish & Art** | Art pass, venue identity, mobile UX, accessibility of text | Screens reviewed at 10 sizes; size ≤ 5 MB |
+| **M6 Release** | QA pass, store assets, release zip, handoff | QA_CHECKLIST all ✅ or ⏳(portal-only); zip + covers + videos + listing committed |
+
+## M0 Foundation
+- [ ] [T01 Project scaffold and guard rails](tasks/T01-scaffold.md)
+- [ ] [T02 Engine loop, fixed stepper, clock, RNG, stage](tasks/T02-engine-loop.md)
+- [ ] [T03 CrazyGames adapter, stub, flags, test hooks, release zip](tasks/T03-sdk-adapter.md)
+
+## M1 Active Kitchen Core
+- [ ] [T04 Venue data model, Venue 1 layout, grid and renderer](tasks/T04-venue-world.md)
+- [ ] [T05 Player movement, input and camera](tasks/T05-player-input.md)
+- [ ] [T06 Customers, tables and spawner](tasks/T06-customers.md)
+- [ ] [T07 Cooking, carrying, serving and cash stacks](tasks/T07-cook-serve-cash.md)
+- [ ] [T08 Build pads, onboarding arrows and core HUD](tasks/T08-pads-onboarding-hud.md)
+
+## M2 Automation & Economy
+- [ ] [T09 Save manager](tasks/T09-save.md)
+- [ ] [T10 Economy formulas and UPGRADES panel](tasks/T10-economy-upgrades.md)
+- [ ] [T11 Staff AI and STAFF panel](tasks/T11-staff.md)
+- [ ] [T12 Bottleneck hint and customer patience](tasks/T12-bottleneck.md)
+- [ ] [T13 Lunch Rush and VIP Critic](tasks/T13-events.md)
+- [ ] [T14 Juice and audio](tasks/T14-juice-audio.md)
+- [ ] [T15 Balance bot harness v1](tasks/T15-balance-v1.md)
+
+## M3 Progression & Retention
+- [ ] [T16 Stars, Golden Stars, Star Review, next goal](tasks/T16-stars.md)
+- [ ] [T17 Venues 2–5, transition, royalty, VENUES tab](tasks/T17-venues.md)
+- [ ] [T18 Offline earnings](tasks/T18-offline.md)
+- [ ] [T19 Cards and crates](tasks/T19-cards.md)
+- [ ] [T20 Missions, achievements, login calendar, gems, Michelin](tasks/T20-missions-gems.md)
+- [ ] [T21 Localization EN/KO](tasks/T21-i18n.md)
+- [ ] [T22 Balance pass: full game](tasks/T22-balance-full.md)
+
+## M4 SDK & Monetization
+- [ ] [T23 AdFlow and the five rewarded placements](tasks/T23-rewarded.md)
+- [ ] [T24 Midgame pacing, lifecycle events, ads-unavailable paths](tasks/T24-midgame-lifecycle.md)
+- [ ] [T25 Determinism, responsive and performance suites](tasks/T25-suites.md)
+
+## M5 Polish & Art
+- [ ] [T26 Art pass and venue identity](tasks/T26-art.md)
+- [ ] [T27 UX polish and mobile](tasks/T27-ux-mobile.md)
+
+## M6 Release
+- [ ] [T28 QA pass](tasks/T28-qa-pass.md)
+- [ ] [T29 Store assets and listing](tasks/T29-store-assets.md)
+- [ ] [T30 Release build and handoff](tasks/T30-release.md)
+
+## Post-launch (not scheduled)
+- Season prestige "Grand Re-Opening" (OPEN Q6), menu banner experiment (OPEN Q8), cover A/B tests after Full Launch.

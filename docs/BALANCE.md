@@ -1,0 +1,135 @@
+# Balance — Bistro Empire
+
+Economy model, formulas, starting values, targets, and how the balance simulation proves them.
+Starting values marked `(tune)` are expected to move; when they do, update the table here in the same commit as
+`src/data/balance.ts`. Targets do **not** move without the user's agreement.
+
+## 1. Economy model
+
+Income is produced by a 4-stage pipeline per venue. At any moment the venue's throughput is the minimum of the stages:
+
+```
+demand        = arrivalsPerSec(venue, rush, cards)                       customers/s
+seating       = cleanTables / avgDiningSec                               customers/s that can sit
+cooking       = Σ_station  chefPresent ? 1 / cookSec_eff : playerAssist   dishes/s
+delivery      = (runners * carry_eff * speed_eff) / avgTripTiles  (+ player)
+checkout      = (cashiers * speed_eff) / (avgTripTiles + settleSec_eff)  (+ player)
+throughput    = min(demand, seating, cooking, delivery, checkout)
+income/s      = throughput × avgDishPrice × (1 + tipChance × tipMult) × globalMult × boostMult
+```
+`Bottleneck` = the stage with the smallest value (ties → earliest in the list). It drives the hint (PRD v1.1 §2.1).
+
+### Global multiplier
+```
+globalMult = (1 + goldenStarPer_eff × goldenStars) × (1 + 0.10 × michelinLevel) × (1 + allProfitCard)
+goldenStarPer_eff = 0.10 + franchiseMogul card points / 100
+```
+
+## 2. Formulas
+
+| Quantity | Formula | Start values |
+|---|---|---|
+| Station level cost | `baseCost × costMult × 1.15^Lv` | growth 1.15 (PRD) |
+| Dish price | `basePrice × priceMult × (1 + 0.25·Lv) × 2^m`, m = milestones reached among 10/25/50/100 | PRD |
+| Cook time | `cookSec / (1 + 0.05·chefCookLv) × (1 − sharpKnives)` | +5%/lv (tune) |
+| Staff speed | `baseSpeed × (1 + 0.06·speedLv) × (1 + quickFeet)` | tiles/s: player 4.0, runner 3.2, cashier 3.0 (tune) |
+| Runner carry | `1 + carryLv` (max 5) `+ bigTrays` | PRD 1→5 |
+| Staff upgrade cost | `baseCost × costMult × 1.6^lv` | growth 1.6 (tune) |
+| Hire cost n-th | table per role × costMult | (tune) |
+| Tip | chance `0.10 + friendlySmile`, tip = 25% of price; rush/critic × 2 | (tune) |
+| Golden Stars | +1 per star (max 25), each +10% global | `0.10` (tune) |
+| Royalty | `0.05 × autoIncomeAtLeave` per past venue, online and offline | 5% (tune) |
+| Offline | `clamp(away, 0, cap) × (autoIncomePerSec × offlineRate + royaltyPerSec)`, 0 if away < 300 s | rate 0.10, cap 8 h (tune) |
+| Investor (rewarded) | `5 × 60 × baseIncomePerSec × (1 + luckyCoin)`, **boost excluded** | 5 min, cooldown 300 s (tune) |
+| Boost (rewarded/15◆) | ×2 profit and move speed, +5 min, cap 15 min, ad only if remaining ≤ 10 min | PRD + R4 |
+| Daily gems (rewarded) | +25◆, 5/day | PRD |
+| Crate | free every 4 h, ad every 2 h, 30◆ any time; 70/25/5 | PRD v1.1 |
+| Michelin | +10% global per level, 100/200/400/800/1600◆ | (tune) |
+| Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | (tune) |
+| Venue seed cash | 3 × first pad cost of the new venue × costMult | (tune) |
+
+### Venue 1 starting values (tune)
+A quick greedy model of the PRD formulas showed that with `baseCost ≈ 2 × basePrice` the bot buys something every ~9 s,
+far faster than the 20–40 s target; with base costs about 4× higher the cadence lands at 20–37 s. Start here:
+
+| Station | Unlock pad | basePrice | baseCost | cookSec |
+|---|---|---|---|---|
+| Skewers | free (start) | 4 | 32 | 3.0 |
+| Tacos | 1,000 | 22 | 240 | 4.0 |
+| Lemonade | 12,000 | 180 | 2,800 | 4.5 |
+| Churros | 120,000 | 1,500 | 32,000 | 5.0 |
+
+Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune). First Chef pad ≈ `$400`, first Runner
+≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
+
+Venues 2–5 reuse the same relative structure × `priceMult = costMult` (4/16/65/250). Real acceleration between venues
+comes from Golden Stars (+50% after venue 1), cards and Michelin; venue length grows because star goals ask for more.
+
+### Important interaction: ad multipliers compound
+On an exponential cost curve a constant income multiplier compresses progress much more than linearly. In the greedy
+model, 2× income over 20 minutes unlocked twice as many stations, and 3× unlocked all four. The PRD's original
+settings (always-on 2× boost + investor every 4 min worth 8 min of *boosted* income) give an ad-heavy player roughly
+4–6× income, which would burn through the five venues several times faster than a non-ad player. That is why v1.1
+excludes boost from the investor reward, lengthens its cooldown, and the sim has a compression target (§3).
+
+## 3. Targets (what the sim must prove)
+
+Bots (in `tests/balance/bots.ts`, driving the real `sim/` headless):
+- **casual**: reacts every 2.5 s, buys the cheapest available thing, walks to the nearest cash stack, ignores hints.
+- **good** (reasonable player): reacts every 1.0 s, follows the bottleneck hint, buys best income-per-cost, collects
+  cash in a route, uses gems on boosts when ≥ 15◆, opens free crates.
+- **admax**: *good* + accepts every rewarded offer the moment it is enabled (boost, investor, daily gems, crate,
+  offline 2×). Never uses midgame (not a choice).
+- **noad**: *good* with ads unavailable (Basic Launch / adblock path).
+
+All runs: 1× speed, 40 seeds per row unless stated, active sessions of 20 min separated by simulated offline gaps
+(0 h, 1 h, 8 h, 20 h) where noted.
+
+| ID | Target | Bot | Pass condition |
+|---|---|---|---|
+| B1 | First serve | good, casual | ≤ 10 s / ≤ 20 s (95th pct) |
+| B2 | First pad unlock (table 2) | good | ≤ 25 s |
+| B3 | First hire | good | 90–150 s |
+| B4 | Purchase cadence, first 30 min | good | median gap 20–40 s; no gap > 90 s; casual no gap > 150 s |
+| B5 | "Always something affordable" | good | in ≥ 90% of 10-s samples, something becomes affordable within 40 s |
+| B6 | Venue durations (active minutes) | good | V1 10–14, V2 15–22, V3 22–32, V4 30–45, V5 45–70 |
+| B7 | Venue durations | casual | each ≤ 2.0× the good bot's |
+| B8 | Ad compression | admax vs good | each venue time ≥ 0.45× good (ads help ≤ ~2.2×) |
+| B9 | Gem parity | noad | earns ≥ 60◆ per active hour in V1–V3 (boost every ~15 min possible) |
+| B10 | Offline value | good | 8 h away ⇒ claim(1×) = 30–60 min of the online income at leave time; 20 h away = same as 8 h (cap) |
+| B11 | Return hook | good | after an 8 h gap, the 1× claim buys ≥ 3 meaningful purchases |
+| B12 | Rewarded engagement potential | admax | 3–6 rewarded ads per 15-min session after minute 2 (frequency check, not revenue) |
+| B13 | No dead ends | all | no 3-min window without any purchase made (casual: 4 min) |
+| B14 | Bottleneck variety | good | in V1–V3 each of cooking, delivery, checkout is the bottleneck ≥ 10% of the time |
+| B15 | Customers leaving | good | < 5% of customers leave sad; casual < 15% |
+| B16 | Number range | admax, 5 h | max cash < 1e30, no NaN/Infinity |
+
+## 4. How the balance sim works
+
+```
+npm run balance                 # all rows, writes tests/balance-report.json and prints the table
+BOTS=good,admax VENUES=1,2 SEEDS=10 npm run balance   # subset (sandbox 2-min limit friendly)
+```
+- Built with esbuild from `tests/balance/run.ts` → runs `World` at max speed (no rendering), ~200× real time target.
+- Each bot gets the same command API as the UI (buy/hire/boost…) and a `MoveIntent` steering function (path to target).
+- Wall-clock features (cooldowns, offline, daily) use a `FakeClock` advanced together with sim time (+ the gaps).
+- Output per row: percentiles for each target metric, pass/fail per ID, top bottleneck shares, purchase-gap histogram,
+  venue time distribution, gem in/out, ads accepted.
+- The report is committed. `docs/QA_CHECKLIST.md` links the latest run (date, commit).
+
+Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
+adjust the parameter that the failing metric depends on most (table in §5), never the target.
+
+## 5. Tuning levers
+
+| Failing target | Primary lever | Secondary |
+|---|---|---|
+| B3 first hire too late | first Chef pad cost | Skewers basePrice |
+| B4 cadence too fast | station baseCost ↑ | pad costs ↑ |
+| B4 cadence too slow / B13 | pad spacing (insert cheap decor/table pads) | basePrice ↑ |
+| B6 venue too long | star goal 5 thresholds ↓ | franchise fee ↓ |
+| B8 ads too strong | investor minutes ↓, boost cap ↓ | offline 2× unchanged |
+| B9 gems too few | mission rewards ↑ | star gem rewards ↑ |
+| B10 offline | offlineRate | cap stays 8 h |
+| B14 one stage always limits | that stage's base speed / hire cost | cook times |
+| B15 customers leaving | patienceSec ↑ | spawn interval ↑ |

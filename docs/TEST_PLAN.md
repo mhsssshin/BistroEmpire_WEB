@@ -1,0 +1,93 @@
+# Test plan — Bistro Empire
+
+Four layers, all runnable headless in a sandbox (each command chunkable to < 2 minutes):
+
+| Layer | Command | Runs against | Report |
+|---|---|---|---|
+| 1. Sim/unit | `npm test` | `src/sim`, `src/data`, pure app logic, bundled with esbuild into Node | console + exit code |
+| 2. Determinism | `npm test` (`determinism.*`) | `World` with recorded input logs | console |
+| 3. Balance | `npm run balance` | bots on the real sim | `tests/balance-report.json` |
+| 4. E2E | `npm run build && npm run test:e2e` | `dist/` in Playwright Chromium via `tests/serve.mjs` | `tests/e2e-report.json`, `docs/screens/*.png` |
+| Bench | `npm run bench` | Venue 5 worst case | console + `tests/bench-report.json` |
+
+Chunking: `ONLY='^E0[1-5]' REPORT=/tmp/e2e-a.json npm run test:e2e`; merge reports with `node tests/e2e/merge.mjs`.
+Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
+
+## 1. Sim / unit tests (minimum set)
+| File | Covers |
+|---|---|
+| purity.test.ts | forbidden imports/globals in sim/data (bad fixture fails) |
+| stepper.test.ts, rng.test.ts | tick counts across frame patterns; PRNG sequence and fork |
+| grid.test.ts | walkability, A*, path cache invalidation |
+| data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
+| customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
+| automation-soak.test.ts | 30 sim-minutes full staff: income > 0 every minute, invariants hold |
+| economy.test.ts | golden values for every formula in BALANCE §2 |
+| bottleneck.test.ts, events.test.ts, stars.test.ts | crafted scenarios |
+| venue-transition.test.ts | reset/keep rules, royalty, progress percent monotonic |
+| offline.test.ts | FakeClock: <5 min, 2 h, 30 h cap, backwards clock, card bonuses |
+| cards.test.ts | odds (100k rolls ±0.5%), merge costs, overflow gems, passives |
+| missions.test.ts, daily.test.ts | draw rules, progress, local-midnight reset, clock tamper |
+| save.test.ts | round trip, migrations, sanitize fixtures, ≤ 30 KB |
+| adapter.test.ts | env selection, init timeout, ad outcome matrix (finished, unfilled, adblock, adCooldown, adsDisabled, other, throw, silent 60 s), data fallback |
+| adflow.test.ts | offer enablement rules (tutorial, cooldowns, caps, boost ≤ 10 min, unavailable), reward only on finish, midgame pacing (session < 180 s, tutorial, 30 s after rewarded) |
+| audio-mute.test.ts | effectiveMute truth table incl. SDK change listener |
+| i18n.test.ts | key parity EN/KO, interpolation, fallback |
+| format.test.ts | number formatting boundaries |
+
+## 2. Determinism
+- Record a 3-minute input log (scripted autopilot, purchases included) on Venue 1 and a 2-minute one on Venue 5 with full
+  staff and a rush.
+- Replay with frame patterns: fixed 30, 60, 144, 165, 240 Hz; random 50–200 Hz jitter (seeded); one 0.3 s hitch.
+- Pass: per-tick `hash(state)` identical to the 60 Hz baseline for every pattern; boost timer, rush timer, cook
+  progress, spawn times identical.
+- Also: save at tick N, load, continue ⇒ same hash as an uninterrupted run (save/load determinism).
+
+## 3. Balance
+Defined in `docs/BALANCE.md` §3 (B1–B16). The report includes the commit SHA and date; QA_CHECKLIST links it.
+
+## 4. E2E (Playwright, against `dist/`)
+Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; console errors fail the test.
+
+| ID | Test |
+|---|---|
+| E00 | Smoke: canvas present, no console errors |
+| E00b | Resize 821×462 → 1920×1080 → 800×450 keeps 16:9 letterbox, static cache rebuilt |
+| E00c | SDK script blocked (route abort) → boots with stub within 10 s |
+| E01 | Boot → interactive (venue visible, input accepted) ≤ 5 s; `loadingStart, loadingStop, gameplayStart` in order; 0 clicks |
+| E02 | Scripted first loop: first serve ≤ 10 s, cash banked |
+| E02b | Onboarding arrows: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after |
+| E03 | Arrows/Space/Tab don't scroll the page; WASD and physical ZQSD move; Escape bound to nothing |
+| E05 | Each of the 5 rewarded offers: ad button and alternative(s) equal bounding boxes (±1 px), video icon + "Ad" label, visible at first paint of the modal/drawer |
+| E06 | Cooldowns/caps: daily gems 5/5 then disabled with note; crate ad timer; boost ad disabled while > 10 min remaining; investor badge hidden during cooldown |
+| E07 | No ad request on: opening tabs, settings, buying, hiring, moving. Midgame only on Venue Opening / Star Review CONTINUE; none in first 180 s; none within 30 s after rewarded |
+| E08 | `?adfail=1`: rewarded → inline "Ad unavailable — try again later", spinner gone, no reward, game resumes |
+| E09 | `?adblock=1`: rewarded buttons disabled with note (no popup), alternatives work, venue 1 → 2 path completes |
+| E10 | `?adsdisabled=1` (Basic Launch): midgame errors → continue immediately; no dead buttons; full flow completes |
+| E11 | Locale: `en`, `fr-FR` → English; `ko-KR` → Korean; toggle persists |
+| E12 | Mute: HUD + M; `?muteAudio=true` cannot be overridden; persisted; audio muted only between adStarted and adFinished |
+| E13 | Mobile 800×450 with `device.type=mobile`: joystick works via CDP touch, tabs ≥ 44 px, nothing off-screen |
+| E14 | 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |
+| E15 | Inside a CrazyGames-style iframe (907×510) resized after load: no errors, layout correct |
+| E17 | Save/reload: pads, levels, staff, cash, gems, settings restored |
+| E18 | Window blur / visibility hidden freezes sim (tick counter) without SDK calls; focus resumes |
+| E19 | Hygiene: no absolute URLs except the SDK, no `<a>` tags, no fullscreen API use, file count, size |
+| E20 | Real SDK v3 in local mode: call log `init:local, loadingStart, data.getItem, loadingStop, gameplayStart, …, requestAd:rewarded, adStarted, adFinished, gameplayStart`, `data.setItem` after unlock, zero page errors |
+| E21 | Panels pause: opening UPGRADES sends gameplayStop and freezes ticks; buy works; closing sends gameplayStart |
+| E22 | Star Review flow: star 2 → modal (gameplayStop) → CONTINUE → (midgame if allowed) → gameplayStart |
+| E23 | Open venue 2 (test hooks give cash/stars): Venue Opening modal, `happytime`, cash reset, royalty active, progress reported |
+| E24 | Offline modal via `?clock=`: 2 h away → amount matches formula; CLAIM 1× and Ad 2× equal size; 2× via stub ad |
+| E25 | Free crate + merge + odds text visible |
+| E26 | Every rewarded reward shows a confirmation toast after adFinished |
+| E27 | Lifecycle pairing over a scripted 5-minute session: never two gameplayStart or two gameplayStop in a row |
+| E28 | Soak 10 min at venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, JS heap growth < 20 MB, frame time p95 logged |
+
+## 5. Performance
+- `npm run bench`: Venue 5, all stations Lv 100, full staff, rush active, max customers; 3,600 ticks.
+  Pass: sim p95 ≤ 2 ms/tick on the dev laptop; record machine in the report.
+- Render budget checked in E28 (Chromium, 1280×720, DPR 1): p95 frame ≤ 8 ms of script+render time (Performance API).
+- Chromebook 4 GB and Safari/iOS are ⏳ manual checks (QA_CHECKLIST).
+
+## 6. Visual review
+Every task that changes screens re-captures at least 821×462 and 1920×1080; T25 and T28 capture all 10 sizes plus mobile.
+The agent opens each image and looks for clipping, overlap, unreadable text, wrong colors before marking done.

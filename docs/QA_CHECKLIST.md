@@ -1,0 +1,95 @@
+# QA checklist — CrazyGames + PRD
+
+Status legend: ⬜ not yet · ✅ verified automatically · 👁 verified by review · ⏳ needs the CrazyGames portal / real
+device. Each row names the test that proves it (see `docs/TEST_PLAN.md`). Requirements re-checked against
+docs.crazygames.com on **2026-12-12**; re-check the linked pages before the final QA pass (T28) because they change
+(e.g. CTR became a Basic Launch metric on 2026-11-23).
+
+Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
+[Gameplay](https://docs.crazygames.com/requirements/gameplay/) ·
+[Advertisement](https://docs.crazygames.com/requirements/ads/) ·
+[Account integration / Progress save](https://docs.crazygames.com/requirements/account-integration/) ·
+[Game covers](https://docs.crazygames.com/requirements/game-covers/) ·
+[Quality guidelines](https://docs.crazygames.com/requirements/quality/) ·
+[SDK Game](https://docs.crazygames.com/sdk/game/) · [SDK Video ads](https://docs.crazygames.com/sdk/video-ads/) ·
+[SDK Data](https://docs.crazygames.com/sdk/data/) · [SDK User](https://docs.crazygames.com/sdk/user/) ·
+[CrazyGames App](https://docs.crazygames.com/resources/crazygames-app/) ·
+[Basic Launch Guide](https://docs.crazygames.com/resources/basic-launch-metrics/)
+
+## A. Technical
+| # | Requirement | Test | Status |
+|---|---|---|---|
+| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ⬜ |
+| A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ⬜ |
+| A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ⬜ / ⏳ |
+| A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ⬜ / ⏳ |
+| A5 | Mouse, keyboard and touch supported | E03, E13 | ⬜ |
+| A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ⬜ / ⏳ |
+| A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ⬜ |
+| A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
+| A9 | iOS AudioContext resumed on `touchend`/click | code review; device | ⬜ / ⏳ |
+| A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
+| A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ |
+| A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ⬜ / ⏳ |
+| A13 | No extra personal data collected (no privacy notice needed) | review | ⬜ |
+
+## B. Gameplay & quality
+| # | Requirement | Test | Status |
+|---|---|---|---|
+| B1 | Readable at DPR 1 at all 10 sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) | E14 + 👁 screens | ⬜ |
+| B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ⬜ |
+| B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ⬜ |
+| B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ⬜ |
+| B5 | Loads quickly, no errors or crashes | E01, E28 | ⬜ |
+| B6 | Original name, assets and content; no copyrighted brands | 👁 | ⬜ |
+| B7 | No custom fullscreen button | E19 | ⬜ |
+| B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
+| B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
+| B10 | Lands in gameplay immediately (0 clicks) | E01 | ⬜ |
+| B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ |
+| B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ⬜ |
+
+## C. Advertisement
+| # | Requirement | Test | Status |
+|---|---|---|---|
+| C1 | Only SDK ads | E19 + review | ⬜ |
+| C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ⬜ |
+| C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ⬜ |
+| C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ⬜ |
+| C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ⬜ |
+| C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ⬜ |
+| C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ⬜ |
+| C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ⬜ |
+| C9 | Rewarded buttons never on an active gameplay screen | E07 + 👁 | ⬜ |
+| C10 | Consistent location; not misleading; skip/alternative same size, font, color; shown immediately | E05 | ⬜ |
+| C11 | Video icon (and "Ad") on every rewarded button | E05 | ⬜ |
+| C12 | Non-ad alternative for every reward (gems / claim 1× / no thanks) | E05 | ⬜ |
+| C13 | Reward clearly shown on `adFinished`; nothing on `adError` | E26, E08 | ⬜ |
+| C14 | Adblock: playable without penalty; blocked features show an inline notice, not a popup; no clickable dead buttons | E09 | ⬜ |
+| C15 | No ads before reasonable gameplay: no rewarded offers before the first-session tutorial ends (~120 s; the Offline 2× offer for returning players is exempt), no midgame in the first 180 s of any session | E07 | ⬜ |
+| C16 | No in-game banners in v1 (OPEN Q8) | review | ⬜ |
+
+## D. PRD-specific
+| # | Check | Test | Status |
+|---|---|---|---|
+| D1 | First serve ≤ 10 s, first pad ≤ 25 s, first hire 1:30–2:30 | E02, E02b, B1–B3 | ⬜ |
+| D2 | Bottleneck hint shows the right stage | bottleneck.test, 👁 | ⬜ |
+| D3 | Rush every 3 min, first after 4 min | events.test | ⬜ |
+| D4 | Stars, Golden Stars, Star Review, next-goal line | stars.test, E22 | ⬜ |
+| D5 | 5 venues open in order; royalty; cash reset rules | venue-transition.test, E23 | ⬜ |
+| D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ⬜ |
+| D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ⬜ |
+| D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ⬜ |
+| D9 | Balance targets B1–B16 | balance-report.json | ⬜ |
+| D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ⬜ |
+| D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ⬜ |
+| D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | ⬜ |
+
+## E. Store & submission (portal, user's step)
+| # | Item | Status |
+|---|---|---|
+| E1 | 3 covers 1920×1080, 800×1200, 800×800; title only; no borders/“Play”/logos | ⬜ |
+| E2 | 2 preview videos 15–20 s, 1080p 16:9 + 2:3, ≤ 50 MB, no sound, cover as first frame, no cursor/black bars/promo text | ⬜ |
+| E3 | Upload zip as HTML5; orientation landscape; mobile yes; Progress save = Data module | ⏳ |
+| E4 | Preview/QA tool: SDK events, demo ads, `SDK.data` saves visible | ⏳ |
+| E5 | Basic Launch watch: play time, D1, conversion, CTR (7 days and ≥ 500 plays, max 21 days) | ⏳ |

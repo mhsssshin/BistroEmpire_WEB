@@ -1,0 +1,267 @@
+# Architecture — Bistro Empire
+
+Interfaces and pseudocode only. No implementation lives in this document; it is the contract the code must meet.
+Spec: `docs/PRD_v1.1.md`. Data types: `docs/DATA_SCHEMAS.md`. Numbers: `docs/BALANCE.md`.
+
+## 1. Module layout
+
+```
+index.html                 SDK v3 <script> first in <head>; #stage (canvas), #hud, #panels, #modals, #blocker (ad spinner)
+src/
+  main.ts                  boot sequence (§3)
+  core/
+    Engine.ts              rAF loop, FixedStepper (60 Hz), interpolation alpha, letterboxed 16:9 stage, resize handling
+    FixedStepper.ts        accumulate(dtSec) -> steps; manual mode for tests (?manual=1)
+    Clock.ts               interface Clock { now(): number; today(): string }  (SystemClock, FakeClock)
+    Rng.ts                 mulberry32 + fork(label)
+    InputManager.ts        keyboard (event.code), mouse drag, floating joystick; emits MoveIntent per tick
+    AudioManager.ts        Web Audio synth SFX + BGM; effectiveMute = sdkMute || userMute || adPlaying
+    SaveManager.ts         load/migrate/sanitize/save; autosave policy (§7)
+    EventBus.ts            typed pub/sub between sim -> ui/app (one-way: sim emits, never subscribes to ui)
+  sdk/
+    CrazyGamesAdapter.ts   the only code touching window.CrazyGames (§8)
+    SdkStub.ts             stub with QA flags (?adfail, ?adblock, ?adsdisabled, ?adfast, ?muteAudio)
+  sim/                     PURE (no DOM, no wall clock, no Math.random)
+    World.ts               owns state, rng, tick(); composes systems below
+    state.ts               SimState type (serializable subset -> save)
+    grid.ts                tile grid, walkable mask, A* (cached paths per venue layout), spatial queries
+    agents/Player.ts       movement, auto-interact radius, carry stack
+    agents/Chef.ts         station-bound cook state machine
+    agents/Runner.ts       delivery state machine
+    agents/Cashier.ts      table settle state machine
+    agents/Customer.ts     customer state machine + patience
+    systems/Spawner.ts     customer arrivals (rate from balance, rush multiplier)
+    systems/Stations.ts    order queues, cook progress, output counter slots
+    systems/Tables.ts      seats, dirty/clean, cash stacks
+    systems/Pads.ts        build pads: drain cash while player stands on pad, unlock effects
+    systems/Events.ts      Lunch Rush / VIP Critic scheduler (ticks)
+    systems/Bottleneck.ts  every 120 ticks compute the limiting stage -> hint
+    systems/Stars.ts       evaluate StarGoals, award stars, Golden Stars
+    systems/Boost.ts       remaining boost ticks, multiplier
+    economy.ts             pure formulas (cost, price, income/s, investor reward, offline, royalty, number format input)
+    missions.ts            daily mission progress (event-driven)
+    cards.ts               crate roll (rng), merge, passive aggregation
+    offline.ts             offline earnings computation (pure, takes clock values)
+    hash.ts                stable state hash for determinism tests
+  data/
+    balance.ts             every tunable (single object, typed)
+    venues.ts stations.ts staff.ts cards.ts missions.ts achievements.ts loginCalendar.ts
+    locales/en.ts ko.ts    string tables
+  app/
+    AppStateMachine.ts     top-level states (§4.1)
+    AdFlow.ts              rewarded/midgame orchestration (§4.7), pacing rules
+    Progression.ts         venue transition, Star Review, reportGameCompletedPercentage, setGameContext
+    Daily.ts               daily reset, login calendar, daily ad cap, free crate timer (wall clock)
+  ui/
+    Renderer.ts            layers: static (cached) floor/walls/furniture; dynamic agents/food/cash; FX; world labels
+    Camera.ts              follow player with dead zone; clamp to venue bounds
+    Hud.ts                 DOM HUD (cash, gems, $/s, star bar + next goal, mission badge, investor badge, mute, pause)
+    Panels.ts              bottom tabs: UPGRADES, STAFF, CARDS, BOOST(+SHOP), VENUES
+    Modals.ts              Offline, Investor, Star Review, Venue Opening, Pause/Settings, Crate result, Login calendar
+    AdButtons.ts           RewardOffer component: ad button + alternative(s), equal size by construction
+    Juice.ts               particles (cap 300), tweens (overshoot spring), cash magnet arcs
+    format.ts              number formatting K/M/B/T/Qa/Qi/e
+  debug/
+    hooks.ts               window.__be when ?test=1 (state(), step(n), setClock(ms), give(cash,gems), autopilot(on))
+    flags.ts               URL flag parsing (read once at boot)
+scripts/                   zip_release, covers, record_preview, encode_preview, font subset, atlas (written in tasks)
+tests/                     sim tests, determinism, balance bots, e2e, static server, reports
+```
+
+Dependency direction (enforced by `npm run check:purity`):
+`data ← sim ← app → ui`, `app → sdk`, `app → core`, `ui → core`. `sim` and `data` import nothing outside themselves
+except `core/Rng` and `core/Clock` *types* (the Clock value is passed in, never imported as a singleton).
+
+## 2. Data flow
+
+```
+ Input (keys/drag/joystick) ──> InputManager ──MoveIntent──┐
+                                                             v
+ Clock (wall) ──> App/Daily ──commands──> World.tick(intent) x N fixed steps ──events──> EventBus
+                                   ^                 │                                         │
+ Panels/Modals (buy, hire, ...) ───┘                 └──> SimState (read-only to UI) ──> Renderer/Hud (interpolated)
+                                                                                               │
+ AdFlow <──offers/rewards── App ──> CrazyGamesAdapter (ads, data, game events)                 └──> AudioManager (SFX)
+ SaveManager <── App (autosave policy) ──> CrazyGamesAdapter.data
+```
+- UI never mutates SimState directly. It sends **commands** (`BuyStationLevel`, `UnlockPad` is implicit via standing,
+  `Hire`, `UpgradeStaff`, `ActivateBoost`, `ClaimInvestor`, `OpenCrate`, `MergeCard`, `OpenVenue`, `BuyMichelin`,
+  `ClaimMission`) that the World applies at the start of the next tick. Commands are logged for determinism replay.
+- Sim emits events (`Served{stationId,price,tip}`, `CashCollected{amount}`, `PadUnlocked{id}`, `StarEarned{venue,star}`,
+  `MilestoneReached{stationId,level}`, `CustomerLeft{reason}`, `RushStarted{kind}`, `Bottleneck{kind,targetId}` …) used
+  by UI juice, audio and missions.
+
+## 3. Boot sequence (pseudocode)
+
+```ts
+async function boot() {
+  const flags = parseFlags(location.search);
+  await sdk.init(flags);                       // real SDK on crazygames/local, stub otherwise; 9 s guard
+  sdk.loadingStart();
+  const clock = flags.clock ? new FakeClock(flags.clock) : new SystemClock();
+  const save = SaveManager.load(sdk, clock);   // migrate + sanitize; new save if none/corrupt
+  const locale = pickLocale(sdk.locale, save.settings.locale);
+  const world = World.fromSave(save, { seed: flags.seed ?? save.seed });
+  const offline = computeOffline(save, clock.now(), balance);   // pure
+  await assets.ready();                        // fonts, atlas; tiny
+  engine.start(world);                         // rendering starts; sim runs
+  sdk.loadingStop();
+  app.enter('Playing');                        // -> sdk.gameplayStart()
+  if (offline.amount > 0) app.openModal('Offline', offline);   // -> gameplayStop while open
+  sdk.reportGameCompletedPercentage(progressPercent(save));
+}
+```
+
+## 4. State machines
+
+### 4.1 App (top level)
+```
+Boot ──ready──> Playing
+Playing ──open tab──> Panel          (sim paused, gameplayStop)
+Panel ──close──> Playing             (gameplayStart)
+Playing|Panel ──modal──> Modal       (Offline, Investor, StarReview, VenueOpening, Pause, Crate, Calendar)
+Modal ──close──> previous            (gameplayStart only if previous == Playing)
+Any ──requestAd──> AdBlocking        (spinner, inputs blocked, sim paused, gameplayStop)
+AdBlocking ──adFinished|adError|timeout──> previous (+reward on adFinished only)
+Playing ──OpenVenue command──> VenueTransition ──CONTINUE──> [midgame?] ──> Playing (new venue)
+Playing ──window blur / hidden──> Suspended (sim paused, no SDK call) ──focus/visible──> Playing
+```
+Invariant tested in e2e: `gameplayStart`/`gameplayStop` alternate (adapter makes them idempotent) and the sim tick
+counter never advances in any state other than Playing.
+
+### 4.2 Customer
+```
+Arriving(path to door) -> Queueing(no clean free table; patience ticking) -> Walking(to table)
+-> Ordering(shows menu icon, picks station by weighted unlocked menu) -> Waiting(patience ticking; food en route)
+-> Eating(eatTicks) -> Paying(drops CashStack + tip on table; table becomes Dirty) -> Leaving -> Despawn
+Waiting|Queueing --patience <= 0--> LeavingSad (emote; no cash; order cancelled; event CustomerLeft{reason})
+VIP Critic: same machine, patience = criticWindow, on served within window -> tip x2 + star bonus event
+```
+
+### 4.3 Chef (bound to one station)
+```
+Idle --order in station queue & output slot free--> Cooking(progress += cookSpeed per tick)
+Cooking --progress>=1--> Plating(6 ticks) -> place dish on station output slot -> Idle
+(instant-cook card: on start, rng < p ⇒ progress = 1)
+```
+Without a Chef, the station cooks only while the Player stands in its interact radius (active phase).
+
+### 4.4 Runner
+```
+Idle --dish ready & customer waiting--> ToStation -> PickUp(up to carryCap dishes for distinct waiting customers)
+-> Delivering(route through targets, nearest-first) -> Idle
+```
+
+### 4.5 Cashier
+```
+Idle --table Dirty--> ToTable -> Settling(settleTicks; moves CashStack to the register pile) -> table Clean -> Idle
+```
+The **register pile** near the counter accumulates staff-collected cash; it is auto-banked (added to Cash) every tick
+when a Cashier is hired — design choice so the player is not forced to walk to the register late game. (Player-collected
+table cash is banked immediately with the magnet effect.)
+
+### 4.6 Player
+```
+Moving (intent) ; auto-interact each tick with the nearest interactable in radius, priority:
+  1. CashStack on table -> collect (magnet arc) and clean table if no Cashier is assigned to it
+  2. Pad -> drain cash at padDrainRate while standing (unlock when paid)
+  3. Station output -> pick up dish (carry stack up to playerCarryCap)
+  4. Waiting customer whose order is in the carry stack -> serve
+  5. Station without chef -> cook-assist (progress)
+```
+
+### 4.7 AdFlow (rewarded)
+```
+Offer shown (modal/drawer) with RewardOffer{adButton, alternatives[]}
+  adButton.enabled = sdk.adsAvailable && cooldownReady && capLeft && (tutorialDone || offer == Offline2x)
+  click ad -> state AdBlocking -> sdk.requestAd('rewarded', {adStarted: mute+pause, adFinished: grant+toast, adError: note})
+  click alternative -> spend gems / claim 1x / close, no ad
+Midgame (VenueOpening / StarReview CONTINUE):
+  if (sessionSec < 180 || !tutorialDone || now - lastRewardedEnd < 30 s) skip
+  else requestAd('midgame', …) ; any adError -> continue
+```
+
+### 4.8 Venue transition
+```
+Stars == 5 && cash >= franchiseFee -> VENUES tab shows OPEN button
+OPEN -> confirm -> save (royalty snapshot for current venue) -> VenueOpening modal (preview, happytime())
+CONTINUE -> [midgame per 4.7] -> World.loadVenue(next, seedCash) -> save -> reportGameCompletedPercentage -> Playing
+```
+
+## 5. Rendering
+- Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
+- 2.5D top-down: tiles 64 px logical, objects drawn with a vertical offset for height; sort dynamic objects by `y`.
+- Layers: (1) static cache: floor, walls, counters, decor (offscreen canvas per venue, rebuilt on resize/DPR/context
+  loss); (2) dynamic: tables, stations (with upgrade tier deco), cash stacks, agents, dishes; (3) FX: particles, magnet
+  arcs, popups; (4) world labels: order bubbles, bottleneck hint, pad price. HUD and panels are DOM above the canvas.
+- Interpolation: render position = lerp(prev, curr, alpha).
+- Art (OPEN Q4 default): characters and food icons from a sprite atlas (`public/assets/atlas.png` + json), environment
+  and UI drawn in code. Fallback: everything vector-drawn in code so the game works before art lands.
+
+## 6. Input
+- Keyboard: `KeyW/ArrowUp`, `KeyA/ArrowLeft`, `KeyS/ArrowDown`, `KeyD/ArrowRight` (event.code ⇒ AZERTY-safe),
+  `Digit1..5` tabs, `KeyU` upgrades, `KeyP` pause, `KeyM` mute. No `Escape`.
+- Mouse: press-and-drag anywhere on the canvas = move toward the pointer (relative vector from press point).
+- Touch (shown when `device.type` is mobile/tablet, or on first real touch event): floating joystick spawns at touch
+  point, radius 60 logical px, dead zone 10%.
+- Output per tick: `MoveIntent {x, y}` normalized, magnitude ≤ 1. Recorded in the input log for determinism tests.
+
+## 7. Save
+
+- Key: `bistro_empire_save_v1`. Value: `JSON.stringify(SaveV1)` (schema in `DATA_SCHEMAS.md` §9).
+- Load: `raw = adapter.getItem(key)` → parse → `migrate(obj)` (chain `v0→v1→…`) → `sanitize(obj)` (clamp numbers,
+  drop unknown ids, fill defaults) → if anything fails, keep the raw string under `bistro_empire_save_backup` and start
+  a new save (never crash).
+- Save policy: every 15 s of Playing; immediately on pad unlock, hire, venue open, star earned, crate open, merge,
+  claim, settings change; on `visibilitychange(hidden)` and `pagehide`. Coalesce: at most one write per second (the SDK
+  also debounces).
+- `lastSavedAt` and `autoIncomePerSec` are written on every save (used by offline calc).
+- Never store derived values that can be recomputed (income/s for display, star progress) except the two above.
+
+## 8. SDK adapter contract
+
+```ts
+type SdkEnv = 'crazygames' | 'local' | 'disabled' | 'stub';
+type AdKind = 'midgame' | 'rewarded';
+type AdResult = { ok: true } | { ok: false; code: 'unfilled'|'adblock'|'adCooldown'|'adsDisabled'|'timeout'|'busy'|'other' };
+
+interface CrazyGamesAdapter {
+  init(flags: Flags): Promise<void>;          // never throws; 9 s timeout; picks real SDK only for crazygames/local
+  readonly env: SdkEnv;
+  readonly adsAvailable: boolean;             // env not disabled, not adblock, not offline-mode-midgame, last error not adsDisabled
+  readonly adblock: boolean;
+  readonly locale: string;                    // systemInfo.locale || navigator.language || 'en'
+  readonly deviceType: 'desktop'|'tablet'|'mobile';
+  readonly applicationType: 'web'|'google_play_store'|'apple_store'|'pwa';
+  readonly isOfflineMode: boolean;
+  readonly muteAudio: boolean;
+  onMuteChange(fn: (muted: boolean) => void): void;
+
+  loadingStart(): void; loadingStop(): void;
+  setPlaying(on: boolean): void;              // idempotent gameplayStart/Stop
+  happytime(): void;
+  reportProgress(percent: number): void;      // reportGameCompletedPercentage, clamped 0..100, monotonic per session
+  setContext(ctx: Record<string, string|number>): void;
+
+  requestAd(kind: AdKind, hooks: { onStart(): void }): Promise<AdResult>;  // resolves exactly once; 60 s guard
+
+  data: { getItem(k: string): string|null; setItem(k: string, v: string): void; removeItem(k: string): void };
+  readonly calls: string[];                   // call log for tests (window.__be.sdk.calls)
+}
+```
+Rules: every method wraps the SDK in try/catch; `data` uses `SDK.data` in `crazygames`/`local`, localStorage otherwise
+(and as fallback when `SDK.data` throws `dataModuleDisabled`, logging a warning once). The stub honours the QA flags.
+
+## 9. Determinism
+- `World.tick(intent: MoveIntent, commands: Command[])` is the only mutator. Given `(seed, save, inputLog)`,
+  `hash(state)` after N ticks is identical regardless of how frames were chunked.
+- The Engine converts frame time to ticks; nothing in sim reads frame time.
+- Floating point: allowed; all ops happen in the same order every tick. Determinism is guaranteed within a runtime,
+  not across browsers (we never sync state across machines).
+
+## 10. Performance plan
+- Path cache per (venue layout version, from-cell, to-cell); invalidate on pad unlock.
+- Spatial hash for interact radius queries.
+- Object pools for particles, cash arcs, customers.
+- Customer cap per venue (`balance.maxCustomers[venue]`), dish cap per counter slot.
+- Bench script runs Venue 5 full staff + rush for 60 s of sim and reports ms/tick p50/p95.
