@@ -49,7 +49,7 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 | Tip | chance `0.10 + friendlySmile`, tip = 25% of price; rush/critic × 2 | (tune) |
 | Golden Stars | +1 per star (max 25), each +10% global | `0.10` (tune) |
 | Royalty | `0.05 × autoIncomeAtLeave` per past venue, online and offline | 5% (tune) |
-| Offline | `clamp(away, 0, cap) × (autoIncomePerSec × offlineRate + royaltyPerSec)`, 0 if away < 300 s | rate 0.10, cap 8 h (tune) |
+| Offline | `clamp(away, 0, cap) × (autoIncomePerSec × offlineRate + royaltyPerSec)`, 0 if away < 300 s | rate 0.10, cap 8 h (+ Night Owl hours) (tune); T18 `sim/offline.ts` |
 | Investor (rewarded) | `5 × 60 × baseIncomePerSec × (1 + luckyCoin)`, **boost excluded** | 5 min, cooldown 300 s (tune) |
 | Boost (rewarded/15◆) | ×2 profit and move speed, +5 min, cap 15 min, ad only if remaining ≤ 10 min | PRD + R4 |
 | Daily gems (rewarded) | +25◆, 5/day | PRD |
@@ -168,6 +168,15 @@ arrivals. Rows that need later cards print as pending with the card. T15 result 
 for every bot; **B6 fails** (the good bot has 8 of 11 Venue 1 pads at 30 min, Churros and the last table still far):
 Venue 1 length is tuned in T22 with stars (T16) and the venue flow (T17). The T15 hint fixes (full tables whose
 guests still wait count for kitchen/food; a queue in front of mostly dirty tables counts for tables) came from this run.
+
+T18 offline rows: offline pays staff-only income (PRD §3.4: runner-served, cashier-banked stacks; the player's own
+serving and boosts excluded), so B10 is measured against `autoIncomePerSec` at leave — the number the save keeps — on
+seeds that have it, and B11 counts purchases bought greedily (cheapest first) with the 8 h claim alone. 40 seeds, good
+bot, leave at 30 min: B10 48 min of staff income (8 h × 0.10, by construction), B11 p10 7 purchases — but only 17/40
+seeds have a cashier by then and the claim is ≈ 5 min of the total online income of a hands-on player. The return hook
+is therefore weak for a first-session Venue 1 player; tune with the venue length in T22 (earlier cashier, or B10
+against total income would need offlineRate ≈ 1.0, far from the PRD's 0.10). The staff-income window is seeded from
+the save on load, so a short session does not zero the next claim.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.

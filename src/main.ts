@@ -20,6 +20,9 @@ import { RateMeter, nextGoal } from './ui/guide';
 import { StarReview, StarToast } from './ui/StarReview';
 import { VenuesPanel } from './ui/VenuesPanel';
 import { VenueOpening } from './ui/VenueOpening';
+import { OfflineModal } from './ui/OfflineModal';
+import { awayText, upgradesReady } from './ui/offlineModel';
+import { computeOffline } from './sim/offline';
 import { completedPercent, gameContext, openNextVenue, returnHome, venueRows, visitVenue } from './app/venueFlow';
 import { starGoalLine, starReviewModel } from './ui/starsModel';
 import type { SimEvent } from './sim/events';
@@ -61,6 +64,9 @@ async function boot(): Promise<void> {
   const clock = flags.clock !== null ? new FakeClock(flags.clock) : new SystemClock();
   const saves = new SaveManager(sdk.data, clock, (...a) => console.warn(...a));
   const { save } = saves.load(flags.seed ?? undefined);   // migrate + sanitize; fresh save if none/corrupt
+  // offline earnings since the last save (T18): pure, from the injected clock; read before any new write
+  const offline = computeOffline({ now: clock.now(), lastSavedAt: save.lastSavedAt,
+    autoIncomePerSec: save.autoIncomePerSec, royaltyPerSec: save.royaltyPerSec });
   const world = new World(flags.seed ?? save.seed);
   const progress = new Progress(save);
   progress.apply(world);                                   // wallet, tutorial, current venue (pads, levels, staff)
@@ -184,8 +190,8 @@ async function boot(): Promise<void> {
     current = id;
     panel?.open();
   }
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open || opening.open);
-  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open || opening.open,
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open || opening.open || offlineModal.open);
+  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open || opening.open || offlineModal.open,
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
   // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
@@ -193,18 +199,33 @@ async function boot(): Promise<void> {
   let pendingStar = 0;
   const review = new StarReview($('modals'), () => reviewCtl.close());
   const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
-    () => host.open || pauseMenu.open || opening.open);
+    () => host.open || pauseMenu.open || opening.open || offlineModal.open);
   function onStars(events: readonly SimEvent[]): void {
     for (const e of events) {
       if (e.type !== 'StarEarned') continue;
       if (e.star >= 2) pendingStar = e.star; else starToast.show(t('star.toast', { n: e.star }));
       reportProgress();
     }
-    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !opening.open && !ads.blocking) {
+    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !opening.open && !offlineModal.open && !ads.blocking) {
       review.set(starReviewModel(world, pendingStar, rate.perSec));
       reviewCtl.open();
       pendingStar = 0;
     }
+  }
+  // Offline return (T18): a break with CLAIM 1× / Ad · CLAIM 2× (reward only on adFinished); the claim is saved at once.
+  const offlineModal = new OfflineModal($('modals'), {
+    onClaim: () => claimOffline(1),
+    onClaim2x: () => {
+      offlineModal.setBusy(true);
+      void ads.run('rewarded').then((res) => { if (res.ok) claimOffline(2); else offlineModal.adUnavailable(); });
+    },
+  });
+  const offlineCtl = new PauseController(engine, sdk, input, offlineModal, () => ads.blocking, 'offline', () => false);
+  function claimOffline(mult: 1 | 2): void {
+    if (!offlineModal.open) return;
+    world.state.cash += offline.amount * mult;
+    offlineCtl.close();
+    autosave.flushNow();
   }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
   const rushBanner = new RushBanner($('hud'));
@@ -219,7 +240,8 @@ async function boot(): Promise<void> {
   });
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
-  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress });
+  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress,
+    offline: offlineCtl, offlineAmount: offline.amount });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.
@@ -231,6 +253,11 @@ async function boot(): Promise<void> {
   sdk.loadingStop();
   sdk.setPlaying(true);                                    // venue is interactive: 0 clicks to gameplay
   reportProgress();
+  if (offline.amount > 0) {                                // -> gameplayStop while open (ARCHITECTURE §3)
+    offlineModal.set({ awayText: awayText(offline.awaySec), capped: offline.awaySec > offline.paidSec, amount: offline.amount,
+      ready: upgradesReady(world, world.state.cash + offline.amount), adOk: sdk.adsAvailable });
+    offlineCtl.open();
+  }
   app.phase = 'playing';
   app.readyAt = Math.round(performance.now());
   app.bootMs = Math.round(app.readyAt - t0);

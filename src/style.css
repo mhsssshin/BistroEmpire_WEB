@@ -151,6 +151,14 @@ html, body {
   background: rgba(30, 18, 8, 0.85); color: #fff; font-weight: 800; white-space: nowrap;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: max(18px, calc(22px * var(--ui-scale, 1))); }
 .visit-bar.hidden { display: none; }
+.offline-card { align-items: stretch; text-align: center; width: min(92vw, 26em); box-sizing: border-box; }
+.off-amount { display: flex; align-items: center; justify-content: center; gap: 0.3em; font-size: 2em; font-weight: 900; color: #2d7a3d; }
+.off-ready { color: #8a4b12; }
+.off-btns { display: flex; gap: 0.6em; }
+/* equal size, font and contrast for the free and the ad option (AGENTS §5.4) */
+.off-btn { flex: 1 1 0; min-width: 0; background: #f2b632; color: #3b2412; font-size: 1em; white-space: nowrap; }
+.ad-ic { font-size: 0.85em; }
+.ad-note { min-height: 1.2em; font-size: 0.85em; font-weight: 700; color: #8a2d12; }
 .staff-badge { width: 2.6em; height: 2.6em; flex: none; border-radius: 50%; color: #fff; font-weight: 900;
   display: flex; align-items: center; justify-content: center; font-size: 0.9em; }
 .staff-row .upg-buy { min-width: 4.2em; }

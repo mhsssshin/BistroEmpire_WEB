@@ -45,6 +45,8 @@ export interface AppRefs {
   panel?: PauseController;
   review?: PauseController;
   opening?: PauseController;
+  offline?: PauseController;
+  offlineAmount?: number;
   progress?: Progress;
 }
 
@@ -187,6 +189,19 @@ export function installHooks(app: AppRefs): void {
         opening: app.opening?.isOpen ? vis('#venue-opening') : null, visitBar: vis('#visit-bar'),
         rows: [...document.querySelectorAll('#panel-venues .venue-row')].map((r) => ({ id: (r as HTMLElement).dataset.venue,
           cls: r.className, btn: r.querySelector('button')?.textContent ?? '', enabled: !(r.querySelector('button') as HTMLButtonElement | null)?.disabled })) };
+    },
+    /** Offline return (E24): modal state, amount, the two buttons' boxes and fonts, the inline ad note. */
+    offline() {
+      const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+      const box = (sel: string) => {
+        const e = q(sel);
+        if (!e) return null;
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        return { w: r.width, h: r.height, font: `${cs.fontSize} ${cs.fontWeight} ${cs.fontFamily}`, color: cs.color, bg: cs.backgroundColor,
+          disabled: (e as HTMLButtonElement).disabled };
+      };
+      return { open: app.offline?.isOpen ?? false, amount: app.offlineAmount ?? 0, text: q('#offline-modal')?.textContent ?? '',
+        claim: box('#offline-modal .off-claim'), ad: box('#offline-modal .off-ad'), note: q('#offline-modal .ad-note')?.textContent ?? '' };
     },
     /** Test mutator (E22): set station levels / hire counts / earned cash of the current venue (goals are re-checked next tick). */
     venuePatch(p: { stationLevels?: Record<string, number>; hires?: Partial<Record<'chef' | 'runner' | 'cashier', number>>; earned?: number }) {

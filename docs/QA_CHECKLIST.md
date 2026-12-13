@@ -77,7 +77,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D3 | Rush every 3 min, first after 4 min | events.test | ✅ events.test (240/420/600/780 s, same tick at 30/60/144/240 Hz) · 👁 E21d `t13_*.png` |
 | D4 | Stars, Golden Stars, Star Review, next-goal line | stars.test, E22 | ✅ stars.test (5) · E22 · 👁 `t16_star_review_821x462.png`, `t16_star_toast_821x462.png` |
 | D5 | 5 venues open in order; royalty; cash reset rules | venue-transition.test, E23 | ✅ venue-transition.test (4) · E23 · 👁 `t17_opening_821x462.png`, `t17_venue2_1920x1080.png` |
-| D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ⬜ |
+| D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ✅ offline.test (4) · E24 · 👁 `t18_offline_821x462.png`, `t18_offline_aderror_1920x1080.png` |
 | D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ⬜ |
 | D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ⬜ |
 | D9 | Balance targets B1–B16 | balance-report.json | ⬜ T15: V1 B1–B5, B13–B16 ✅ (40 seeds, `tests/balance-report.json`); B6 ❌ (T22); B7–B12 pending |

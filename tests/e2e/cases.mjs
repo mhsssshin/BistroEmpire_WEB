@@ -5,6 +5,8 @@ const be = (p, expr) => p.evaluate(expr);
 const state = (p) => p.evaluate(() => window.__be.state());
 const calls = (p) => p.evaluate(() => window.__be.sdk.calls.slice());
 const lifecycle = (cs) => cs.filter((c) => /^(init|loading|gameplay)/.test(c));
+const ve = (p) => be(p, () => window.__be.venues());
+const formatN = (n) => n.toFixed(2);
 /** Wait until the boot sequence reached gameplayStart; returns ms since navigation start or null. */
 async function waitPlaying(p, ms = 10000) {
   try { await p.waitForFunction(() => window.__be && window.__be.state().phase === 'playing', null, { timeout: ms, polling: 50 }); }
@@ -986,6 +988,61 @@ export const cases = {
     bad.push(...p.errs);
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `5★ + fee → OPEN; diner opens with $360, GS ${before.goldenStars}, royalty ${pre.royaltyPerSec.toFixed(2)}/s, happytime; visit V1 view-only, save unchanged; reload in V2`];
+  },
+  async E24(env) { // T18: offline modal via ?clock=: 4 min → none; 2 h → formula, equal buttons, Ad 2×; 30 h capped; ad error → note, 1× works
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=8&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const base = p.url().replace(/&clock=\d+/, '').replace(/&adfail=1/, '');
+    const go = async (clock, extra = '') => { await p.goto(`${base}&clock=${clock}${extra}`); await waitPlaying(p); await p.waitForTimeout(120); };
+    const saved = () => p.evaluate(() => { window.__be.save(true); return JSON.parse(window.__be.readSave()); });
+    const off = () => be(p, () => window.__be.offline());
+    await p.evaluate(() => window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 3 }));
+    await p.evaluate(() => window.__be.step(3600));
+    let s = await saved();
+    if (!(s.autoIncomePerSec > 0)) bad.push('no staff income to test with ' + s.autoIncomePerSec);
+    await go(s.lastSavedAt + 4 * 60 * 1000);
+    if ((await off()).open) bad.push('modal after 4 min');
+    s = await saved();
+    const auto = s.autoIncomePerSec, roy = s.royaltyPerSec;
+    if (!(auto > 0)) bad.push('staff income lost by a short session ' + auto);
+    await go(s.lastSavedAt + 2 * 3600 * 1000);
+    let o = await off();
+    const want2h = 7200 * (auto * 0.10 + roy);
+    if (!o.open || Math.abs(o.amount - want2h) > 1e-6 * want2h || !/2h 00m/.test(o.text)) bad.push(`2 h: ${JSON.stringify({ open: o.open, amount: o.amount, want2h, text: o.text })}`);
+    const same = (a, b) => a && b && Math.abs(a.w - b.w) < 1 && Math.abs(a.h - b.h) < 1 && a.font === b.font && a.color === b.color && a.bg === b.bg;
+    if (!same(o.claim, o.ad) || o.claim.disabled || o.ad.disabled || o.claim.h < 44) bad.push('buttons not equal/clickable ' + JSON.stringify([o.claim, o.ad]));
+    if (!(await be(p, () => window.__be.state())).paused || lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStop') bad.push('offline modal is not a break');
+    await p.screenshot({ path: 'docs/screens/t18_offline_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t18_offline_1920x1080.png' });
+    const cash0 = (await ve(p)).cash;
+    await p.click('#offline-modal .off-ad');
+    for (let i = 0; i < 40 && (await off()).open; i++) await p.waitForTimeout(100);
+    const cash1 = (await ve(p)).cash;
+    if ((await off()).open || Math.abs(cash1 - cash0 - 2 * o.amount) > 1e-6 * o.amount) bad.push(`2× claim ${cash0} → ${cash1} (amount ${o.amount})`);
+    if (lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStart') bad.push('no gameplayStart after the claim');
+    const after = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    if (Math.abs(after.wallet.cash - cash1) > 1e-6 * cash1) bad.push(`claim not saved at once: ${after.wallet.cash} vs ${cash1}`);
+    // 30 h away with ads failing: capped at 8 h; Ad → inline note, CLAIM 1× still pays
+    s = await saved();
+    await go(s.lastSavedAt + 30 * 3600 * 1000, '&adfail=1');
+    o = await off();
+    const want8h = 8 * 3600 * (s.autoIncomePerSec * 0.10 + s.royaltyPerSec);
+    if (!o.open || Math.abs(o.amount - want8h) > 1e-6 * want8h || !/30h 00m/.test(o.text)) bad.push(`30 h: ${o.amount} vs ${want8h} "${o.text}"`);
+    await p.click('#offline-modal .off-ad');
+    for (let i = 0; i < 30 && !(await off()).note; i++) await p.waitForTimeout(100);
+    o = await off();
+    if (!o.open || !/Ad unavailable — try again later/.test(o.note) || !o.ad.disabled || o.claim.disabled) bad.push('ad error ' + JSON.stringify(o));
+    await p.screenshot({ path: 'docs/screens/t18_offline_aderror_1920x1080.png' });
+    const c2 = (await ve(p)).cash;
+    await p.click('#offline-modal .off-claim'); await p.waitForTimeout(80);
+    const c3 = (await ve(p)).cash;
+    if ((await off()).open || Math.abs(c3 - c2 - o.amount) > 1e-6 * o.amount) bad.push(`1× claim ${c2} → ${c3}`);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `4 min: none; 2 h: ${formatN(want2h)} (=7200×(auto×0.1+royalty)), equal buttons, Ad 2× paid and saved; 30 h capped to 8 h; ad error → inline note, 1× paid`];
   },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];

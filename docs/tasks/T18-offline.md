@@ -2,7 +2,7 @@
 
 - **Milestone:** M3
 - **Depends on:** T17
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Reward coming back: compute offline income safely and offer CLAIM 1× / Ad 2× (ad wired in T23).
@@ -16,8 +16,8 @@ Reward coming back: compute offline income safely and offer CLAIM 1× / Ad 2× (
 - Clock guard: backwards clock → 0 and resync; cap 8 h (+card)
 
 ## Acceptance criteria
-- [ ] away 4 min → no modal; 2 h → amount = 7200 × (auto×rate + royalty); 30 h → capped
-- [ ] Modal pauses the game; claim is saved immediately
+- [x] away 4 min → no modal; 2 h → amount = 7200 × (auto×rate + royalty); 30 h → capped
+- [x] Modal pauses the game; claim is saved immediately
 
 ## Tests to add or update
 - tests/offline.test.ts (FakeClock cases)

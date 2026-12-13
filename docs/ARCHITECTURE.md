@@ -117,7 +117,8 @@ async function boot() {
   engine.start(world);                         // rendering starts; sim runs
   sdk.loadingStop();
   app.enter('Playing');                        // -> sdk.gameplayStart()
-  if (offline.amount > 0) app.openModal('Offline', offline);   // -> gameplayStop while open
+  if (offline.amount > 0) app.openModal('Offline', offline);   // -> gameplayStop while open (T18: ui/OfflineModal.ts;
+  // CLAIM 1× / ▶ Ad · CLAIM 2× equal; 2× only on adFinished; the claim is flushed to the save at once)
   sdk.reportGameCompletedPercentage(progressPercent(save));
 }
 ```

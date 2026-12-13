@@ -143,9 +143,11 @@ export function royaltyPerSec(autoIncomeAtLeave: readonly number[]): number {
  * Offline earnings (PRD §3.4, BALANCE §2): away clamped to [0, 8 h]; nothing under 5 min or when the clock went back;
  * `away × (autoIncomePerSec × 0.10 + royaltyPerSec)`.
  */
-export function offlineEarnings(awaySec: number, autoIncomePerSec: number, royalty: number, offlineRateBonus = 0): number {
+export function offlineEarnings(
+  awaySec: number, autoIncomePerSec: number, royalty: number, offlineRateBonus = 0, capBonusHours = 0,
+): number {
   const o = balance.offline;
   if (!Number.isFinite(awaySec) || awaySec < o.minSec) return 0;
-  const away = Math.min(awaySec, o.capHours * 3600);
+  const away = Math.min(awaySec, (o.capHours + capBonusHours) * 3600);
   return away * (Math.max(0, autoIncomePerSec) * (o.rate + offlineRateBonus) + Math.max(0, royalty));
 }

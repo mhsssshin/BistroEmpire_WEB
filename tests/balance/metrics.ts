@@ -24,6 +24,11 @@ export interface RunMetrics {
   venueDoneSec: number | null;
   finalCash: number;
   incomePerSec: number;
+  /** B10/B11 (T18): staff-only income at the end, 8 h / 20 h offline claims (1×), purchases the 8 h claim buys. */
+  autoIncomePerSec: number;
+  offline8h: number;
+  offline20h: number;
+  returnBuys: number;
 }
 
 /** Price of the cheapest thing the player could buy next (pad remainder, station level, hire, staff upgrade). */

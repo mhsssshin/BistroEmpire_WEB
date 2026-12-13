@@ -89,6 +89,9 @@ export class Progress {
     world.state.royaltyPerSec = s.royaltyPerSec;
     const vs = s.venues[def.id];
     world.loadVenue(def, vs ? venueStateFromSave(def, vs) : undefined);   // a first visit adds the seed cash
+    // the staff-income window starts at the saved rate (T18): a short session must not save 0 and void the next
+    // offline claim; it moves to the measured rate as the window refills
+    world.state.autoIncome.fill(Math.max(0, s.autoIncomePerSec));
     return def;
   }
 

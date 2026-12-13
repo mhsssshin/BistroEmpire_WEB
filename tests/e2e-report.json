@@ -2,139 +2,145 @@
  "E00": {
   "pass": true,
   "detail": "canvas 1280x720 errors=0",
-  "ms": 821,
-  "at": "2026-12-13T22:46:15.065Z"
+  "ms": 822,
+  "at": "2026-12-13T22:59:36.823Z"
  },
  "E00b": {
   "pass": true,
   "detail": "ok: 821x462, 1920x1080, 800x450, 1000x700, 1400x500 @1; 907x510, 1216x684 @2/@3",
-  "ms": 2923,
-  "at": "2026-12-13T22:46:17.989Z"
+  "ms": 2943,
+  "at": "2026-12-13T22:59:39.767Z"
  },
  "E00c": {
   "pass": true,
-  "detail": "ready 60 ms env=disabled adsAvailable=false errors=0",
-  "ms": 276,
-  "at": "2026-12-13T22:46:18.265Z"
+  "detail": "ready 61 ms env=disabled adsAvailable=false errors=0",
+  "ms": 285,
+  "at": "2026-12-13T22:59:40.052Z"
  },
  "E01": {
   "pass": true,
-  "detail": "gameplayStart at 57 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
-  "ms": 917,
-  "at": "2026-12-13T22:46:19.182Z"
+  "detail": "gameplayStart at 57 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +24/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
+  "ms": 929,
+  "at": "2026-12-13T22:59:40.981Z"
  },
  "E08a": {
   "pass": true,
   "detail": "nosdk=1&adfail=1→unfilled; nosdk=1&adblock=1→adblock; nosdk=1&adsdisabled=1→adsDisabled; sdk-blocked→adsDisabled",
-  "ms": 3527,
-  "at": "2026-12-13T22:46:22.709Z"
+  "ms": 3555,
+  "at": "2026-12-13T22:59:44.537Z"
  },
  "E18": {
   "pass": true,
   "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +17; lifecycle unchanged true",
-  "ms": 2071,
-  "at": "2026-12-13T22:46:24.781Z"
+  "ms": 2083,
+  "at": "2026-12-13T22:59:46.620Z"
  },
  "E20": {
   "pass": true,
   "detail": "boot init:local,loadingStart,data.getItem,loadingStop,gameplayStart,progress:0,context | ad {\"ok\":true} gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart | env local data sdk | errors=0",
-  "ms": 5631,
-  "at": "2026-12-13T22:46:30.412Z"
+  "ms": 8394,
+  "at": "2026-12-13T22:59:55.014Z"
  },
  "E04": {
   "pass": true,
   "detail": "builds 821→1920: 1→2; DPR2 resize 1→2, DPR→1 3; door→lane 9 tiles",
-  "ms": 2003,
-  "at": "2026-12-13T22:46:32.415Z"
+  "ms": 2027,
+  "at": "2026-12-13T22:59:57.042Z"
  },
  "E03": {
   "pass": true,
   "detail": "no scroll, 6 keys prevented; D +4.00 tiles/60 ticks; AZERTY ZQSD ok; Escape inert; drag ok; camera.y 48.0",
-  "ms": 1427,
-  "at": "2026-12-13T22:46:33.842Z"
+  "ms": 1410,
+  "at": "2026-12-13T22:59:58.452Z"
  },
  "E13": {
   "pass": true,
   "detail": "mobile: drag +2.00 tiles, joystick at 200,300 ⌀75px; desktop: off → on after touch",
-  "ms": 1192,
-  "at": "2026-12-13T22:46:35.035Z"
+  "ms": 1211,
+  "at": "2026-12-13T22:59:59.664Z"
  },
  "E04c": {
   "pass": true,
   "detail": "paid 1, table1 $12.5 dirty; queue 6; spawned 7",
-  "ms": 1005,
-  "at": "2026-12-13T22:46:36.040Z"
+  "ms": 1020,
+  "at": "2026-12-13T23:00:00.685Z"
  },
  "E02": {
   "pass": true,
   "detail": "first serve 4.73 s, cash banked 9.20 s ($30), cooked 2",
-  "ms": 2170,
-  "at": "2026-12-13T22:46:38.210Z"
+  "ms": 2185,
+  "at": "2026-12-13T23:00:02.870Z"
  },
  "E02b": {
   "pass": true,
   "detail": "steps 1→2→3→4→5; $30 pad at 11.9 s; arrow gone; 821: cash 22px goal 18px, 800: cash 22px goal 18px, 1920: cash 51px goal 33px",
-  "ms": 2703,
-  "at": "2026-12-13T22:46:40.913Z"
+  "ms": 2720,
+  "at": "2026-12-13T23:00:05.591Z"
  },
  "E16": {
   "pass": true,
-  "detail": "pause: ticks +0 while open, Escape inert, resume +19; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
-  "ms": 2281,
-  "at": "2026-12-13T22:46:43.194Z"
+  "detail": "pause: ticks +0 while open, Escape inert, resume +20; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
+  "ms": 2306,
+  "at": "2026-12-13T23:00:07.897Z"
  },
  "E17": {
   "pass": true,
   "detail": "unlock → data.setItem; reload restored {\"cash\":145,\"gems\":0,\"padsDone\":[\"v1-pad-table-2\"],\"padPaid\":{\"v1-pad-table-3\":45},\"hires\":{\"chef\":0,\"runner\":0,\"cashier\":0},\"tables\":[\"v1-t1\",\"v1-t2\"],\"step\":1,\"done\":false,\"muted\":true}; save 863 B; corrupt → backup + fresh",
-  "ms": 1177,
-  "at": "2026-12-13T22:46:44.371Z"
+  "ms": 1164,
+  "at": "2026-12-13T23:00:09.062Z"
  },
  "E17b": {
   "pass": true,
   "detail": "env local data sdk; unlocked true; calls after: data.setItem; errors=0",
-  "ms": 2032,
-  "at": "2026-12-13T22:46:46.403Z"
+  "ms": 2003,
+  "at": "2026-12-13T23:00:11.066Z"
  },
  "E21": {
   "pass": true,
   "detail": "U → stop, ticks +0, Escape inert; ×1 Lv2, ×10 Lv12, MAX Lv19 ($209.22 left); lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; saved Lv19; fonts 18/18/22px",
-  "ms": 4433,
-  "at": "2026-12-13T22:46:50.836Z"
+  "ms": 4444,
+  "at": "2026-12-13T23:00:15.510Z"
  },
  "E22": {
   "pass": true,
   "detail": "toast \"Star 1\", review for ★2 (break, P blocked, CONTINUE resumes), ★3 waits for the panel; reload keeps 3★ / 3 GS",
-  "ms": 2328,
-  "at": "2026-12-13T22:47:23.185Z"
+  "ms": 2378,
+  "at": "2026-12-13T23:00:47.973Z"
  },
  "E21b": {
   "pass": true,
   "detail": "pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle 14.0 s: served +2, banked +$12",
-  "ms": 25516,
-  "at": "2026-12-13T22:47:16.352Z"
+  "ms": 25593,
+  "at": "2026-12-13T23:00:41.103Z"
  },
  "E21c": {
   "pass": true,
   "detail": "hints kitchen@v1-churros, food@v1-churros, tables@v1-t1, seats@v1-pad-table-2; STAFF dot for kitchen/food/tables, none for seats",
-  "ms": 2708,
-  "at": "2026-12-13T22:47:19.061Z"
+  "ms": 2691,
+  "at": "2026-12-13T23:00:43.795Z"
  },
  "E21d": {
   "pass": true,
   "detail": "lunch banner \"🍔 LUNCH RUSH! 2× customers · 28s\" 18px, pointer-events none; critic banner \"⭐ VIP FOOD CRITIC! Serve within 60s\"; critic served in time",
-  "ms": 1795,
-  "at": "2026-12-13T22:47:20.857Z"
+  "ms": 1799,
+  "at": "2026-12-13T23:00:45.595Z"
  },
  "E12": {
   "pass": true,
-  "detail": "SDK mute wins (M ignored, hud-btn hud-mute off); listener flips live; ad mute 000111111100000; rush fx peak 18/300, voices 5/24, started 33",
-  "ms": 4035,
-  "at": "2026-12-13T22:47:31.322Z"
+  "detail": "SDK mute wins (M ignored, hud-btn hud-mute off); listener flips live; ad mute 000111111100000; rush fx peak 14/300, voices 5/24, started 32",
+  "ms": 4015,
+  "at": "2026-12-13T23:00:59.073Z"
  },
  "E23": {
   "pass": true,
   "detail": "5★ + fee → OPEN; diner opens with $360, GS 5, royalty 4.58/s, happytime; visit V1 view-only, save unchanged; reload in V2",
-  "ms": 4101,
-  "at": "2026-12-13T22:47:27.286Z"
+  "ms": 4098,
+  "at": "2026-12-13T23:00:52.071Z"
+ },
+ "E24": {
+  "pass": true,
+  "detail": "4 min: none; 2 h: 96798.00 (=7200×(auto×0.1+royalty)), equal buttons, Ad 2× paid and saved; 30 h capped to 8 h; ad error → inline note, 1× paid",
+  "ms": 2986,
+  "at": "2026-12-13T23:00:55.057Z"
  }
 }

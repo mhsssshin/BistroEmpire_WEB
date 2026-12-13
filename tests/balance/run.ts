@@ -77,11 +77,24 @@ for (const venue of VENUES) {
     row('B16', 'cash finite and < 1e30', `max ${Math.max(...ms.map((m) => m.finalCash)).toExponential(2)}`, fin);
     const per20 = (median(ms.map((m) => m.ms)) / MINUTES) * 20;
     row('perf', '20-min V1 session < 10 s', `${r1(per20 / 1000)} s per 20 min`, per20 < 10000);
+    if (isGood) {
+      // offline pays staff-only income (PRD §3.4): measured at leave against that income, on seeds that have it
+      // (a cashier banks runner-served stacks); the share of seeds without automation is printed, by design they get 0
+      const auto = ms.filter((m) => m.autoIncomePerSec > 0);
+      const ratio = auto.map((m) => m.offline8h / m.autoIncomePerSec / 60);
+      const vsAll = auto.map((m) => m.offline8h / Math.max(1e-9, m.incomePerSec) / 60);
+      row('B10', '8 h claim = 30–60 min of staff income; 20 h = 8 h', `p50 ${r1(median(ratio))} min of staff income (${r1(median(vsAll))} min of all `
+        + `income) on ${auto.length}/${ms.length} seeds with staff income`,
+        auto.length > 0 && pct(ratio, 10) >= 30 && pct(ratio, 90) <= 60 && ms.every((m) => m.offline20h === m.offline8h));
+      const buys = auto.map((m) => m.returnBuys);
+      row('B11', '8 h claim buys ≥ 3 purchases (p10, seeds with staff income)', `p10 ${pct(buys, 10)}, p50 ${median(buys)}`,
+        auto.length > 0 && pct(buys, 10) >= 3);
+    }
     if (bot === 'admax' || bot === 'noad') row('ads', 'ads, gems, boosts', 'pending T19–T23: plays as good', 'pending');
   }
 }
-for (const id of ['B7', 'B8', 'B9', 'B10', 'B11', 'B12']) {
-  const card = { B7: 'T17', B8: 'T23', B9: 'T20', B10: 'T18', B11: 'T18', B12: 'T23' }[id]!;
+for (const id of ['B7', 'B8', 'B9', 'B12']) {
+  const card = { B7: 'T22', B8: 'T23', B9: 'T20', B12: 'T23' }[id]!;
   rows.push({ id, bot: 'good', venue: 0, target: 'see BALANCE §3', value: `pending ${card}`, pass: 'pending' });
 }
 
