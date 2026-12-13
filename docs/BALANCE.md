@@ -18,6 +18,12 @@ throughput    = min(demand, seating, cooking, delivery, checkout)
 income/s      = throughput × avgDishPrice × (1 + tipChance × tipMult) × globalMult × boostMult
 ```
 `Bottleneck` = the stage with the smallest value (ties → earliest in the list). It drives the hint (PRD v1.1 §2.1).
+In the live game (T12, `sim/systems/Bottleneck.ts`) the World finds that stage from the backlog it causes, every
+120 ticks, because the backlog piles up right in front of the slowest stage and it is what the player sees:
+seating = customers queueing with no clean free table and no dirty one, cooking = orders not covered by a pan, a ready
+dish or a carried dish, delivery = ready dishes whose customers wait, checkout = tables holding a CashStack. A stage
+counts only with ≥ 2 stuck (`HINT_MIN`); the biggest backlog wins, ties → earlier stage; none during onboarding.
+The economy formula (`sim/economy.ts`) stays the reference for the balance bots (B14).
 
 ### Global multiplier
 ```

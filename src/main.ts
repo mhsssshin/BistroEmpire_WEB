@@ -23,6 +23,7 @@ import { UpgradesPanel } from './ui/UpgradesPanel';
 import { StaffPanel } from './ui/StaffPanel';
 import { staffModel } from './ui/staffModel';
 import { TabBar, type TabId } from './ui/TabBar';
+import { hintTab } from './sim/systems/Bottleneck';
 import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
 
@@ -112,6 +113,7 @@ async function boot(): Promise<void> {
     if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
     if (staffPanel.open) staffPanel.update(staffModel(world), world.state.cash);
     if (!world.state.tutorial.done) return;
+    tabs.setHint(world.state.hint ? hintTab(world.state.hint.kind) : null);
     tabs.setDot('upgrades', upgradesModel(world).some((r) => r.buy.x1.count > 0));
     tabs.setDot('staff', staffModel(world).some((r) => r.hire.ok || r.upgrades.some((u) => u.plan.ok)));
   }

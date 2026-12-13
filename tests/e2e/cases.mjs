@@ -765,4 +765,38 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle ${(waited / 1000).toFixed(1)} s: served +${after.served - before.served}, banked +$${(after.cashCollected - before.cashCollected).toFixed(0)}`];
   },
+  async E21c(env) { // T12: crafted crowded Venue 1 setups show the right Bottleneck Hint label + the tab that fixes it
+    const bad = [], seen = [];
+    const p = await open(env, { query: 'seed=3', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const cases = [
+      ['kitchen', { chefs: 0, runners: 6, cashiers: 3, tables: 6, intervalSec: 2 }, 'staff'],
+      ['food', { chefs: 4, runners: 1, cashiers: 3, tables: 6, intervalSec: 2 }, 'staff'],
+      ['tables', { chefs: 4, runners: 6, cashiers: 0, tables: 6, intervalSec: 2 }, 'staff'],
+      ['seats', { chefs: 4, runners: 6, cashiers: 3, tables: 1, intervalSec: 2 }, null],
+    ];
+    for (const [kind, setup, tab] of cases) {
+      await p.evaluate((s) => window.__be.stage(s), setup);
+      let pr = null;
+      for (let i = 0; i < 40; i++) {
+        await p.evaluate(() => window.__be.step(120));
+        pr = await be(p, () => window.__be.progress());
+        if (i >= 10 && pr.hint && pr.hint.kind === kind) break;
+      }
+      if (!pr.hint || pr.hint.kind !== kind) { bad.push(`${kind}: got ${JSON.stringify(pr.hint)}`); continue; }
+      const at = (await be(p, () => window.__be.venue())).hintAt;
+      if (!at) { bad.push(`${kind}: no anchor for ${pr.hint.target}`); continue; }
+      await p.evaluate(([x, y]) => window.__be.teleport(x, y), [at.x, Math.min(at.y + 1.5, 10.5)]);
+      await p.waitForTimeout(200);
+      const hintTab = (await be(p, () => window.__be.progress())).hintTab;
+      if (hintTab !== tab) bad.push(`${kind}: dot on ${hintTab}, want ${tab}`);
+      await p.screenshot({ path: `docs/screens/t12_hint_${kind}_821x462.png` });
+      seen.push(`${kind}@${pr.hint.target}`);
+    }
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t12_hint_seats_1920x1080.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `hints ${seen.join(', ')}; STAFF dot for kitchen/food/tables, none for seats`];
+  },
 };

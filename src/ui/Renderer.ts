@@ -16,6 +16,7 @@ import { arrowTarget } from './guide';
 import { milestonesReached } from '../sim/economy';
 import { t } from '../data/locales';
 import { formatCash } from './format';
+import { drawHintLabel, hintAnchor } from './hintArt';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -108,6 +109,9 @@ export class Renderer {
     for (const it of items) it.draw(c);
     // world labels (order bubbles, emotes) above every body so a table in front never hides them
     for (const it of labels) it.draw(c);
+    const hint = world.state.hint;
+    const at = hint ? hintAnchor(def, hint.kind, hint.target) : null;
+    if (hint && at) drawHintLabel(c, hint.kind, at.x, at.y, timeSec);
     const arrow = arrowTarget(world);
     this.arrowShown = arrow !== null;
     if (arrow) drawGuideArrow(c, arrow.x, arrow.y, px / T, py / T, timeSec);

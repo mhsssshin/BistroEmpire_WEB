@@ -37,7 +37,7 @@ src/
     systems/Tables.ts      seats, dirty/clean, cash stacks
     systems/Pads.ts        build pads: drain cash while player stands on pad, unlock effects
     systems/Events.ts      Lunch Rush / VIP Critic scheduler (ticks)
-    systems/Bottleneck.ts  every 120 ticks compute the limiting stage -> hint
+    systems/Bottleneck.ts  every 120 ticks compute the limiting stage -> hint (World.state.hint + Bottleneck event)
     systems/Stars.ts       evaluate StarGoals, award stars, Golden Stars
     systems/Boost.ts       remaining boost ticks, multiplier
     economy.ts             pure formulas (cost, price, income/s, investor reward, offline, royalty, number format input)

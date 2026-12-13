@@ -1,5 +1,6 @@
 // Bottom tab bar (PRD §6). Tabs join with their cards: UPGRADES (T10), STAFF (T11); CARDS T19, BOOST T23,
-// VENUES T17. A green dot marks a tab with something affordable (bottleneck dots: T12).
+// VENUES T17. A green dot marks a tab with something affordable; an orange dot marks the tab that fixes the
+// Bottleneck Hint (T12).
 import { t } from '../data/locales';
 
 export type TabId = 'upgrades' | 'staff';
@@ -28,4 +29,6 @@ export class TabBar {
   }
 
   setDot(id: TabId, on: boolean): void { this.buttons.get(id)?.classList.toggle('has-buy', on); }
+  /** The tab that fixes the current Bottleneck Hint (null: none). */
+  setHint(id: TabId | null): void { for (const [k, b] of this.buttons) b.classList.toggle('has-hint', k === id); }
 }

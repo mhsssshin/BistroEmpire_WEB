@@ -21,6 +21,8 @@ export type SimEvent =
   /** Staff hired (pad or STAFF panel) or upgraded (T11). */
   | { type: 'StaffHired'; role: 'chef' | 'runner' | 'cashier'; count: number }
   | { type: 'StaffUpgraded'; role: 'chef' | 'runner' | 'cashier'; stat: string; level: number }
+  /** The Bottleneck Hint changed (T12): null = nothing stuck. Re-evaluated every 120 ticks. */
+  | { type: 'Bottleneck'; kind: 'seats' | 'kitchen' | 'food' | 'tables' | null; target: string | null }
   /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
 

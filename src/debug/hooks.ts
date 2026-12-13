@@ -11,7 +11,10 @@ import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
 import type { InputLog } from '../sim/input';
 import type { World } from '../sim/World';
+import { venueStateFromSave } from '../app/progress';
+import { newVenueSave } from '../core/SaveManager';
 import type { Renderer } from '../ui/Renderer';
+import { hintAnchor } from '../ui/hintArt';
 import type { Flags } from './flags';
 
 /** Filled in as boot progresses; hooks read it lazily so they work at every boot stage. */
@@ -73,6 +76,7 @@ export function installHooks(app: AppRefs): void {
         tables: w.state.venue.tables, stationLevels: w.state.venue.stationLevels,
         pads: w.availablePads().map((p) => p.id),
         staticBuilds: r ? r.staticBuilds : 0, camera: r ? { x: r.camera.x, y: r.camera.y } : null,
+        hintAt: w.state.hint ? hintAnchor(w.venueDef, w.state.hint.kind, w.state.hint.target) : null,
       };
     },
     /** Player position (tiles), current intent and joystick state (T05). */
@@ -110,6 +114,8 @@ export function installHooks(app: AppRefs): void {
         tables: v.tables.filter((t) => t.unlocked).map((t) => t.id), levels: { ...v.stationLevels },
         staffLv: JSON.parse(JSON.stringify(v.staffLv)) as unknown, runners: w.state.staff.runners.length,
         cashiers: w.state.staff.cashiers.length, autoIncome: w.autoIncomePerSec(),
+        hint: w.state.hint ? { ...w.state.hint } : null,
+        hintTab: document.querySelector('.tab.has-hint')?.className.match(/tab-(\w+)/)?.[1] ?? null,
         panelTab: document.querySelector('#panel-staff:not(.hidden)') ? 'staff' : document.querySelector('#panel-upgrades:not(.hidden)') ? 'upgrades' : null };
     },
     /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
@@ -138,6 +144,27 @@ export function installHooks(app: AppRefs): void {
       return true;
     },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
+    /**
+     * Test mutator (E21c): reload the current venue with every station built, `tables` tables, the given staff and an
+     * arrival interval (a crowded venue), tutorial done. Same setup as tests/bots/staffed.ts.
+     */
+    stage(s: { chefs: number; runners: number; cashiers: number; tables: number; intervalSec: number }) {
+      const w = app.world, base = w?.venueDef;
+      if (!w || !base) return false;
+      const vs = newVenueSave();
+      const tableIds = base.layout.tables.slice(0, s.tables).map((t) => t.id);
+      vs.padsDone = base.layout.pads.filter((p) => p.effect.kind !== 'unlock-table' || tableIds.includes(p.effect.tableId)).map((p) => p.id);
+      for (const id of base.stations) vs.stationLevels[id] = 1;
+      base.stations.slice(0, s.chefs).forEach((id) => { vs.staff.chef[id] = { speed: 0, cook: 0 }; });
+      vs.staff.runner = Array.from({ length: s.runners }, () => ({ speed: 0, carry: 0 }));
+      vs.staff.cashier = Array.from({ length: s.cashiers }, () => ({ speed: 0, settle: 0 }));
+      const def = { ...base, spawn: { ...base.spawn, baseIntervalSec: s.intervalSec } };
+      w.loadVenue(def, venueStateFromSave(def, vs));
+      w.state.tutorial.done = true;
+      const p = w.state.player;
+      if (p) { p.x = 1.5; p.y = 10.5; w.prev.x = p.x; w.prev.y = p.y; }
+      return true;
+    },
   };
   (window as unknown as { __be: typeof api }).__be = api;
 }

@@ -9,7 +9,7 @@ import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type
 import { chooseInteraction, type Interaction } from './agents/Interact';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
 import type { Command, CommandResult } from './commands';
-import { milestonesCrossed, planStationBuy } from './systems/Upgrades';
+import { runCommand } from './execute';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
@@ -20,10 +20,11 @@ import { freshStations, stepStation, type DishStats, type StationRun } from './s
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable, freshTable, type TableState } from './systems/Tables';
 import {
-  autoIncomeAdd, autoIncomeRate, autoIncomeTick, bumpLevel, chefStations, freshStaff, freshStaffLevels, planHire, planUpgrade, runnerCarried, spawnCashier, spawnRunner,
+  autoIncomeAdd, autoIncomeRate, autoIncomeTick, chefStations, freshStaff, freshStaffLevels, runnerCarried, spawnCashier, spawnRunner,
   staffCap, stepCashier, stepRunner, type StaffCtx, type StaffLevels, type StaffState,
 } from './systems/Staff';
 import { demand } from './systems/Stations';
+import { evaluateBottleneck, HINT_EVERY_TICKS, type Hint } from './systems/Bottleneck';
 
 export type { TableState } from './systems/Tables';
 
@@ -68,6 +69,8 @@ export interface WorldState {
   staff: StaffState;
   /** Staff-only income per sim-second over the last balance.staff.autoIncomeWindowSec seconds (ring buffer). */
   autoIncome: number[];
+  /** Bottleneck Hint (T12): re-evaluated every 120 ticks once the onboarding arrows are done. */
+  hint: Hint | null;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -97,7 +100,7 @@ export class World {
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
-      staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0),
+      staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -184,32 +187,7 @@ export class World {
     if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
     const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return { ok: false };
-    if (cmd.kind === 'hireStaff') {
-      const plan = planHire(cmd.role, def, v.hires, v.stationLevels, this.state.cash);
-      if (!plan.ok) return { ok: false };
-      this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
-      this.hire(cmd.role);
-      return { ok: true, cost: plan.cost };
-    }
-    if (cmd.kind === 'upgradeStaff') {
-      const plan = planUpgrade(cmd.role, cmd.stat, def, v.hires, v.staffLv, this.state.cash);
-      if (!plan.ok) return { ok: false };
-      this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
-      bumpLevel(v.staffLv, cmd.role, cmd.stat);
-      this.emit({ type: 'StaffUpgraded', role: cmd.role, stat: cmd.stat, level: plan.level + 1 });
-      return { ok: true, cost: plan.cost, levels: 1 };
-    }
-    const from = v.stationLevels[cmd.station] ?? 0;
-    const plan = planStationBuy(def, cmd.station, from, this.state.cash, cmd.mode);
-    if (plan.count <= 0 || plan.cost > this.state.cash + 1e-9 * Math.max(1, this.state.cash)) return { ok: false };
-    const to = from + plan.count;
-    this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
-    v.stationLevels[cmd.station] = to;
-    this.emit({ type: 'StationLeveled', station: cmd.station, from, to, cost: plan.cost });
-    for (const [level, tier] of milestonesCrossed(cmd.station, from, to)) {
-      this.emit({ type: 'MilestoneReached', station: cmd.station, level, tier });
-    }
-    return { ok: true, levels: plan.count, cost: plan.cost };
+    return runCommand(cmd, { state: this.state, venue: v, def, emit: (e) => this.emit(e), hire: (r) => this.hire(r) });
   }
 
   /** Pay into the pad under the player; complete fully paid pads whose tile is clear. */
@@ -266,6 +244,20 @@ export class World {
     if (role === 'runner') spawnRunner(this.state.staff, def, grid);
     if (role === 'cashier') spawnCashier(this.state.staff, def, grid);
     this.emit({ type: 'StaffHired', role, count: v.hires[role] });
+  }
+
+  /** Re-evaluate the Bottleneck Hint; emits Bottleneck when it changes (so it can change at most every 2 s). */
+  private updateHint(): void {
+    const v = this.state.venue, def = this.venueDef, p = this.state.player;
+    if (!v || !def) return;
+    const runners = this.state.staff.runners;
+    const h = this.state.tutorial.done ? evaluateBottleneck({ def, customers: this.state.customers, tables: v.tables,
+      stations: this.state.stations, stationLevels: v.stationLevels, availablePads: availablePads(def, v).map((x) => x.id),
+      carried: (s) => (p ? p.carry.filter((x) => x === s).length : 0) + runnerCarried(runners, s) }) : null;
+    const old = this.state.hint;
+    if (old?.kind === h?.kind && old?.target === h?.target) { this.state.hint = h; return; }
+    this.state.hint = h;
+    this.emit({ type: 'Bottleneck', kind: h ? h.kind : null, target: h ? h.target : null });
   }
 
   /** Staff-only income per second (rolling window), written to the save for offline/royalty (T18/T17). */
@@ -333,6 +325,7 @@ export class World {
         this.state.customers = cs.filter((c) => c.phase !== 'gone');
       }
     }
+    if (this.state.tick % HINT_EVERY_TICKS === 0) this.updateHint();
     this.state.tick++;
     this.state.rng = this.rngStates();
   }

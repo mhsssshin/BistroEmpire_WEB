@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T11
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Show the player where the restaurant is stuck, and let unhappy customers leave gently.
@@ -17,8 +17,8 @@ Show the player where the restaurant is stuck, and let unhappy customers leave g
 - Patience gauge on waiting customers; LeavingSad with emote, no penalty beyond the lost sale
 
 ## Acceptance criteria
-- [ ] Crafted scenarios produce the expected hint (no chef → Kitchen busy; 1 runner many tables → Waiting for food; no cashier many dirty tables → Tables to clear; all tables full → Need more tables)
-- [ ] Hint never flickers more than once per 2 s
+- [x] Crafted scenarios produce the expected hint (no chef → Kitchen busy; 1 runner many tables → Waiting for food; no cashier many dirty tables → Tables to clear; all tables full → Need more tables)
+- [x] Hint never flickers more than once per 2 s
 
 ## Tests to add or update
 - tests/bottleneck.test.ts

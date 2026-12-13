@@ -6,7 +6,9 @@ import { VENUE_1 } from '../../src/data/venues';
 import { World } from '../../src/sim/World';
 
 export interface StaffSetup { chefs: number; runners: number; cashiers: number; tables?: number; stations?: number;
-  levels?: { cook?: number; speed?: number; carry?: number; settle?: number } }
+  levels?: { cook?: number; speed?: number; carry?: number; settle?: number };
+  /** Override Venue 1's arrival interval (a crowded venue, like a rush). */
+  intervalSec?: number }
 
 export function staffedWorld(seed: number, s: StaffSetup): World {
   const vs = newVenueSave();
@@ -18,8 +20,9 @@ export function staffedWorld(seed: number, s: StaffSetup): World {
   VENUE_1.stations.slice(0, s.chefs).forEach((id) => { vs.staff.chef[id] = { speed: 0, cook: L.cook ?? 0 }; });
   vs.staff.runner = Array.from({ length: s.runners }, () => ({ speed: L.speed ?? 0, carry: L.carry ?? 0 }));
   vs.staff.cashier = Array.from({ length: s.cashiers }, () => ({ speed: L.speed ?? 0, settle: L.settle ?? 0 }));
+  const def = s.intervalSec ? { ...VENUE_1, spawn: { ...VENUE_1.spawn, baseIntervalSec: s.intervalSec } } : VENUE_1;
   const w = new World(seed);
-  w.loadVenue(VENUE_1, venueStateFromSave(VENUE_1, vs));
+  w.loadVenue(def, venueStateFromSave(def, vs));
   const p = w.state.player!;
   p.x = 1.5; p.y = 10.5;                                     // bottom-left corner: no table, station or pad in reach
   w.prev.x = p.x; w.prev.y = p.y;

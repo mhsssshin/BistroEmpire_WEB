@@ -37,6 +37,8 @@ export const en: Record<string, string> = {
   'ui.close': 'Close',
   'tab.upgrades': 'UPGRADES',
   'tab.staff': 'STAFF',
+  'hint.kitchen': 'Kitchen busy', 'hint.food': 'Waiting for food', 'hint.tables': 'Tables to clear',
+  'hint.seats': 'Need more tables',
   'staff.title': 'Staff',
   'staff.hire': 'Hire',
   'staff.viaPad': 'First one: build the pad in the venue · {price}',
