@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T10
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Chef, Runner and Cashier automate the three bottleneck stages; hire via pads/panel and upgrade them.
@@ -18,9 +18,9 @@ Chef, Runner and Cashier automate the three bottleneck stages; hire via pads/pan
 - autoIncomePerSec measurement (staff-only income, rolling 60 s) for offline/royalty
 
 ## Acceptance criteria
-- [ ] With 4 chefs, 2 runners, 1 cashier and the player idle, Venue 1 earns continuously for 30 sim-minutes without deadlock
-- [ ] Runner never carries more than carry cap; dishes go to the customer who ordered them
-- [ ] Caps enforced (chef 4, runner 6, cashier 3)
+- [x] With 4 chefs, 2 runners, 1 cashier and the player idle, Venue 1 earns continuously for 30 sim-minutes without deadlock
+- [x] Runner never carries more than carry cap; dishes go to the customer who ordered them
+- [x] Caps enforced (chef 4, runner 6, cashier 3)
 
 ## Tests to add or update
 - tests/staff-fsm.test.ts

@@ -183,6 +183,15 @@ Idle --dish ready & customer waiting--> ToStation -> PickUp(up to carryCap dishe
 -> Delivering(route through targets, nearest-first) -> Idle
 ```
 
+Implementation (T11, `sim/systems/Staff.ts`): a runner reserves up to its carry cap of waiting, unclaimed customers
+of the nearest station with ready dishes; on arrival it takes one dish per reserved customer that is still waiting and
+fills up with other unclaimed ones. Serving needs the customer within the interact radius. A dish whose customer left
+(or was served by the player) is re-assigned to another waiting customer of that station, else carried back to the
+station. Runners and cashiers pass through each other and the player. Homes: runners along the right wall below the
+register, cashiers in front of it. Chef n works station n (menu order) once unlocked; chefs are drawn behind the
+counter and are not walkers. Staff are not saved; the venue keeps hire counts and per-role upgrade levels and respawns
+them on every visit.
+
 ### 4.5 Cashier
 ```
 Idle --table Dirty--> ToTable -> Settling(settleTicks; moves CashStack to the register pile) -> table Clean -> Idle

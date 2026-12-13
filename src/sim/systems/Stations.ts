@@ -9,6 +9,7 @@ import { stationById } from '../../data/stations';
 import type { VenueDef } from '../../data/types';
 import type { CustomerState } from '../agents/Customer';
 import { ticks } from '../agents/Customer';
+import { cookSecEff } from '../economy';
 
 export interface StationRun {
   id: string;
@@ -16,12 +17,14 @@ export interface StationRun {
   cooked: number;
   /** Dishes ready on the output slots. */
   ready: number;
+  /** Ticks the current dish needs (set when it goes in the pan: a chef's cook level speeds it up); 0 when empty. */
+  need: number;
 }
 
 export interface DishStats { cooked: number; served: number }
 
 export function freshStations(def: VenueDef): StationRun[] {
-  return def.stations.map((id) => ({ id, cooked: 0, ready: 0 }));
+  return def.stations.map((id) => ({ id, cooked: 0, ready: 0, need: 0 }));
 }
 
 export function outputSlots(def: VenueDef, id: string): number {
@@ -35,28 +38,39 @@ export function demand(id: string, customers: readonly CustomerState[], run: Sta
   return waiting - run.ready - carried - (run.cooked > 0 ? 1 : 0);
 }
 
-export function cookTicks(id: string): number {
+/** Ticks per dish: the station's cookSec, or with a chef cookSec / (1 + 0.05·cookLv) (BALANCE §2). */
+export function cookTicks(id: string, chefCookLv: number | null = null): number {
   const st = stationById(id);
-  return ticks(st ? st.cookSec : 3);
+  const sec = st ? st.cookSec : 3;
+  return Math.max(1, ticks(chefCookLv === null ? sec : cookSecEff(sec, chefCookLv)));
 }
 
 /** Cooking progress 0..1 for rendering. */
-export function progressOf(run: StationRun): number { return run.cooked / cookTicks(run.id); }
+export function progressOf(run: StationRun): number { return run.cooked / (run.need || cookTicks(run.id)); }
+
+/** A chef working the station: their cook level. */
+export interface ChefAt { cookLv: number }
 
 /**
- * True if cooking may advance this tick: the station is unlocked, an output slot is free, and someone works it.
- * Today only the player's assist exists; T11 adds a Chef who cooks while demand() > 0.
+ * True if cooking may advance this tick: the station is unlocked, an output slot is free, and someone works it —
+ * the player's assist (cooks ahead of demand), or a Chef, who cooks only while there is demand (a dish already in the
+ * pan is always finished).
  */
-export function canCook(run: StationRun, def: VenueDef, level: number, assisted: boolean): boolean {
+export function canCook(run: StationRun, def: VenueDef, level: number, assisted: boolean, chef: ChefAt | null = null,
+  demandNow = 0): boolean {
   if (level <= 0 || run.ready >= outputSlots(def, run.id)) return false;
+  if (chef) return run.cooked > 0 || demandNow > 0;
   return assisted;
 }
 
 /** Advance one tick; returns true if a dish was finished and placed on an output slot. */
-export function stepStation(run: StationRun, def: VenueDef, level: number, assisted: boolean, stats: DishStats): boolean {
-  if (!canCook(run, def, level, assisted)) return false;
-  if (++run.cooked < cookTicks(run.id)) return false;
+export function stepStation(run: StationRun, def: VenueDef, level: number, assisted: boolean, stats: DishStats,
+  chef: ChefAt | null = null, demandNow = 0): boolean {
+  if (!canCook(run, def, level, assisted, chef, demandNow)) return false;
+  if (run.cooked === 0) run.need = cookTicks(run.id, chef ? chef.cookLv : null);
+  if (++run.cooked < run.need) return false;
   run.cooked = 0;
+  run.need = 0;
   run.ready++;
   stats.cooked++;
   return true;

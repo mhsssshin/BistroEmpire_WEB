@@ -32,6 +32,8 @@ export interface InteractView {
   /** Pads shown in the world and the wallet (a pad is only worked while there is cash to pay in). */
   pads: readonly PadDef[];
   cash: number;
+  /** Stations a Chef works: the player does not cook-assist them (T11). */
+  chefs?: readonly string[];
 }
 
 const centre = (p: { x: number; y: number }) => ({ x: p.x + 0.5, y: p.y + 0.5 });
@@ -58,7 +60,7 @@ export function chooseInteraction(p: PlayerState, v: InteractView): Interaction 
     if (!slot || (v.stationLevels[run.id] ?? 0) <= 0) continue;
     const d = dist(p.x, p.y, centre(slot.pos));
     if (run.ready > 0 && p.carry.length < balance.player.carryCap) offer({ kind: 'pickup', station: run.id }, d);
-    if (run.ready < outputSlots(v.def, run.id)) offer({ kind: 'cook', station: run.id }, d);
+    if (run.ready < outputSlots(v.def, run.id) && !v.chefs?.includes(run.id)) offer({ kind: 'cook', station: run.id }, d);
   }
   if (p.carry.length > 0) {
     for (const c of v.customers) {

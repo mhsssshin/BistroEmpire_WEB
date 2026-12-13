@@ -266,6 +266,8 @@ export interface VenueSave {
   autoIncomeAtLeave?: number;            // snapshot for royalty
 }
 ```
+Staff upgrades are per role (T11: all runners share the runner levels); every saved entry of a role carries the role's
+levels and loading takes the highest. Staff data: `src/data/staff.ts` (`StaffRoleDef`, §4).
 Staff: a hire pad adds one entry (`runner`/`cashier` arrays; chefs fill the venue's stations in menu order, one per
 station) with every upgrade level 0; T11 adds the levels. Table unlocks are not stored: they follow `padsDone`.
 Size target ≤ 30 KB (a late-game save with 5 full venues, 60 cards and 60 achievements is checked in save.test). Migration chain lives in `src/core/SaveManager.ts` (`migrations: Record<number, (o) => o>`).

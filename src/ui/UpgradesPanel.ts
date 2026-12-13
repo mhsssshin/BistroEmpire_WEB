@@ -101,20 +101,3 @@ export class UpgradesPanel {
     return row;
   }
 }
-
-/** Bottom tab bar (PRD §6). Tabs join with their cards: UPGRADES now; STAFF T11, CARDS T19, BOOST T23, VENUES T17. */
-export class TabBar {
-  readonly el: HTMLDivElement;
-  constructor(parent: HTMLElement, onUpgrades: () => void) {
-    this.el = document.createElement('div');
-    this.el.className = 'tabbar';
-    const b = document.createElement('button');
-    b.className = 'tab tab-upgrades';
-    b.innerHTML = `<span class="tab-ic">⬆</span><span>${t('tab.upgrades')}</span>`;
-    b.addEventListener('click', onUpgrades);
-    b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    this.el.appendChild(b);
-    parent.appendChild(this.el);
-  }
-  setAffordable(n: number): void { this.el.classList.toggle('has-buy', n > 0); }
-}

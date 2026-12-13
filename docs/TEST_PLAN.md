@@ -33,6 +33,7 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
 | customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
 | automation-soak.test.ts | 30 sim-minutes full staff: income > 0 every minute, invariants hold |
+| staff-fsm.test.ts | (T11) chef cooks only for demand at cookSec/(1+0.05·lv), no player assist on chef stations; runner carry ≤ cap, dish → a customer of that station, dishes of customers who left re-assigned or put back (never lost); cashier banks, staff-only income counts runner-served tables; caps 4/6/3, first hire = pad, chef n needs station n; upgrade costs/max/effects; save of hires + role levels; STAFF panel model |
 | economy.test.ts | golden values for every formula in BALANCE §2 (level cost, bulk cost, dish price + milestones, cook time, staff speed/carry/upgrade, global mult, income/s + bottleneck, investor, royalty, offline); ×1/×10/MAX plans; `World.execute` atomic and never overspends (400 randomized buys); milestone events; UPGRADES panel model |
 | bottleneck.test.ts, events.test.ts, stars.test.ts | crafted scenarios |
 | venue-transition.test.ts | reset/keep rules, royalty, progress percent monotonic |
@@ -91,6 +92,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E19 | Hygiene: no absolute URLs except the SDK, no `<a>` tags, no fullscreen API use, file count, size |
 | E20 | Real SDK v3 in local mode: call log `init:local, loadingStart, data.getItem, loadingStop, gameplayStart, …, requestAd:rewarded, adStarted, adFinished, gameplayStart`, `data.setItem` after unlock, zero page errors |
 | E21 | (T10) Panels pause: `U` / tab opens UPGRADES → gameplayStop, ticks frozen, arrows end, Escape inert; ×1 / ×10 / MAX buy the exact levels and cost; unaffordable buttons disabled; fonts ≥ 18 px (cash 22 px), buttons ≥ 44 px, panel inside 821×462 and 800×450; ✕ / backdrop close → gameplayStart; no pause over a panel; level saved. Screens `t10_upgrades_{821x462,800x450,1920x1080}.png`, `t10_tier_1280x720.png` |
+| E21b | (T11) Hire pads bring a chef, runner, cashier; `2` opens STAFF (gameplayStop, ticks frozen); hire chef #2 / runner #2 and two runner upgrades at the exact prices; chef #3 blocked while Lemonade is locked; tab switch keeps the pause (no extra SDK calls); panel inside 821×462 / 800×450; with the player idle the staff serve and bank. Screens `t11_staff_*.png`, `t11_staff_at_work_1280x720.png` |
 | E22 | Star Review flow: star 2 → modal (gameplayStop) → CONTINUE → (midgame if allowed) → gameplayStart |
 | E23 | Open venue 2 (test hooks give cash/stars): Venue Opening modal, `happytime`, cash reset, royalty active, progress reported |
 | E24 | Offline modal via `?clock=`: 2 h away → amount matches formula; CLAIM 1× and Ad 2× equal size; 2× via stub ad |

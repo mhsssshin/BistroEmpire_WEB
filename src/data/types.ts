@@ -83,3 +83,25 @@ export interface StationDef {
   milestones: [10, 25, 50, 100];
   tierVisuals: [string, string, string, string, string];
 }
+
+/** Staff roles (DATA_SCHEMAS §4, PRD v1.1 §3.3, OPEN Q2 caps). */
+export type StaffStat = 'speed' | 'carry' | 'cook' | 'settle';
+export interface StaffUpgradeDef {
+  id: StaffStat;
+  maxLevel: number;
+  baseCost: number;
+  /** cost = baseCost × costMult × growth^level */
+  growth: number;
+  /** +fraction speed, +1 carry, cook time ÷ (1 + perLevel·lv), settle time ÷ (1 + perLevel·lv) */
+  perLevel: number;
+}
+export interface StaffRoleDef {
+  role: StaffRole;
+  /** chef 4 (one per station), runner 6, cashier 3 */
+  maxPerVenue: number;
+  /** Cost of the n-th hire (index 0 = first) before costMult; the first hire of each role comes from its pad. */
+  hireCost: number[];
+  /** tiles/s (0 for the chef, who stays at the station) */
+  baseSpeed: number;
+  upgrades: StaffUpgradeDef[];
+}

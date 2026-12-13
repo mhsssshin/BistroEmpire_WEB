@@ -13,10 +13,12 @@ export interface TableState {
   cash: number;
   /** Customer id seated or walking here, or null. */
   occupant: number | null;
+  /** The cash on the table came from a runner-served customer (staff-only income, T11). */
+  auto: boolean;
 }
 
 export function freshTable(def: TableDef): TableState {
-  return { id: def.id, unlocked: def.initiallyUnlocked, clean: true, cash: 0, occupant: null };
+  return { id: def.id, unlocked: def.initiallyUnlocked, clean: true, cash: 0, occupant: null, auto: false };
 }
 
 export function isFree(t: TableState): boolean {
@@ -39,8 +41,9 @@ export function seatTile(def: TableDef, grid: Grid): Vec2 | null {
 }
 
 /** Put a paid customer's cash on the table and mark it dirty. */
-export function dropCash(t: TableState, amount: number): void {
+export function dropCash(t: TableState, amount: number, auto = false): void {
   t.cash += amount;
+  t.auto = auto;
   t.clean = false;
   t.occupant = null;
 }
@@ -50,5 +53,6 @@ export function collectTable(t: TableState): number {
   const cash = t.cash;
   t.cash = 0;
   t.clean = true;
+  t.auto = false;
   return cash;
 }

@@ -2,103 +2,115 @@
  "E00": {
   "pass": true,
   "detail": "canvas 1280x720 errors=0",
-  "ms": 792,
-  "at": "2026-12-13T15:37:33.438Z"
+  "ms": 829,
+  "at": "2026-12-13T15:55:17.766Z"
  },
  "E00b": {
   "pass": true,
   "detail": "ok: 821x462, 1920x1080, 800x450, 1000x700, 1400x500 @1; 907x510, 1216x684 @2/@3",
-  "ms": 2922,
-  "at": "2026-12-13T15:37:36.361Z"
+  "ms": 2905,
+  "at": "2026-12-13T15:55:20.672Z"
  },
  "E00c": {
   "pass": true,
-  "detail": "ready 50 ms env=disabled adsAvailable=false errors=0",
-  "ms": 259,
-  "at": "2026-12-13T15:37:36.620Z"
+  "detail": "ready 57 ms env=disabled adsAvailable=false errors=0",
+  "ms": 272,
+  "at": "2026-12-13T15:55:20.944Z"
  },
  "E01": {
   "pass": true,
-  "detail": "gameplayStart at 53 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
-  "ms": 803,
-  "at": "2026-12-13T15:37:37.423Z"
+  "detail": "gameplayStart at 50 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +26/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
+  "ms": 822,
+  "at": "2026-12-13T15:55:21.767Z"
  },
  "E08a": {
   "pass": true,
   "detail": "nosdk=1&adfail=1→unfilled; nosdk=1&adblock=1→adblock; nosdk=1&adsdisabled=1→adsDisabled; sdk-blocked→adsDisabled",
-  "ms": 3547,
-  "at": "2026-12-13T15:37:40.971Z"
+  "ms": 3525,
+  "at": "2026-12-13T15:55:25.292Z"
  },
  "E18": {
   "pass": true,
-  "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +17; lifecycle unchanged true",
-  "ms": 2060,
-  "at": "2026-12-13T15:37:43.031Z"
+  "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +18; lifecycle unchanged true",
+  "ms": 2064,
+  "at": "2026-12-13T15:55:27.356Z"
  },
  "E20": {
   "pass": true,
   "detail": "boot init:local,loadingStart,data.getItem,loadingStop,gameplayStart | ad {\"ok\":true} gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart | env local data sdk | errors=0",
-  "ms": 5640,
-  "at": "2026-12-13T15:37:48.672Z"
+  "ms": 5648,
+  "at": "2026-12-13T15:55:33.004Z"
  },
  "E04": {
   "pass": true,
   "detail": "builds 821→1920: 1→2; DPR2 resize 1→2, DPR→1 3; door→lane 9 tiles",
-  "ms": 1993,
-  "at": "2026-12-13T15:37:50.666Z"
+  "ms": 2043,
+  "at": "2026-12-13T15:55:35.047Z"
  },
  "E03": {
   "pass": true,
   "detail": "no scroll, 6 keys prevented; D +4.00 tiles/60 ticks; AZERTY ZQSD ok; Escape inert; drag ok; camera.y 48.0",
-  "ms": 1351,
-  "at": "2026-12-13T15:37:52.017Z"
+  "ms": 1359,
+  "at": "2026-12-13T15:55:36.407Z"
  },
  "E13": {
   "pass": true,
   "detail": "mobile: drag +2.00 tiles, joystick at 200,300 ⌀75px; desktop: off → on after touch",
-  "ms": 1143,
-  "at": "2026-12-13T15:37:53.160Z"
+  "ms": 1161,
+  "at": "2026-12-13T15:55:37.569Z"
  },
  "E04c": {
   "pass": true,
   "detail": "paid 1, table1 $6.25 dirty; queue 6; spawned 7",
-  "ms": 987,
-  "at": "2026-12-13T15:37:54.148Z"
+  "ms": 1004,
+  "at": "2026-12-13T15:55:38.574Z"
  },
  "E02": {
   "pass": true,
   "detail": "first serve 4.73 s, cash banked 9.20 s ($25), cooked 2",
-  "ms": 2053,
-  "at": "2026-12-13T15:37:56.201Z"
+  "ms": 2184,
+  "at": "2026-12-13T15:55:40.758Z"
  },
  "E02b": {
   "pass": true,
   "detail": "steps 1→2→3→4→5; $30 pad at 20.2 s; arrow gone; 821: cash 22px goal 18px, 800: cash 22px goal 18px, 1920: cash 51px goal 33px",
-  "ms": 3201,
-  "at": "2026-12-13T15:37:59.402Z"
+  "ms": 3349,
+  "at": "2026-12-13T15:55:44.108Z"
  },
  "E16": {
   "pass": true,
-  "detail": "pause: ticks +0 while open, Escape inert, resume +18; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
-  "ms": 2134,
-  "at": "2026-12-13T15:38:01.536Z"
+  "detail": "pause: ticks +0 while open, Escape inert, resume +17; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
+  "ms": 2220,
+  "at": "2026-12-13T15:55:46.329Z"
  },
  "E17": {
   "pass": true,
   "detail": "unlock → data.setItem; reload restored {\"cash\":145,\"gems\":0,\"padsDone\":[\"v1-pad-table-2\"],\"padPaid\":{\"v1-pad-table-3\":45},\"hires\":{\"chef\":0,\"runner\":0,\"cashier\":0},\"tables\":[\"v1-t1\",\"v1-t2\"],\"step\":1,\"done\":false,\"muted\":true}; save 863 B; corrupt → backup + fresh",
-  "ms": 1060,
-  "at": "2026-12-13T15:38:02.597Z"
+  "ms": 1110,
+  "at": "2026-12-13T15:55:47.439Z"
  },
  "E17b": {
   "pass": true,
   "detail": "env local data sdk; unlocked true; calls after: data.setItem; errors=0",
-  "ms": 2036,
-  "at": "2026-12-13T15:38:04.633Z"
+  "ms": 2060,
+  "at": "2026-12-13T15:55:49.499Z"
  },
  "E21": {
   "pass": true,
   "detail": "U → stop, ticks +0, Escape inert; ×1 Lv2, ×10 Lv12, MAX Lv19 ($209.22 left); lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; saved Lv19; fonts 18/18/22px",
-  "ms": 4337,
-  "at": "2026-12-13T15:38:08.971Z"
+  "ms": 4385,
+  "at": "2026-12-13T15:55:53.884Z"
+ },
+ "E22": {
+  "pass": true,
+  "detail": "pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle 12.5 s: served +2, banked +$5",
+  "ms": 23857,
+  "at": "2026-12-13T15:51:37.570Z"
+ },
+ "E21b": {
+  "pass": true,
+  "detail": "pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle 13.0 s: served +2, banked +$5",
+  "ms": 23965,
+  "at": "2026-12-13T15:56:17.850Z"
  }
 }

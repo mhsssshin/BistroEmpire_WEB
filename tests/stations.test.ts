@@ -31,7 +31,7 @@ test('stations: output slots cap the ready dishes; a locked station never cooks'
 });
 
 test('stations: demand = waiting orders − ready − carried − in the pan', () => {
-  const run = { id: SKEWERS, cooked: 0, ready: 0 };
+  const run = { id: SKEWERS, cooked: 0, ready: 0, need: 0 };
   const cust = (phase: CustomerState['phase'], order: string) => ({ phase, order }) as CustomerState;
   const cs = [cust('waiting', SKEWERS), cust('waiting', SKEWERS), cust('ordering', SKEWERS), cust('eating', SKEWERS),
     cust('waiting', TACOS), cust('leaving', SKEWERS)];

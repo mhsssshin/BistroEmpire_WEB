@@ -107,7 +107,10 @@ export function installHooks(app: AppRefs): void {
       return { cash: w.state.cash, gems: w.state.gems, padsDone: [...v.padsDone], padPaid: { ...v.padPaid },
         hires: { ...v.hires }, tutorial: { ...w.state.tutorial }, arrow: app.renderer ? app.renderer.arrowShown : false,
         paused: app.pause ? app.pause.isOpen : false, panel: app.panel ? app.panel.isOpen : false, muted: app.mute ? app.mute.muted : false,
-        tables: v.tables.filter((t) => t.unlocked).map((t) => t.id), levels: { ...v.stationLevels } };
+        tables: v.tables.filter((t) => t.unlocked).map((t) => t.id), levels: { ...v.stationLevels },
+        staffLv: JSON.parse(JSON.stringify(v.staffLv)) as unknown, runners: w.state.staff.runners.length,
+        cashiers: w.state.staff.cashiers.length, autoIncome: w.autoIncomePerSec(),
+        panelTab: document.querySelector('#panel-staff:not(.hidden)') ? 'staff' : document.querySelector('#panel-upgrades:not(.hidden)') ? 'upgrades' : null };
     },
     /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
     serveAll() {

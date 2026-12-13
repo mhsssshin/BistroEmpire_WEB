@@ -7,13 +7,15 @@ import type { World } from '../sim/World';
 import { balance } from '../data/balance';
 import type { SimEvent } from '../sim/events';
 import { progressOf } from '../sim/systems/Stations';
+import { chefStations } from '../sim/systems/Staff';
 import {
-  cashTier, drawCarry, drawGuideArrow, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
+  cashTier, drawCarry, drawGuideArrow, drawStaff, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
 } from './agentArt';
 import { Fx } from './Fx';
 import { arrowTarget } from './guide';
 import { milestonesReached } from '../sim/economy';
 import { t } from '../data/locales';
+import { formatCash } from './format';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -39,6 +41,7 @@ export class Renderer {
     this.fx.onEvents(events);
     const def = world?.venueDef;
     for (const e of events) {
+      if (e.type === 'CashBanked') { this.fx.label(e.x * T, e.y * T - 40, `+${formatCash(e.amount)}`, '#b8ffb0'); continue; }
       if (e.type !== 'MilestoneReached' || !def) continue;
       const slot = def.layout.stationSlots[e.station];
       if (slot) this.fx.label((slot.pos.x + 0.5) * T, (slot.pos.y + 1.6) * T, t('fx.milestone', { lv: e.level }), '#ffe066');
@@ -69,12 +72,18 @@ export class Renderer {
     const items: Drawable[] = [];
     const labels: Drawable[] = [];
     const accent = def.palette.accent;
+    const chefs = chefStations(def, v.hires.chef, v.stationLevels);
     for (const id of def.stations) {
       const slot = def.layout.stationSlots[id];
       const st = stationById(id);
       if (!slot || !st) continue;
       const level = v.stationLevels[id] ?? 0;
       const run = world.state.stations.find((r) => r.id === id);
+      if (chefs.includes(id)) {
+        // the chef stands behind the counter: drawn just before the station so the appliance hides the body
+        const cx = (slot.pos.x + 0.5) * T, cy = slot.pos.y * T + 4, busy = !!run && run.cooked > 0;
+        items.push({ sortY: slot.pos.y - 0.01, sortX: slot.pos.x, draw: (k) => drawStaff(k, cx, cy, 'chef', 1, world.tickCount, busy) });
+      }
       items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => {
         drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent, milestonesReached(level, st.milestones));
         if (run && run.ready > 0) drawReadyDishes(k, slot.pos.x, slot.pos.y, st.icon, run.ready);
@@ -87,6 +96,7 @@ export class Renderer {
       items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean, cashTier(ts.cash, def.priceMult, balance.cashTiers)); } });
     }
     this.pushCustomers(world, alpha, items, labels);
+    this.pushStaff(world, alpha, items);
     const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4);
     for (const pad of world.availablePads()) {
       // pads lie on the floor: draw before anything standing on the same row
@@ -103,6 +113,22 @@ export class Renderer {
     if (arrow) drawGuideArrow(c, arrow.x, arrow.y, px / T, py / T, timeSec);
     this.fx.draw(c, dt, px, py);
     c.restore();
+  }
+
+  /** Runners and cashiers: interpolated walk; runners show the dishes they carry. */
+  private pushStaff(world: World, alpha: number, items: Drawable[]): void {
+    const tick = world.tickCount;
+    const add = (a: { id: number; x: number; y: number; face: 1 | -1; path: unknown[] }, role: 'runner' | 'cashier', icons: string[], busy: boolean) => {
+      const pv = world.prevStaff.get(a.id);
+      const x = (pv ? pv.x + (a.x - pv.x) * alpha : a.x) * T, y = (pv ? pv.y + (a.y - pv.y) * alpha : a.y) * T;
+      const moving = a.path.length > 0;
+      items.push({ sortY: y / T - 0.5, sortX: x / T, draw: (k) => {
+        drawStaff(k, x, y, role, a.face, moving ? tick + a.id * 3 : busy ? tick : 0, busy && !moving);
+        if (icons.length) drawCarry(k, x, y, icons);
+      } });
+    };
+    for (const r of world.state.staff.runners) add(r, 'runner', r.carry.map((d) => stationById(d.station)?.icon ?? ''), false);
+    for (const k of world.state.staff.cashiers) add(k, 'cashier', [], k.phase === 'settling');
   }
 
   /** Customers: interpolated walk; seated ones are drawn on the stool, facing the table, with their order bubble. */

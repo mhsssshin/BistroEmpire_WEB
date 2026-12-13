@@ -19,7 +19,10 @@ import { RateMeter, nextGoal } from './ui/guide';
 import { Hud } from './ui/Hud';
 import { Joystick } from './ui/Joystick';
 import { PauseMenu } from './ui/PauseMenu';
-import { TabBar, UpgradesPanel } from './ui/UpgradesPanel';
+import { UpgradesPanel } from './ui/UpgradesPanel';
+import { StaffPanel } from './ui/StaffPanel';
+import { staffModel } from './ui/staffModel';
+import { TabBar, type TabId } from './ui/TabBar';
 import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
 
@@ -70,8 +73,7 @@ async function boot(): Promise<void> {
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
         renderer.consume(events, world);                   // FX now; audio (T14) joins later
-        if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
-        tabs.setAffordable(world.state.tutorial.done ? upgradesModel(world).filter((r) => r.buy.x1.count > 0).length : 0);
+        refreshPanels();
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
       },
@@ -87,22 +89,49 @@ async function boot(): Promise<void> {
     onResume: () => pause?.close(),
     onMute: () => { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); },
   });
-  // UPGRADES panel (T10): tab / U. Opening it pauses the game like the pause menu and ends the onboarding arrows.
+  // Panels (T10 UPGRADES, T11 STAFF): tabs / 1 2 U. One break for all panels: switching tabs keeps the game paused;
+  // opening any panel ends the onboarding arrows.
   let panel: PauseController | null = null;
+  let current: TabId = 'upgrades';
+  const run = (cmd: Parameters<typeof world.execute>[0]) => { if (world.execute(cmd).ok) autosave.request(); refreshPanels(); };
   const upgrades = new UpgradesPanel($('panels'), {
-    onBuy: (station, mode) => { if (world.execute({ kind: 'buyStation', station, mode }).ok) autosave.request(); },
+    onBuy: (station, mode) => run({ kind: 'buyStation', station, mode }), onClose: () => panel?.close(),
+  });
+  const staffPanel = new StaffPanel($('panels'), {
+    onHire: (role) => run({ kind: 'hireStaff', role }),
+    onUpgrade: (role, stat) => run({ kind: 'upgradeStaff', role, stat }),
     onClose: () => panel?.close(),
   });
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => upgrades.open);
-  panel = new PauseController(engine, sdk, input, upgrades, () => ads.blocking, 'panel', () => pauseMenu.open,
-    () => { world.execute({ kind: 'skipTutorial' }); upgrades.update(upgradesModel(world), world.state.cash); });
-  const tabs = new TabBar($('hud'), () => panel?.open());
+  const host = {
+    get open() { return upgrades.open || staffPanel.open; },
+    show() { if (current === 'staff') staffPanel.show(); else upgrades.show(); },
+    hide() { upgrades.hide(); staffPanel.hide(); },
+    setMute() {},
+  };
+  function refreshPanels(): void {
+    if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
+    if (staffPanel.open) staffPanel.update(staffModel(world), world.state.cash);
+    if (!world.state.tutorial.done) return;
+    tabs.setDot('upgrades', upgradesModel(world).some((r) => r.buy.x1.count > 0));
+    tabs.setDot('staff', staffModel(world).some((r) => r.hire.ok || r.upgrades.some((u) => u.plan.ok)));
+  }
+  function openTab(id: TabId): void {
+    if (host.open && current === id) { panel?.close(); return; }
+    if (host.open) { host.hide(); current = id; host.show(); refreshPanels(); return; }
+    current = id;
+    panel?.open();
+  }
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open);
+  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open,
+    () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
+  const tabs = new TabBar($('hud'), openTab);
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
     if (e.repeat || ads.blocking) return;
     if (e.code === 'KeyP') { pause?.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
-    else if (e.code === 'KeyU' || e.code === 'Digit1') panel?.toggle();
+    else if (e.code === 'KeyU' || e.code === 'Digit1') openTab('upgrades');
+    else if (e.code === 'Digit2') openTab('staff');
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
   pauseMenu.setMute(mute.muted, mute.locked);

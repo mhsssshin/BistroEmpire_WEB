@@ -24,6 +24,44 @@ export function drawCustomer(c: CanvasRenderingContext2D, wx: number, wy: number
   c.fillStyle = '#2b1a0e'; c.fillRect(wx - 4 + face * 2, y - 17, 2.5, 2.5); c.fillRect(wx + 2 + face * 2, y - 17, 2.5, 2.5);
 }
 
+/**
+ * Staff (T11 placeholder art): Chef in whites with a blue neckerchief (stands behind the counter), Runner in a white
+ * shirt with a red bow tie, Cashier in a green vest with a visor. (wx, wy) = feet centre, world px.
+ */
+export function drawStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: 'chef' | 'runner' | 'cashier',
+  face: 1 | -1, walkPhase: number, busy = false): void {
+  const ph = walkPhase > 0 ? Math.sin((walkPhase / 8) * Math.PI) : 0;
+  const bob = busy ? Math.abs(Math.sin(walkPhase / 6)) * 2 : 0;
+  if (role !== 'chef') {
+    shadow(c, wx, wy + 16, 14, 5);
+    c.fillStyle = '#2f3440';
+    c.fillRect(wx - 8 + ph * 3, wy + 8, 6, 10); c.fillRect(wx + 2 - ph * 3, wy + 8, 6, 10);
+  }
+  const y = wy - Math.abs(ph) * 2 - bob;
+  const body = role === 'cashier' ? '#3c9a4f' : '#ffffff';
+  c.fillStyle = body; rr(c, wx - 11, y - 8, 22, 20, 8); c.fill();
+  if (role === 'runner') {
+    c.fillStyle = '#d94b3d'; c.beginPath(); c.moveTo(wx - 5, y - 6); c.lineTo(wx, y - 3); c.lineTo(wx - 5, y); c.fill();
+    c.beginPath(); c.moveTo(wx + 5, y - 6); c.lineTo(wx, y - 3); c.lineTo(wx + 5, y); c.fill();
+  } else if (role === 'chef') {
+    c.fillStyle = '#3d7bd9'; c.beginPath(); c.moveTo(wx - 8, y - 7); c.lineTo(wx + 8, y - 7); c.lineTo(wx, y + 1); c.fill();
+  } else {
+    c.fillStyle = '#ffffff'; c.fillRect(wx - 3, y - 7, 6, 16);
+  }
+  c.fillStyle = '#f1c9a5'; c.beginPath(); c.arc(wx, y - 16, 9.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#2b1a0e'; c.fillRect(wx - 4 + face * 2, y - 17, 2.5, 2.5); c.fillRect(wx + 2 + face * 2, y - 17, 2.5, 2.5);
+  if (role === 'chef') {
+    c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(0, 0, 0, 0.18)'; c.lineWidth = 1;
+    rr(c, wx - 8, y - 33, 16, 12, 4); c.fill(); c.stroke();
+    c.beginPath(); c.arc(wx - 4, y - 33, 5, 0, Math.PI * 2); c.arc(wx + 4, y - 33, 5, 0, Math.PI * 2); c.fill();
+  } else if (role === 'cashier') {
+    c.fillStyle = '#2d7a3d'; c.beginPath(); c.arc(wx, y - 20, 9.5, Math.PI, 0); c.fill();
+    c.fillRect(wx + face * 2 - 2 + face * 4, y - 22, 10 * face, 3);
+  } else {
+    c.fillStyle = '#3b2414'; c.beginPath(); c.arc(wx, y - 19, 9.5, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  }
+}
+
 /** Small dish icon for order bubbles (matches the station art). */
 export function drawMenuIcon(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number): void {
   switch (icon) {

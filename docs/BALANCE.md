@@ -78,6 +78,12 @@ MAX buys as many as the wallet affords. Costs are summed level by level (`statio
 same as single buys. Staff formulas live in `balance.staff` (cook −5%/lv, speed +6%/lv, carry max 5, upgrade ×1.6,
 runner 3.2 and cashier 3.0 tiles/s; tune). The expected tip in income/s is `tipChance × 25% × tipMult` of the price
 (the `(1 + tipChance × tipMult)` in §1 is shorthand for this).
+Staff (T11, tune; before costMult): hires chef 400 / 1,500 / 15,000 / 150,000 (the first is the Chef pad), runner
+2,500 / 8,000 / 25,000 / 80,000 / 250,000 / 800,000, cashier 6,000 / 40,000 / 250,000. Upgrades: chef cook (10 lv,
+300 × 1.6^lv, −5% cook time/lv), runner speed (10 lv, 250 × 1.6^lv, +6%/lv) and carry (4 lv, 900 × 2.5^lv, +1 dish/lv),
+cashier speed (10 lv, 400 × 1.6^lv) and clear (10 lv, 400 × 1.6^lv, settle 1.2 s ÷ (1 + 0.08·lv)). Hand-over 0.15 s per
+dish. Chefs cook only for demand. Staff-only income (`autoIncomePerSec`): cash banked by cashiers from runner-served
+tables over the last 60 sim-seconds. T15's bots tune all of these.
 Cash stack tiers (T07, tune): 1–5 bundles at ≥ 0 / 15 / 60 / 250 / 1,000 × priceMult on the table.
 First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the first cash at ≈ 9.2 s (target ≤ 10 s).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner

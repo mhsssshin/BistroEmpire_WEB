@@ -33,6 +33,8 @@ export interface CustomerState extends Walker {
   look: number;
   /** Leaving without paying. */
   sad: boolean;
+  /** Who brought the food (staff-only income counts runner-served customers, T11). */
+  servedBy: 'player' | 'runner' | null;
 }
 
 /** What a customer step needs from the world (kept narrow so tests can build it by hand). */
@@ -94,8 +96,9 @@ function leaveSad(c: CustomerState, ctx: CustomerCtx, reason: 'queue' | 'waiting
 }
 
 /** Hand the ordered dish to a waiting customer. Returns false if they are not waiting for exactly this station. */
-export function serveCustomer(c: CustomerState, station: string, ctx: CustomerCtx): boolean {
+export function serveCustomer(c: CustomerState, station: string, ctx: CustomerCtx, by: 'player' | 'runner' = 'player'): boolean {
   if (c.phase !== 'waiting' || c.order !== station) return false;
+  c.servedBy = by;
   const st = stationById(station);
   c.phase = 'eating';
   c.timer = ticks(st ? st.eatSec : 4);
@@ -148,7 +151,7 @@ function pay(c: CustomerState, ctx: CustomerCtx): void {
   const t = ctx.tables.find((x) => x.id === c.table);
   const price = st ? dishPrice(st.basePrice, ctx.stationLevels[st.id] ?? 1, ctx.priceMult, st.milestones) : 0;
   const tip = ctx.rngTip.chance(balance.tip.chance) ? tipAmount(price) : 0;
-  if (t) dropCash(t, price + tip);
+  if (t) dropCash(t, price + tip, c.servedBy === 'runner');
   ctx.stats.paid++;
   ctx.stats.cashDropped += price + tip;
   ctx.emit({ type: 'CustomerPaid', id: c.id, table: c.table ?? '', price, tip });

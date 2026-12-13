@@ -16,6 +16,11 @@ export type SimEvent =
   | { type: 'StationLeveled'; station: string; from: number; to: number; cost: number }
   /** A price milestone (10/25/50/100) was reached: price ×2 and the station's look advances to `tier` (T10). */
   | { type: 'MilestoneReached'; station: string; level: number; tier: number }
+  /** A Cashier settled a table: its cash went to the register pile and was banked (T11). */
+  | { type: 'CashBanked'; table: string; amount: number; x: number; y: number }
+  /** Staff hired (pad or STAFF panel) or upgraded (T11). */
+  | { type: 'StaffHired'; role: 'chef' | 'runner' | 'cashier'; count: number }
+  | { type: 'StaffUpgraded'; role: 'chef' | 'runner' | 'cashier'; stat: string; level: number }
   /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
 

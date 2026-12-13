@@ -19,6 +19,11 @@ import { freshTutorial, onTutorialEvent, skipTutorial, type TutorialState } from
 import { freshStations, stepStation, type DishStats, type StationRun } from './systems/Stations';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable, freshTable, type TableState } from './systems/Tables';
+import {
+  autoIncomeAdd, autoIncomeRate, autoIncomeTick, bumpLevel, chefStations, freshStaff, freshStaffLevels, planHire, planUpgrade, runnerCarried, spawnCashier, spawnRunner,
+  staffCap, stepCashier, stepRunner, type StaffCtx, type StaffLevels, type StaffState,
+} from './systems/Staff';
+import { demand } from './systems/Stations';
 
 export type { TableState } from './systems/Tables';
 
@@ -34,6 +39,8 @@ export interface VenueState {
   hires: Record<StaffRole, number>;
   /** 0 = locked; the first station starts at level 1. */
   stationLevels: Record<string, number>;
+  /** Staff upgrade levels per role (T11). */
+  staffLv: StaffLevels;
 }
 export interface RngStates { spawn: number; order: number; tip: number; look: number }
 export interface WorldState {
@@ -57,6 +64,10 @@ export interface WorldState {
   gems: number;
   /** First-session onboarding arrows (saved in T09). */
   tutorial: TutorialState;
+  /** Runners and cashiers walking the venue (not saved: respawned from the hire counts on every visit). */
+  staff: StaffState;
+  /** Staff-only income per sim-second over the last balance.staff.autoIncomeWindowSec seconds (ring buffer). */
+  autoIncome: number[];
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -70,6 +81,8 @@ export class World {
   prev: Prev;
   /** Customer positions at the previous tick, by id (render interpolation). */
   prevAgents = new Map<number, Prev>();
+  /** Runner / cashier positions at the previous tick, by staff id (render interpolation). */
+  prevStaff = new Map<number, Prev>();
   /** Definition of the loaded venue (static data, not hashed). */
   venueDef: VenueDef | null = null;
   /** Walkable grid of the loaded venue (derived from venueDef + state, not hashed). */
@@ -84,6 +97,7 @@ export class World {
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
+      staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0),
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -109,11 +123,14 @@ export class World {
       padPaid: {},
       hires: { chef: 0, runner: 0, cashier: 0 },
       stationLevels: Object.fromEntries(def.stations.map((id, i) => [id, i === 0 ? 1 : 0])),
+      staffLv: freshStaffLevels(),
     };
     const v: VenueState = saved
       ? { ...fresh, ...saved, padPaid: { ...(saved.padPaid ?? {}) }, hires: { ...fresh.hires, ...(saved.hires ?? {}) },
+        staffLv: saved.staffLv ? JSON.parse(JSON.stringify(saved.staffLv)) as StaffLevels : fresh.staffLv,
         layoutVersion: def.layout.version }
       : fresh;
+    for (const r of ['chef', 'runner', 'cashier'] as const) v.hires[r] = Math.min(v.hires[r], staffCap(r, def));
     if (!saved) this.state.cash += def.seedCash;
     if (saved) {
       // tables follow the layout; saved flags and cash carry over, occupants never do
@@ -136,6 +153,9 @@ export class World {
     this.state.customers = [];
     this.state.spawner = freshSpawner();
     this.state.stations = freshStations(def);
+    this.state.staff = freshStaff();
+    for (let i = 0; i < v.hires.runner; i++) spawnRunner(this.state.staff, def, grid);
+    for (let i = 0; i < v.hires.cashier; i++) spawnCashier(this.state.staff, def, grid);
     this.state.lastAction = null;
     this.prevAgents.clear();
   }
@@ -164,6 +184,21 @@ export class World {
     if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
     const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return { ok: false };
+    if (cmd.kind === 'hireStaff') {
+      const plan = planHire(cmd.role, def, v.hires, v.stationLevels, this.state.cash);
+      if (!plan.ok) return { ok: false };
+      this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
+      this.hire(cmd.role);
+      return { ok: true, cost: plan.cost };
+    }
+    if (cmd.kind === 'upgradeStaff') {
+      const plan = planUpgrade(cmd.role, cmd.stat, def, v.hires, v.staffLv, this.state.cash);
+      if (!plan.ok) return { ok: false };
+      this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
+      bumpLevel(v.staffLv, cmd.role, cmd.stat);
+      this.emit({ type: 'StaffUpgraded', role: cmd.role, stat: cmd.stat, level: plan.level + 1 });
+      return { ok: true, cost: plan.cost, levels: 1 };
+    }
     const from = v.stationLevels[cmd.station] ?? 0;
     const plan = planStationBuy(def, cmd.station, from, this.state.cash, cmd.mode);
     if (plan.count <= 0 || plan.cost > this.state.cash + 1e-9 * Math.max(1, this.state.cash)) return { ok: false };
@@ -218,9 +253,43 @@ export class World {
     } else if (e.kind === 'unlock-station') {
       v.stationLevels[e.stationId] = Math.max(1, v.stationLevels[e.stationId] ?? 0);
     } else if (e.kind === 'hire') {
-      v.hires[e.role] = (v.hires[e.role] ?? 0) + 1;
+      this.hire(e.role);
     }
     this.emit({ type: 'PadUnlocked', pad: pad.id, effect: e.kind });
+  }
+
+  /** Add one staff member of `role` (pad effect or STAFF panel); walking staff appear at their home tile. */
+  private hire(role: StaffRole): void {
+    const v = this.state.venue, def = this.venueDef, grid = this.grid;
+    if (!v || !def || !grid || v.hires[role] >= staffCap(role, def)) return;
+    v.hires[role]++;
+    if (role === 'runner') spawnRunner(this.state.staff, def, grid);
+    if (role === 'cashier') spawnCashier(this.state.staff, def, grid);
+    this.emit({ type: 'StaffHired', role, count: v.hires[role] });
+  }
+
+  /** Staff-only income per second (rolling window), written to the save for offline/royalty (T18/T17). */
+  autoIncomePerSec(): number { return autoIncomeRate(this.state.autoIncome); }
+
+  private staffCtx(ctx: CustomerCtx): StaffCtx | null {
+    const v = this.state.venue, def = this.venueDef;
+    if (!v || !def) return null;
+    return {
+      def, grid: ctx.grid, tables: v.tables, stations: this.state.stations, customers: this.state.customers, levels: v.staffLv,
+      serve: (c, station) => {
+        if (!serveCustomer(c, station, ctx, 'runner')) return false;
+        this.state.dishes.served++;
+        return true;
+      },
+      bank: (t, amount, auto) => {
+        this.state.cash = roundMoney(this.state.cash + amount);
+        this.state.stats.cashCollected += amount;
+        if (auto) autoIncomeAdd(this.state.autoIncome, this.state.tick, amount);
+        const td = def.layout.tables.find((x) => x.id === t.id);
+        if (td) this.emit({ type: 'CashBanked', table: t.id, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
+      },
+      emit: (e) => this.emit(e),
+    };
   }
 
   private ctx(): CustomerCtx | null {
@@ -235,6 +304,7 @@ export class World {
 
   /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). */
   tick(intent: MoveIntent = NO_INTENT): void {
+    autoIncomeTick(this.state.autoIncome, this.state.tick);
     const p = this.state.player;
     if (p && this.grid) {
       this.prev.x = p.x; this.prev.y = p.y;
@@ -242,6 +312,13 @@ export class World {
     }
     const ctx = this.ctx();
     if (ctx && this.venueDef && p) this.interact(p, ctx);
+    const sctx = ctx ? this.staffCtx(ctx) : null;
+    if (sctx) {
+      const st = this.state.staff;
+      for (const a of [...st.runners, ...st.cashiers]) this.prevStaff.set(a.id, { x: a.x, y: a.y });
+      for (const r of st.runners) stepRunner(r, sctx, st.runners);
+      for (const k of st.cashiers) stepCashier(k, sctx, st.cashiers);
+    }
     if (ctx && this.venueDef) {
       const cs = this.state.customers;
       for (const c of cs) {
@@ -264,8 +341,9 @@ export class World {
   private interact(p: PlayerState, ctx: CustomerCtx): void {
     const def = this.venueDef, v = this.state.venue;
     if (!def || !v) return;
+    const chefs = chefStations(def, v.hires.chef, v.stationLevels);
     const a = chooseInteraction(p, { def, tables: v.tables, stations: this.state.stations, stationLevels: v.stationLevels,
-      customers: this.state.customers, pads: availablePads(def, v), cash: this.state.cash });
+      customers: this.state.customers, pads: availablePads(def, v), cash: this.state.cash, chefs });
     this.state.lastAction = a;
     let assisted: string | null = null;
     if (a?.kind === 'collect') {
@@ -286,7 +364,10 @@ export class World {
     }
     this.stepPads(p, a);
     for (const run of this.state.stations) {
-      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes)) {
+      const chef = chefs.includes(run.id) ? { cookLv: v.staffLv.chef.cook } : null;
+      const carried = p.carry.filter((s) => s === run.id).length + runnerCarried(this.state.staff.runners, run.id);
+      const want = chef ? demand(run.id, this.state.customers, run, carried) : 0;
+      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, want)) {
         ctx.emit({ type: 'DishCooked', station: run.id });
       }
     }

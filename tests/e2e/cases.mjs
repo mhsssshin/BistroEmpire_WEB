@@ -692,4 +692,77 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `U → stop, ticks +0, Escape inert; ×1 Lv2, ×10 Lv12, MAX Lv${lvm} ($${bm.cash.toFixed(2)} left); lifecycle ${l.join(',')}; saved Lv${saved}; fonts ${ui.sub}/${ui.btn}/${ui.cash}px`];
   },
+  async E21b(env) { // T11: hire pads bring staff; STAFF panel (2 / tab) pauses, hires and upgrades exactly; staff work
+    const bad = [];
+    const p = await open(env, { defaults: false, query: 'test=1&nosdk=1&seed=5', viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    const prog = () => be(p, () => window.__be.progress());
+    // build the pad chain table 2 → chef → tacos → runner → cashier with granted cash (teleport onto each pad)
+    const chain = [['v1-pad-table-2', 8.5, 6.5], ['v1-pad-chef-1', 2.5, 4.5], ['v1-pad-tacos', 7.5, 3.5],
+      ['v1-pad-runner-1', 17.5, 4.5], ['v1-pad-cashier-1', 17.5, 8.5]];
+    await p.evaluate(() => window.__be.grantCash(10000));
+    for (const [pad, x, y] of chain) {
+      await p.evaluate(([px, py]) => window.__be.teleport(px, py), [x, y]);
+      let done = false;
+      for (let i = 0; i < 40 && !done; i++) { await p.waitForTimeout(60); done = (await prog()).padsDone.includes(pad); }
+      if (!done) { bad.push('pad not done: ' + pad); break; }
+    }
+    await p.evaluate(() => window.__be.teleport(1.5, 10.5));
+    const a = await prog();
+    if (JSON.stringify(a.hires) !== '{"chef":1,"runner":1,"cashier":1}' || a.runners !== 1 || a.cashiers !== 1) bad.push('pads did not hire: ' + JSON.stringify(a.hires));
+    const base = lifecycle(await calls(p)).length;
+    await p.keyboard.press('Digit2'); await p.waitForTimeout(80);
+    const b = await prog();
+    if (!b.panel || b.panelTab !== 'staff') bad.push('2 did not open STAFF');
+    if ((await ticksAdvance(p, 300)) !== 0) bad.push('ticks advanced while STAFF open');
+    await p.evaluate(() => window.__be.grantCash(100000 - window.__be.progress().cash)); await p.waitForTimeout(80);
+    const hire = (role) => `#panel-staff .staff-row[data-role="${role}"] .staff-hire`;
+    const up = (role, stat) => `#panel-staff .staff-row[data-role="${role}"] button[data-stat="${stat}"]`;
+    const c0 = (await prog()).cash;
+    await p.click(hire('chef')); await p.waitForTimeout(60);
+    const c1 = await prog();
+    if (c1.hires.chef !== 2 || Math.abs(c0 - c1.cash - 1500) > 1e-6) bad.push(`chef hire → ${c1.hires.chef} paid ${c0 - c1.cash}`);
+    await p.click(hire('runner')); await p.waitForTimeout(60);
+    const c2 = await prog();
+    if (c2.hires.runner !== 2 || c2.runners !== 2 || Math.abs(c1.cash - c2.cash - 8000) > 1e-6) bad.push(`runner hire → ${c2.hires.runner} paid ${c1.cash - c2.cash}`);
+    const chefDisabled = await p.evaluate((sel) => document.querySelector(sel).disabled, hire('chef'));
+    if (!chefDisabled) bad.push('third chef hirable with lemonade locked');
+    await p.click(up('runner', 'speed')); await p.waitForTimeout(60);
+    await p.click(up('runner', 'carry')); await p.waitForTimeout(60);
+    const c3 = await prog();
+    if (c3.staffLv.runner.speed !== 1 || c3.staffLv.runner.carry !== 1 || Math.abs(c2.cash - c3.cash - 1150) > 1e-6) bad.push(`upgrades ${JSON.stringify(c3.staffLv)} paid ${c2.cash - c3.cash}`);
+    const ui = await p.evaluate(() => {
+      const fs = (sel) => Math.min(...[...document.querySelectorAll(sel)].map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      const r = document.querySelector('#panel-staff .panel-card').getBoundingClientRect();
+      return { sub: fs('#panel-staff .upg-sub'), btn: fs('#panel-staff .upg-buy .c'), inside: r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0 };
+    });
+    if (ui.sub < 18 || ui.btn < 18 || !ui.inside) bad.push('staff panel ui ' + JSON.stringify(ui));
+    await p.screenshot({ path: 'docs/screens/t11_staff_1280x720.png' });
+    // switching tabs keeps the game paused and sends nothing
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(60);
+    if ((await prog()).panelTab !== 'upgrades') bad.push('1 did not switch to UPGRADES');
+    for (const [w, h] of [[821, 462], [800, 450]]) {
+      if ((await prog()).panelTab !== 'staff') { await p.keyboard.press('Digit2'); await p.waitForTimeout(40); }
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
+      const inside = await p.evaluate(() => { const r = document.querySelector('#panel-staff .panel-card').getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0; });
+      if (!inside) bad.push(`staff panel off-screen at ${w}×${h}`);
+      await p.screenshot({ path: `docs/screens/t11_staff_${w}x${h}.png` });
+    }
+    await p.click('#panel-staff .modal-x'); await p.waitForTimeout(60);
+    const l = lifecycle(await calls(p)).slice(base);
+    if (l.join() !== 'gameplayStop,gameplayStart') bad.push('lifecycle ' + l.join());
+    // staff at work with the player idle: income keeps coming in
+    await p.setViewportSize({ width: 1280, height: 720 });
+    const before = await be(p, () => window.__be.customers().stats);
+    let after = before, waited = 0;
+    while (waited < 30000 && !(after.served >= before.served + 2 && after.cashCollected > before.cashCollected)) {
+      await p.waitForTimeout(500); waited += 500;
+      after = await be(p, () => window.__be.customers().stats);
+    }
+    await p.screenshot({ path: 'docs/screens/t11_staff_at_work_1280x720.png' });
+    if (!(after.served > before.served && after.cashCollected > before.cashCollected)) bad.push(`staff idle 30 s: served ${before.served}→${after.served}, banked ${before.cashCollected}→${after.cashCollected}`);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle ${(waited / 1000).toFixed(1)} s: served +${after.served - before.served}, banked +$${(after.cashCollected - before.cashCollected).toFixed(0)}`];
+  },
 };

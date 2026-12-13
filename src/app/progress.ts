@@ -7,6 +7,7 @@ import { venueById } from '../data/venues';
 import type { StaffRole, VenueDef } from '../data/types';
 import { freshTable } from '../sim/systems/Tables';
 import { freshTutorial } from '../sim/systems/Tutorial';
+import type { StaffLevels } from '../sim/systems/Staff';
 import type { VenueState, World } from '../sim/World';
 
 /** VenueState for `World.loadVenue` from a saved venue; tables follow the layout plus table pads already done. */
@@ -29,21 +30,32 @@ export function venueStateFromSave(def: VenueDef, vs: VenueSave): VenueState {
     padPaid: { ...vs.padPaid },
     hires: { chef: Object.keys(vs.staff.chef).length, runner: vs.staff.runner.length, cashier: vs.staff.cashier.length },
     stationLevels,
+    staffLv: staffLevelsFromSave(vs.staff),
+  };
+}
+
+/** Per-role upgrade levels (T11: upgrades are per role) from the saved staff entries: the highest of each stat. */
+export function staffLevelsFromSave(s: StaffSave): StaffLevels {
+  const max = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0);
+  const chefs = Object.values(s.chef);
+  return {
+    chef: { cook: max(chefs.map((c) => c.cook)) },
+    runner: { speed: max(s.runner.map((r) => r.speed)), carry: max(s.runner.map((r) => r.carry)) },
+    cashier: { speed: max(s.cashier.map((c) => c.speed)), settle: max(s.cashier.map((c) => c.settle)) },
   };
 }
 
 /**
- * Staff records for the save from the World's hire counts, keeping the upgrade levels already saved (T11 adds them).
- * Chefs are assigned to the venue's stations in menu order (one chef per station, PRD §3.3).
+ * Staff records for the save from the World's hire counts and role levels (every entry of a role carries the role's
+ * levels). Chefs are assigned to the venue's stations in menu order (one chef per station, PRD §3.3).
  */
-export function staffToSave(def: VenueDef, hires: Record<StaffRole, number>, prev: StaffSave): StaffSave {
+export function staffToSave(def: VenueDef, hires: Record<StaffRole, number>, lv: StaffLevels): StaffSave {
   const chef: StaffSave['chef'] = {};
-  def.stations.slice(0, Math.min(hires.chef, def.stations.length)).forEach((id) => { chef[id] = prev.chef[id] ?? { speed: 0, cook: 0 }; });
-  const fill = <T>(list: T[], n: number, mk: () => T): T[] => Array.from({ length: n }, (_, i) => list[i] ?? mk());
+  def.stations.slice(0, Math.min(hires.chef, def.stations.length)).forEach((id) => { chef[id] = { speed: 0, cook: lv.chef.cook }; });
   return {
     chef,
-    runner: fill(prev.runner, hires.runner, () => ({ speed: 0, carry: 0 })),
-    cashier: fill(prev.cashier, hires.cashier, () => ({ speed: 0, settle: 0 })),
+    runner: Array.from({ length: hires.runner }, () => ({ speed: lv.runner.speed, carry: lv.runner.carry })),
+    cashier: Array.from({ length: hires.cashier }, () => ({ speed: lv.cashier.speed, settle: lv.cashier.settle })),
   };
 }
 
@@ -84,6 +96,7 @@ export class Progress {
     s.tutorial = { done: w.tutorial.done, step: w.tutorial.step };
     s.stats.served = this.base.served + w.stats.served;
     s.stats.customersLeft = this.base.left + w.stats.leftSad;
+    s.autoIncomePerSec = world.autoIncomePerSec();
     if (v && def) {
       s.currentVenue = v.id;
       const prev: VenueSave = s.venues[v.id] ?? newVenueSave();
@@ -92,7 +105,7 @@ export class Progress {
         padsDone: [...v.padsDone],
         padPaid: { ...v.padPaid },
         stationLevels: { ...v.stationLevels },
-        staff: staffToSave(def, v.hires, prev.staff),
+        staff: staffToSave(def, v.hires, v.staffLv),
         earned: this.base.earned + collected,
       };
     }

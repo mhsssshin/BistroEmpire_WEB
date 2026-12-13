@@ -74,7 +74,7 @@ export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: Ve
   const c: CustomerState = {
     id: s.nextId++, x: door.x + 0.5, y: door.y + 0.5, path: [], goal: null, face: 1,
     phase: 'queueing', timer: 0, patience: ticks(def.spawn.patienceSec), patienceMax: ticks(def.spawn.patienceSec),
-    table: null, slot: null, order: null, look: rngLook.int(balance.customer.looks), sad: false,
+    table: null, slot: null, order: null, look: rngLook.int(balance.customer.looks), sad: false, servedBy: null,
   };
   customers.push(c);
   ctx.stats.spawned++;
