@@ -77,6 +77,12 @@ for (const venue of VENUES) {
     row('B16', 'cash finite and < 1e30', `max ${Math.max(...ms.map((m) => m.finalCash)).toExponential(2)}`, fin);
     const per20 = (median(ms.map((m) => m.ms)) / MINUTES) * 20;
     row('perf', '20-min V1 session < 10 s', `${r1(per20 / 1000)} s per 20 min`, per20 < 10000);
+    if (bot === 'noad') {
+      const gph = ms.map((m) => (m.gemsEarned / MINUTES) * 60);
+      const ph = (f: (m: RunMetrics) => number) => r1(median(ms.map((m) => (f(m) / MINUTES) * 60)));
+      row('B9', '≥ 60◆ per active hour without ads (p10)', `p10 ${r1(pct(gph, 10))}, p50 ${r1(median(gph))}◆/h (stars ${ph((m) => m.starGems)}, achievements ${ph((m) => m.achGems)}, missions ${ph((m) => m.gemsEarned - m.starGems - m.achGems)})`,
+        pct(gph, 10) >= 60);
+    }
     if (isGood) {
       // offline pays staff-only income (PRD §3.4): measured at leave against that income, on seeds that have it
       // (a cashier banks runner-served stacks); the share of seeds without automation is printed, by design they get 0
@@ -93,8 +99,8 @@ for (const venue of VENUES) {
     if (bot === 'admax' || bot === 'noad') row('ads', 'ads, gems, boosts', 'pending T19–T23: plays as good', 'pending');
   }
 }
-for (const id of ['B7', 'B8', 'B9', 'B12']) {
-  const card = { B7: 'T22', B8: 'T23', B9: 'T20', B12: 'T23' }[id]!;
+for (const id of ['B7', 'B8', 'B12']) {
+  const card = { B7: 'T22', B8: 'T23', B12: 'T23' }[id]!;
   rows.push({ id, bot: 'good', venue: 0, target: 'see BALANCE §3', value: `pending ${card}`, pass: 'pending' });
 }
 

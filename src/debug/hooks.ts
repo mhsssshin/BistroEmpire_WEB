@@ -216,6 +216,34 @@ export function installHooks(app: AppRefs): void {
           cls: e.className, text: e.textContent ?? '', merge: !!e.querySelector('.card-merge') })),
         reveal: (() => { const r = q('#panel-cards .crate-reveal'); return r && !r.classList.contains('hidden') ? r.textContent : null; })() };
     },
+    /** Missions, calendar, achievements, boost and Michelin (E29): save records, HUD badge, panel rows. */
+    missions() {
+      const s = app.save, w = app.world;
+      const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+      const badge = q('.hud-missions .hud-badge');
+      const rows = (sel: string) => [...document.querySelectorAll(sel)].map((e) => {
+        const b = e.querySelector('button') as HTMLButtonElement | null;
+        return { key: (e as HTMLElement).dataset.key, cls: e.className, text: e.textContent ?? '', claim: b ? !b.disabled : null };
+      });
+      return { daily: s ? JSON.parse(JSON.stringify(s.daily)) as SaveV1['daily'] : null,
+        achievements: s ? JSON.parse(JSON.stringify(s.achievements)) as SaveV1['achievements'] : {},
+        gems: w?.state.gems ?? 0, boostTicks: w?.state.boostTicks ?? 0, michelin: w?.state.michelinLevel ?? 0,
+        badge: badge && !badge.classList.contains('hidden') ? badge.textContent : null,
+        boostPill: (() => { const e = q('.hud-boost'); return e && !e.classList.contains('hidden') ? e.textContent : null; })(),
+        missionRows: rows('#panel-missions .mis-body > .upg-list:first-of-type .mis-row'),
+        calendar: [...document.querySelectorAll('#panel-missions .cal-day')].map((e) => e.className),
+        achRows: rows('#panel-missions .mis-body > .upg-list:last-of-type .mis-row'),
+        boostBtn: (() => { const b = q('#panel-boost .boost-gem') as HTMLButtonElement | null; return b ? { text: b.textContent, enabled: !b.disabled } : null; })(),
+        michelinBtn: (() => { const b = q('#panel-boost .michelin-buy') as HTMLButtonElement | null; return b ? { text: b.textContent, enabled: !b.disabled } : null; })(),
+        boostText: q('#panel-boost .boost-row')?.textContent ?? '' };
+    },
+    /** Test mutator (E29): set a daily mission's progress. */
+    missionPatch(index: number, progress: number) {
+      const m = app.save?.daily.missions[index];
+      if (!m) return false;
+      m.progress = progress;
+      return true;
+    },
     /** Test mutator (E25): set gems and/or the card collection (perks follow). */
     cardsPatch(p: { gems?: number; cards?: Record<string, { level: number; dupes: number }> }) {
       const s = app.save, w = app.world;

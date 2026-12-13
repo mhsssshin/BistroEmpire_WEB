@@ -44,6 +44,8 @@ export const balance = {
   boost: { mult: 2, minutesPerGrant: 5, capMinutes: 15, adAllowedWhenRemainingMinutesAtMost: 10, gemCost: 15 },
   investor: { minutesOfBaseIncome: 5, cooldownSec: 300, gemCost: 20 },
   dailyGems: { amount: 25, perDay: 5 },
+  /** Non-ad gem income (T20, BALANCE B9): every venue star; missions, achievements, login days carry their own. */
+  gems: { perStar: 5 },
   crate: { adCooldownSec: 7200, freeEverySec: 14400, gemCost: 30 },
   michelin: { stepMult: 0.10, costs: [100, 200, 400, 800, 1600] },
   ads: { noRewardedBeforeSec: 120, noMidgameBeforeSec: 180, noMidgameAfterRewardedSec: 30, guardTimeoutSec: 60 },

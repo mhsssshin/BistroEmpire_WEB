@@ -267,6 +267,17 @@ without cards keeps every stream). Offline uses Accountant Mia / Night Owl at bo
 crates and merges save at once. CARDS tab (`ui/CardsPanel.ts`, key `3`) shows the reveal over the panel (tap or
 CONTINUE skips it); the tab's dot marks a ready free crate.
 
+Missions and gems (T20): `sim/missions.ts` (pure, event-driven: `trackProgress(save, drainedEvents, ctx)` with sim
+seconds, rush, stars, venue, crates opened; claims pay once) and `sim/daily.ts` (`rollDaily` by the Clock's local date
+string: a later date draws 3 missions of different kinds from date + save seed, resets the daily ad-gem count and
+advances the login day; an earlier one does nothing). `app/dailyFlow.ts` rolls the day at boot and every 600 ticks,
+grants the login reward (gems, a gift crate, boost minutes), feeds each frame's events (sim seconds, so breaks and
+visits do not count) and claims. Gem purchases are World commands (`buyBoost` 15◆ → +5 min up to 15, only while
+≤ 10 min remain; `buyMichelin`) in `sim/systems/Boost.ts`; boost ×2 joins `profitMult()` and the player's speed and
+is excluded from the staff-income window. UI: HUD MISSIONS button with a badge of claimable rewards (`ui/HudExtras.ts`,
+also the ⚡2× timer pill), `ui/MissionsPanel.ts` (missions, calendar, achievements) and the BOOST tab (`4`,
+`ui/BoostPanel.ts`: gem boost + Michelin; the rewarded button joins in T23). Stars pay `balance.gems.perStar`.
+
 ## 5. Rendering
 - Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
 - 2.5D top-down: tiles 64 px logical, objects drawn with a vertical offset for height; sort dynamic objects by `y`.

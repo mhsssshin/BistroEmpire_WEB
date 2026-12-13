@@ -537,6 +537,7 @@ export const cases = {
     const bad = [];
     const p = await open(env, { query: 'seed=4' });
     await waitPlaying(p);
+    await p.waitForTimeout(1100);                              // past the 1 s write window of the boot-time login-reward save (T20)
     const unlock = async (pad, x, y, ticks) => {
       await p.evaluate(([px, py]) => window.__be.teleport(px, py), [x, y]);
       for (let t = 0; t < ticks; t += 10) {
@@ -1097,6 +1098,69 @@ export const cases = {
     bad.push(...p.errs);
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `odds shown; free crate → ${got[0]} (reveal, skippable), 4 h timer saved and survives reloads; gem crate 30◆; merge Lv1→2`];
+  },
+  async E29(env) { // T20: daily missions + login calendar by local date (clock back re-grants nothing), claim via the HUD badge; BOOST tab: gem boost (cap, 10-min rule), Michelin
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 3, 0, 0);
+    const p = await open(env, { query: `seed=6&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const base = p.url().replace(/&clock=\d+/, '');
+    const mi = () => be(p, () => window.__be.missions());
+    let m = await mi();
+    if (!m.daily?.date || m.daily.missions.length !== 3 || m.daily.loginDay !== 1 || m.gems !== 10) bad.push('day 1 ' + JSON.stringify([m.daily, m.gems]));
+    const toast = await p.evaluate(() => document.querySelector('#star-toast')?.textContent ?? '');
+    if (!/Day 1 login reward: ◆10/.test(toast)) bad.push('login toast "' + toast + '"');
+    const day1 = m.daily.missions.map((x) => x.id).join();
+    // finish mission 0 → badge 1 → open from the HUD button → CLAIM pays its gems once and saves
+    await p.evaluate(() => window.__be.missionPatch(0, 1e15));
+    await p.evaluate(() => window.__be.step(2));
+    for (let i = 0; i < 20 && (m = await mi()).badge !== '1'; i++) { await p.evaluate(() => window.__be.step(1)); await p.waitForTimeout(50); }
+    if (m.badge !== '1') bad.push('badge ' + m.badge + ' ' + JSON.stringify(m.daily.missions));
+    await p.click('.hud-missions'); await p.waitForTimeout(80);
+    m = await mi();
+    if (m.missionRows.length !== 3 || m.missionRows[0].claim !== true || m.missionRows[1].claim !== false) bad.push('rows ' + JSON.stringify(m.missionRows));
+    if (m.calendar.length !== 7 || !/today/.test(m.calendar[0]) || m.achRows.length !== 25) bad.push('calendar/achievements ' + JSON.stringify([m.calendar, m.achRows.length]));
+    if (!(await be(p, () => window.__be.state())).paused || lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStop') bad.push('missions panel is not a break');
+    const g0 = m.gems;
+    await p.click('#panel-missions .mis-claim[data-act="claim"]'); await p.waitForTimeout(60);
+    m = await mi();
+    const paid = m.gems - g0;
+    const sv = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    if (!(paid >= 10) || !m.daily.missions[0].claimed || !sv.daily.missions[0].claimed || sv.wallet.gems !== m.gems || m.badge !== null) bad.push(`claim +${paid} ${JSON.stringify(m.daily.missions[0])} badge ${m.badge}`);
+    await p.screenshot({ path: 'docs/screens/t20_missions_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t20_missions_1920x1080.png' });
+    await p.click('#panel-missions .modal-x'); await p.waitForTimeout(60);
+    // BOOST tab: 15◆ → +5 min (pill in the HUD); up to 15 min; no grant while > 10 min remain; Michelin +10%
+    await p.evaluate(() => window.__be.cardsPatch({ gems: 100 }));
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    m = await mi();
+    if (!m.boostBtn?.enabled || !m.michelinBtn?.enabled || !/◆100/.test(m.michelinBtn.text)) bad.push('boost tab ' + JSON.stringify([m.boostBtn, m.michelinBtn]));
+    for (let i = 0; i < 3; i++) { await p.click('#panel-boost .boost-gem'); await p.waitForTimeout(40); }
+    m = await mi();
+    if (m.boostTicks !== 15 * 3600 || m.gems !== 55 || m.boostBtn.enabled || m.michelinBtn.enabled || !/10 min or less/.test(m.boostText) || !/15:00/.test(m.boostPill ?? '')) bad.push('boost ' + JSON.stringify([m.boostTicks, m.gems, m.boostBtn, m.boostText, m.boostPill]));
+    await p.evaluate(() => window.__be.cardsPatch({ gems: 150 }));
+    await p.keyboard.press('Digit4'); await p.keyboard.press('Digit4'); await p.waitForTimeout(60);
+    await p.click('#panel-boost .michelin-buy'); await p.waitForTimeout(40);
+    m = await mi();
+    if (m.michelin !== 1 || m.gems !== 50) bad.push('michelin ' + JSON.stringify([m.michelin, m.gems]));
+    await p.screenshot({ path: 'docs/screens/t20_boost_1920x1080.png' });
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t20_boost_821x462.png' });
+    await p.evaluate(() => window.__be.save(true));
+    // next local day: new missions, login day 2 (a crate); clock back to day 1: nothing re-granted
+    await p.goto(`${base}&clock=${T0 + 864e5}`); await waitPlaying(p);
+    m = await mi();
+    const crates = (await be(p, () => window.__be.cards())).crates.opened;
+    if (m.daily.loginDay !== 2 || crates !== 1 || m.daily.missions.map((x) => x.id).join() === day1 || m.michelin !== 1) bad.push('day 2 ' + JSON.stringify([m.daily, crates, m.michelin]));
+    const gDay2 = m.gems;
+    await p.evaluate(() => window.__be.save(true));
+    await p.goto(`${base}&clock=${T0}`); await waitPlaying(p);
+    m = await mi();
+    if (m.daily.loginDay !== 2 || m.gems !== gDay2) bad.push('clock back re-granted ' + JSON.stringify([m.daily.loginDay, m.gems, gDay2]));
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `day 1: 3 missions, login ◆10; mission claim +${paid}◆ via the HUD badge, saved; boost 3×15◆ → 15 min cap, 10-min rule; Michelin 1; day 2: new missions + crate; clock back: nothing`];
   },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];

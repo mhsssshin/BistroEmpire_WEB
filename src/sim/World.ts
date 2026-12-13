@@ -13,6 +13,7 @@ import { runCommand } from './execute';
 import { buildVenueState, type VenueState } from './venueState';
 import { globalMult } from './economy';
 import { NO_PERKS, type Perks } from './cards';
+import { boostMult, buyBoost, buyMichelin, stepBoost } from './systems/Boost';
 import { stepStars } from './systems/Stars';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
@@ -66,6 +67,9 @@ export interface WorldState {
   rush: RushState;
   /** Golden Stars (T16): one per venue star, all venues, capped; recomputed from the stars on load. */
   goldenStars: number;
+  /** Michelin level 0..5 and remaining 2× boost ticks (T20, saved). */
+  michelinLevel: number;
+  boostTicks: number;
   /** Total play seconds before this session (from the save): star times are playBaseSec + tick / 60. */
   playBaseSec: number;
   /** Franchise royalty from past venues (T17): 5% of their staff income at leave, paid every tick. */
@@ -106,6 +110,7 @@ export class World {
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
       rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0, perks: { ...NO_PERKS },
+      michelinLevel: 0, boostTicks: 0,
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -167,6 +172,8 @@ export class World {
   execute(cmd: Command): CommandResult {
     if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
     if (this.viewOnly) return { ok: false };
+    if (cmd.kind === 'buyBoost') return { ok: buyBoost(this.state) };
+    if (cmd.kind === 'buyMichelin') return { ok: buyMichelin(this.state) };
     const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return { ok: false };
     return runCommand(cmd, { state: this.state, venue: v, def, emit: (e) => this.emit(e), hire: (r) => this.hire(r) });
@@ -245,7 +252,7 @@ export class World {
   /** Every dish price: Golden Stars (+ Franchise Mogul points) × Celebrity Chef Aiko (BALANCE §1 globalMult; Michelin T20). */
   profitMult(): number {
     const p = this.state.perks;
-    return globalMult(this.state.goldenStars, 0, p.allProfit, p.goldenStarPoints);
+    return globalMult(this.state.goldenStars, this.state.michelinLevel, p.allProfit, p.goldenStarPoints) * boostMult(this.state);
   }
 
   /** Staff-only income per second (rolling window), written to the save for offline/royalty (T18/T17). */
@@ -265,7 +272,7 @@ export class World {
       bank: (t, amount, auto) => {
         this.state.cash = roundMoney(this.state.cash + amount);
         this.state.stats.cashCollected += amount; v.earned += amount;
-        if (auto) autoIncomeAdd(this.state.autoIncome, this.state.tick, amount);
+        if (auto) autoIncomeAdd(this.state.autoIncome, this.state.tick, amount / boostMult(this.state));   // offline: boost excluded
         const td = def.layout.tables.find((x) => x.id === t.id);
         if (td) this.emit({ type: 'CashBanked', table: t.id, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
       },
@@ -292,9 +299,10 @@ export class World {
     const p = this.state.player;
     if (p && this.grid) {
       this.prev.x = p.x; this.prev.y = p.y;
-      stepPlayer(p, intent, this.grid, 1 / balance.fixedHz);
+      stepPlayer(p, intent, this.grid, (this.viewOnly ? 1 : boostMult(this.state)) / balance.fixedHz);   // boost: 2× speed
     }
     if (this.viewOnly) { this.state.tick++; return; }
+    stepBoost(this.state);
     if (this.state.royaltyPerSec > 0) this.state.cash += this.state.royaltyPerSec / balance.fixedHz;
     const ctx = this.ctx();
     if (ctx && this.venueDef && p) this.interact(p, ctx);

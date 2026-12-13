@@ -25,6 +25,11 @@ export interface RunMetrics {
   finalCash: number;
   incomePerSec: number;
   /** B10/B11 (T18): staff-only income at the end, 8 h / 20 h offline claims (1×), purchases the 8 h claim buys. */
+  /** B9 (T20): gems earned (stars, missions, achievements; no ads) and 15◆ boosts bought. */
+  gemsEarned: number;
+  starGems: number;
+  achGems: number;
+  boosts: number;
   autoIncomePerSec: number;
   offline8h: number;
   offline20h: number;

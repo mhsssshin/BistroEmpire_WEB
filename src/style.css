@@ -199,3 +199,20 @@ html, body {
 .crate-reveal.rar-rare .reveal-card { box-shadow: 0 0 0.9em #7ab0ec; }
 .reveal-line { font-weight: 900; font-size: 1.1em; }
 @keyframes reveal-pop { 0% { transform: scale(0.3) rotateY(90deg); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
+/* MISSIONS, BOOST (T20) */
+.mis-h { margin: 0.5em 0 0.3em; font-size: 0.95em; color: #6b4a2a; }
+.mis-row.done { background: #e4f4c8; }
+.mis-row.claimed { opacity: 0.6; }
+.mis-ok { flex: none; min-width: 4.6em; text-align: center; font-weight: 900; color: #3f8a2a; font-size: 1.3em; }
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35em; }
+.cal-day { position: relative; background: #f6e5c4; border-radius: 10px; padding: 0.3em 0.2em; text-align: center; font-size: 0.75em; }
+.cal-day.today { background: #ffd166; box-shadow: inset 0 0 0 3px #e0a100; }
+.cal-day.past { opacity: 0.6; }
+.cal-n { font-weight: 900; }
+.cal-ok { position: absolute; top: 0.1em; right: 0.3em; color: #3f8a2a; font-weight: 900; }
+.hud-missions { position: relative; font-size: max(20px, calc(26px * var(--ui-scale, 1))); }
+.hud-badge { position: absolute; top: -0.25em; right: -0.25em; min-width: 1.3em; height: 1.3em; border-radius: 1em; background: #e5533d;
+  color: #fff; font-size: 0.55em; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.hud-badge.hidden, .hud-boost.hidden { display: none; }
+.hud-boost { color: #ffd166; font-weight: 900; }
+.boost-ic { display: flex; align-items: center; justify-content: center; font-size: 1.6em; }

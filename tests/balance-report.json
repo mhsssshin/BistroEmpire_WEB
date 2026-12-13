@@ -1,5 +1,5 @@
 {
- "date": "2026-12-13T22:58:34.149Z",
+ "date": "2026-12-13T23:26:18.768Z",
  "seeds": 40,
  "from": 0,
  "minutes": 30,
@@ -12,7 +12,7 @@
  "venues": [
   1
  ],
- "wallMs": 115103,
+ "wallMs": 168588,
  "rows": [
   {
    "id": "B1",
@@ -59,7 +59,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.5 s per 20 min",
+   "value": "0.7 s per 20 min",
    "pass": true
   },
   {
@@ -147,7 +147,7 @@
    "bot": "good",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.5 s per 20 min",
+   "value": "0.7 s per 20 min",
    "pass": true
   },
   {
@@ -251,7 +251,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.5 s per 20 min",
+   "value": "0.7 s per 20 min",
    "pass": true
   },
   {
@@ -363,7 +363,15 @@
    "bot": "noad",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.5 s per 20 min",
+   "value": "0.7 s per 20 min",
+   "pass": true
+  },
+  {
+   "id": "B9",
+   "bot": "noad",
+   "venue": 1,
+   "target": "≥ 60◆ per active hour without ads (p10)",
+   "value": "p10 190, p50 210◆/h (stars 20, achievements 100, missions 90)",
    "pass": true
   },
   {
@@ -407,14 +415,6 @@
    "pass": "pending"
   },
   {
-   "id": "B9",
-   "bot": "good",
-   "venue": 0,
-   "target": "see BALANCE §3",
-   "value": "pending T20",
-   "pass": "pending"
-  },
-  {
    "id": "B12",
    "bot": "good",
    "venue": 0,
@@ -435,7 +435,7 @@
     "sad": 3,
     "spawned": 247,
     "incomePerSec": 55.9,
-    "ms": 1411
+    "ms": 1817
    },
    {
     "seed": 1,
@@ -447,7 +447,7 @@
     "sad": 5,
     "spawned": 253,
     "incomePerSec": 46.6,
-    "ms": 993
+    "ms": 1366
    },
    {
     "seed": 2,
@@ -459,7 +459,7 @@
     "sad": 2,
     "spawned": 253,
     "incomePerSec": 44.1,
-    "ms": 858
+    "ms": 1206
    },
    {
     "seed": 3,
@@ -471,7 +471,7 @@
     "sad": 2,
     "spawned": 252,
     "incomePerSec": 64.7,
-    "ms": 782
+    "ms": 1122
    },
    {
     "seed": 4,
@@ -483,7 +483,7 @@
     "sad": 2,
     "spawned": 249,
     "incomePerSec": 50.5,
-    "ms": 776
+    "ms": 1132
    },
    {
     "seed": 5,
@@ -495,7 +495,7 @@
     "sad": 6,
     "spawned": 241,
     "incomePerSec": 39.1,
-    "ms": 754
+    "ms": 1109
    },
    {
     "seed": 6,
@@ -507,7 +507,7 @@
     "sad": 8,
     "spawned": 245,
     "incomePerSec": 45.3,
-    "ms": 737
+    "ms": 1064
    },
    {
     "seed": 7,
@@ -519,7 +519,7 @@
     "sad": 1,
     "spawned": 244,
     "incomePerSec": 28.1,
-    "ms": 722
+    "ms": 1047
    },
    {
     "seed": 8,
@@ -531,7 +531,7 @@
     "sad": 2,
     "spawned": 251,
     "incomePerSec": 40.1,
-    "ms": 729
+    "ms": 1090
    },
    {
     "seed": 9,
@@ -543,7 +543,7 @@
     "sad": 4,
     "spawned": 244,
     "incomePerSec": 44.7,
-    "ms": 731
+    "ms": 1066
    },
    {
     "seed": 10,
@@ -555,7 +555,7 @@
     "sad": 2,
     "spawned": 258,
     "incomePerSec": 50.5,
-    "ms": 720
+    "ms": 1024
    },
    {
     "seed": 11,
@@ -567,7 +567,7 @@
     "sad": 5,
     "spawned": 250,
     "incomePerSec": 45.4,
-    "ms": 741
+    "ms": 1046
    },
    {
     "seed": 12,
@@ -579,7 +579,7 @@
     "sad": 2,
     "spawned": 249,
     "incomePerSec": 44.4,
-    "ms": 725
+    "ms": 1066
    },
    {
     "seed": 13,
@@ -591,7 +591,7 @@
     "sad": 3,
     "spawned": 248,
     "incomePerSec": 48.9,
-    "ms": 711
+    "ms": 1031
    },
    {
     "seed": 14,
@@ -603,7 +603,7 @@
     "sad": 4,
     "spawned": 249,
     "incomePerSec": 38.5,
-    "ms": 699
+    "ms": 1024
    },
    {
     "seed": 15,
@@ -615,7 +615,7 @@
     "sad": 4,
     "spawned": 251,
     "incomePerSec": 46,
-    "ms": 693
+    "ms": 1023
    },
    {
     "seed": 16,
@@ -627,7 +627,7 @@
     "sad": 1,
     "spawned": 255,
     "incomePerSec": 68.3,
-    "ms": 697
+    "ms": 1016
    },
    {
     "seed": 17,
@@ -639,7 +639,7 @@
     "sad": 3,
     "spawned": 248,
     "incomePerSec": 40.1,
-    "ms": 712
+    "ms": 1025
    },
    {
     "seed": 18,
@@ -651,7 +651,7 @@
     "sad": 3,
     "spawned": 258,
     "incomePerSec": 49.4,
-    "ms": 722
+    "ms": 1062
    },
    {
     "seed": 19,
@@ -663,7 +663,7 @@
     "sad": 3,
     "spawned": 246,
     "incomePerSec": 46,
-    "ms": 696
+    "ms": 1029
    },
    {
     "seed": 20,
@@ -675,7 +675,7 @@
     "sad": 3,
     "spawned": 256,
     "incomePerSec": 51,
-    "ms": 695
+    "ms": 1011
    },
    {
     "seed": 21,
@@ -687,7 +687,7 @@
     "sad": 7,
     "spawned": 248,
     "incomePerSec": 44.3,
-    "ms": 690
+    "ms": 1013
    },
    {
     "seed": 22,
@@ -699,7 +699,7 @@
     "sad": 3,
     "spawned": 249,
     "incomePerSec": 55.2,
-    "ms": 697
+    "ms": 1030
    },
    {
     "seed": 23,
@@ -711,7 +711,7 @@
     "sad": 3,
     "spawned": 255,
     "incomePerSec": 56.8,
-    "ms": 697
+    "ms": 1024
    },
    {
     "seed": 24,
@@ -723,7 +723,7 @@
     "sad": 3,
     "spawned": 249,
     "incomePerSec": 45.2,
-    "ms": 702
+    "ms": 1033
    },
    {
     "seed": 25,
@@ -735,7 +735,7 @@
     "sad": 5,
     "spawned": 257,
     "incomePerSec": 38,
-    "ms": 691
+    "ms": 1014
    },
    {
     "seed": 26,
@@ -747,7 +747,7 @@
     "sad": 3,
     "spawned": 256,
     "incomePerSec": 75.1,
-    "ms": 700
+    "ms": 1023
    },
    {
     "seed": 27,
@@ -759,7 +759,7 @@
     "sad": 3,
     "spawned": 254,
     "incomePerSec": 50,
-    "ms": 696
+    "ms": 1026
    },
    {
     "seed": 28,
@@ -771,7 +771,7 @@
     "sad": 6,
     "spawned": 255,
     "incomePerSec": 50.5,
-    "ms": 704
+    "ms": 1040
    },
    {
     "seed": 29,
@@ -783,7 +783,7 @@
     "sad": 7,
     "spawned": 251,
     "incomePerSec": 37.9,
-    "ms": 689
+    "ms": 1013
    },
    {
     "seed": 30,
@@ -795,7 +795,7 @@
     "sad": 4,
     "spawned": 241,
     "incomePerSec": 40,
-    "ms": 694
+    "ms": 1028
    },
    {
     "seed": 31,
@@ -807,7 +807,7 @@
     "sad": 7,
     "spawned": 247,
     "incomePerSec": 48,
-    "ms": 687
+    "ms": 1017
    },
    {
     "seed": 32,
@@ -819,7 +819,7 @@
     "sad": 2,
     "spawned": 243,
     "incomePerSec": 48,
-    "ms": 696
+    "ms": 1032
    },
    {
     "seed": 33,
@@ -831,7 +831,7 @@
     "sad": 5,
     "spawned": 254,
     "incomePerSec": 67.8,
-    "ms": 695
+    "ms": 1025
    },
    {
     "seed": 34,
@@ -843,7 +843,7 @@
     "sad": 2,
     "spawned": 245,
     "incomePerSec": 43,
-    "ms": 695
+    "ms": 1022
    },
    {
     "seed": 35,
@@ -855,7 +855,7 @@
     "sad": 3,
     "spawned": 249,
     "incomePerSec": 51.6,
-    "ms": 690
+    "ms": 1014
    },
    {
     "seed": 36,
@@ -867,7 +867,7 @@
     "sad": 2,
     "spawned": 246,
     "incomePerSec": 48,
-    "ms": 698
+    "ms": 1030
    },
    {
     "seed": 37,
@@ -879,7 +879,7 @@
     "sad": 4,
     "spawned": 255,
     "incomePerSec": 69.4,
-    "ms": 694
+    "ms": 1028
    },
    {
     "seed": 38,
@@ -891,7 +891,7 @@
     "sad": 3,
     "spawned": 256,
     "incomePerSec": 67.8,
-    "ms": 686
+    "ms": 1008
    },
    {
     "seed": 39,
@@ -903,7 +903,7 @@
     "sad": 5,
     "spawned": 251,
     "incomePerSec": 45.4,
-    "ms": 698
+    "ms": 1023
    }
   ],
   "good-v1": [
@@ -917,7 +917,7 @@
     "sad": 1,
     "spawned": 321,
     "incomePerSec": 56.2,
-    "ms": 827
+    "ms": 1177
    },
    {
     "seed": 1,
@@ -929,7 +929,7 @@
     "sad": 1,
     "spawned": 324,
     "incomePerSec": 52.8,
-    "ms": 775
+    "ms": 1108
    },
    {
     "seed": 2,
@@ -941,7 +941,7 @@
     "sad": 0,
     "spawned": 334,
     "incomePerSec": 56.8,
-    "ms": 739
+    "ms": 1054
    },
    {
     "seed": 3,
@@ -953,7 +953,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.1,
-    "ms": 713
+    "ms": 1055
    },
    {
     "seed": 4,
@@ -965,7 +965,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 57.1,
-    "ms": 686
+    "ms": 1026
    },
    {
     "seed": 5,
@@ -977,7 +977,7 @@
     "sad": 1,
     "spawned": 318,
     "incomePerSec": 54.7,
-    "ms": 700
+    "ms": 1036
    },
    {
     "seed": 6,
@@ -989,7 +989,7 @@
     "sad": 0,
     "spawned": 317,
     "incomePerSec": 46.4,
-    "ms": 697
+    "ms": 1027
    },
    {
     "seed": 7,
@@ -1001,7 +1001,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 53,
-    "ms": 720
+    "ms": 1046
    },
    {
     "seed": 8,
@@ -1013,7 +1013,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 46.6,
-    "ms": 713
+    "ms": 1057
    },
    {
     "seed": 9,
@@ -1025,7 +1025,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 44,
-    "ms": 724
+    "ms": 1057
    },
    {
     "seed": 10,
@@ -1037,7 +1037,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 48.5,
-    "ms": 673
+    "ms": 991
    },
    {
     "seed": 11,
@@ -1049,7 +1049,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 52.3,
-    "ms": 700
+    "ms": 1044
    },
    {
     "seed": 12,
@@ -1061,7 +1061,7 @@
     "sad": 0,
     "spawned": 322,
     "incomePerSec": 55.3,
-    "ms": 700
+    "ms": 1041
    },
    {
     "seed": 13,
@@ -1073,7 +1073,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 46,
-    "ms": 708
+    "ms": 1035
    },
    {
     "seed": 14,
@@ -1085,7 +1085,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 62.2,
-    "ms": 695
+    "ms": 1028
    },
    {
     "seed": 15,
@@ -1097,7 +1097,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 47.3,
-    "ms": 695
+    "ms": 1023
    },
    {
     "seed": 16,
@@ -1109,7 +1109,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 54.2,
-    "ms": 717
+    "ms": 1045
    },
    {
     "seed": 17,
@@ -1121,7 +1121,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 57.9,
-    "ms": 718
+    "ms": 1046
    },
    {
     "seed": 18,
@@ -1133,7 +1133,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 47.7,
-    "ms": 731
+    "ms": 1076
    },
    {
     "seed": 19,
@@ -1145,7 +1145,7 @@
     "sad": 0,
     "spawned": 332,
     "incomePerSec": 62.7,
-    "ms": 722
+    "ms": 1053
    },
    {
     "seed": 20,
@@ -1157,7 +1157,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 48.9,
-    "ms": 727
+    "ms": 1046
    },
    {
     "seed": 21,
@@ -1169,7 +1169,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 58.8,
-    "ms": 692
+    "ms": 1025
    },
    {
     "seed": 22,
@@ -1181,7 +1181,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.3,
-    "ms": 691
+    "ms": 1022
    },
    {
     "seed": 23,
@@ -1193,7 +1193,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 57.9,
-    "ms": 673
+    "ms": 1006
    },
    {
     "seed": 24,
@@ -1205,7 +1205,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 47.7,
-    "ms": 703
+    "ms": 1037
    },
    {
     "seed": 25,
@@ -1217,7 +1217,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 46.2,
-    "ms": 731
+    "ms": 1057
    },
    {
     "seed": 26,
@@ -1229,7 +1229,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 63,
-    "ms": 661
+    "ms": 989
    },
    {
     "seed": 27,
@@ -1241,7 +1241,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 56.6,
-    "ms": 720
+    "ms": 1059
    },
    {
     "seed": 28,
@@ -1253,7 +1253,7 @@
     "sad": 0,
     "spawned": 329,
     "incomePerSec": 51.5,
-    "ms": 693
+    "ms": 1030
    },
    {
     "seed": 29,
@@ -1265,7 +1265,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 53.9,
-    "ms": 726
+    "ms": 1054
    },
    {
     "seed": 30,
@@ -1277,7 +1277,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 45.5,
-    "ms": 703
+    "ms": 1044
    },
    {
     "seed": 31,
@@ -1289,7 +1289,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 49.4,
-    "ms": 726
+    "ms": 1061
    },
    {
     "seed": 32,
@@ -1301,7 +1301,7 @@
     "sad": 0,
     "spawned": 320,
     "incomePerSec": 57.3,
-    "ms": 721
+    "ms": 1063
    },
    {
     "seed": 33,
@@ -1313,7 +1313,7 @@
     "sad": 0,
     "spawned": 331,
     "incomePerSec": 51.8,
-    "ms": 715
+    "ms": 1053
    },
    {
     "seed": 34,
@@ -1325,7 +1325,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 58.5,
-    "ms": 685
+    "ms": 1013
    },
    {
     "seed": 35,
@@ -1337,7 +1337,7 @@
     "sad": 0,
     "spawned": 315,
     "incomePerSec": 52.6,
-    "ms": 673
+    "ms": 1000
    },
    {
     "seed": 36,
@@ -1349,7 +1349,7 @@
     "sad": 1,
     "spawned": 325,
     "incomePerSec": 51.1,
-    "ms": 716
+    "ms": 1048
    },
    {
     "seed": 37,
@@ -1361,7 +1361,7 @@
     "sad": 0,
     "spawned": 321,
     "incomePerSec": 55.9,
-    "ms": 712
+    "ms": 1048
    },
    {
     "seed": 38,
@@ -1373,7 +1373,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 46.4,
-    "ms": 717
+    "ms": 1042
    },
    {
     "seed": 39,
@@ -1385,7 +1385,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 53.4,
-    "ms": 699
+    "ms": 1030
    }
   ],
   "admax-v1": [
@@ -1399,7 +1399,7 @@
     "sad": 1,
     "spawned": 321,
     "incomePerSec": 56.2,
-    "ms": 742
+    "ms": 1079
    },
    {
     "seed": 1,
@@ -1411,7 +1411,7 @@
     "sad": 1,
     "spawned": 324,
     "incomePerSec": 52.8,
-    "ms": 696
+    "ms": 1035
    },
    {
     "seed": 2,
@@ -1423,7 +1423,7 @@
     "sad": 0,
     "spawned": 334,
     "incomePerSec": 56.8,
-    "ms": 721
+    "ms": 1074
    },
    {
     "seed": 3,
@@ -1435,7 +1435,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.1,
-    "ms": 710
+    "ms": 1065
    },
    {
     "seed": 4,
@@ -1447,7 +1447,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 57.1,
-    "ms": 688
+    "ms": 1032
    },
    {
     "seed": 5,
@@ -1459,7 +1459,7 @@
     "sad": 1,
     "spawned": 318,
     "incomePerSec": 54.7,
-    "ms": 697
+    "ms": 1044
    },
    {
     "seed": 6,
@@ -1471,7 +1471,7 @@
     "sad": 0,
     "spawned": 317,
     "incomePerSec": 46.4,
-    "ms": 696
+    "ms": 1032
    },
    {
     "seed": 7,
@@ -1483,7 +1483,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 53,
-    "ms": 722
+    "ms": 1053
    },
    {
     "seed": 8,
@@ -1495,7 +1495,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 46.6,
-    "ms": 718
+    "ms": 1062
    },
    {
     "seed": 9,
@@ -1507,7 +1507,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 44,
-    "ms": 729
+    "ms": 1063
    },
    {
     "seed": 10,
@@ -1519,7 +1519,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 48.5,
-    "ms": 677
+    "ms": 997
    },
    {
     "seed": 11,
@@ -1531,7 +1531,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 52.3,
-    "ms": 705
+    "ms": 1050
    },
    {
     "seed": 12,
@@ -1543,7 +1543,7 @@
     "sad": 0,
     "spawned": 322,
     "incomePerSec": 55.3,
-    "ms": 729
+    "ms": 1042
    },
    {
     "seed": 13,
@@ -1555,7 +1555,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 46,
-    "ms": 723
+    "ms": 1034
    },
    {
     "seed": 14,
@@ -1567,7 +1567,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 62.2,
-    "ms": 708
+    "ms": 1033
    },
    {
     "seed": 15,
@@ -1579,7 +1579,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 47.3,
-    "ms": 702
+    "ms": 1029
    },
    {
     "seed": 16,
@@ -1591,7 +1591,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 54.2,
-    "ms": 727
+    "ms": 1047
    },
    {
     "seed": 17,
@@ -1603,7 +1603,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 57.9,
-    "ms": 725
+    "ms": 1051
    },
    {
     "seed": 18,
@@ -1615,7 +1615,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 47.7,
-    "ms": 741
+    "ms": 1084
    },
    {
     "seed": 19,
@@ -1627,7 +1627,7 @@
     "sad": 0,
     "spawned": 332,
     "incomePerSec": 62.7,
-    "ms": 726
+    "ms": 1057
    },
    {
     "seed": 20,
@@ -1639,7 +1639,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 48.9,
-    "ms": 732
+    "ms": 1052
    },
    {
     "seed": 21,
@@ -1651,7 +1651,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 58.8,
-    "ms": 696
+    "ms": 1033
    },
    {
     "seed": 22,
@@ -1663,7 +1663,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.3,
-    "ms": 697
+    "ms": 1032
    },
    {
     "seed": 23,
@@ -1675,7 +1675,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 57.9,
-    "ms": 681
+    "ms": 1042
    },
    {
     "seed": 24,
@@ -1687,7 +1687,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 47.7,
-    "ms": 709
+    "ms": 1063
    },
    {
     "seed": 25,
@@ -1699,7 +1699,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 46.2,
-    "ms": 739
+    "ms": 1112
    },
    {
     "seed": 26,
@@ -1711,7 +1711,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 63,
-    "ms": 667
+    "ms": 1025
    },
    {
     "seed": 27,
@@ -1723,7 +1723,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 56.6,
-    "ms": 725
+    "ms": 1063
    },
    {
     "seed": 28,
@@ -1735,7 +1735,7 @@
     "sad": 0,
     "spawned": 329,
     "incomePerSec": 51.5,
-    "ms": 702
+    "ms": 1035
    },
    {
     "seed": 29,
@@ -1747,7 +1747,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 53.9,
-    "ms": 729
+    "ms": 1062
    },
    {
     "seed": 30,
@@ -1759,7 +1759,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 45.5,
-    "ms": 708
+    "ms": 1055
    },
    {
     "seed": 31,
@@ -1771,7 +1771,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 49.4,
-    "ms": 735
+    "ms": 1065
    },
    {
     "seed": 32,
@@ -1783,7 +1783,7 @@
     "sad": 0,
     "spawned": 320,
     "incomePerSec": 57.3,
-    "ms": 732
+    "ms": 1074
    },
    {
     "seed": 33,
@@ -1795,7 +1795,7 @@
     "sad": 0,
     "spawned": 331,
     "incomePerSec": 51.8,
-    "ms": 721
+    "ms": 1073
    },
    {
     "seed": 34,
@@ -1807,7 +1807,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 58.5,
-    "ms": 695
+    "ms": 1040
    },
    {
     "seed": 35,
@@ -1819,7 +1819,7 @@
     "sad": 0,
     "spawned": 315,
     "incomePerSec": 52.6,
-    "ms": 681
+    "ms": 1004
    },
    {
     "seed": 36,
@@ -1831,7 +1831,7 @@
     "sad": 1,
     "spawned": 325,
     "incomePerSec": 51.1,
-    "ms": 719
+    "ms": 1053
    },
    {
     "seed": 37,
@@ -1843,7 +1843,7 @@
     "sad": 0,
     "spawned": 321,
     "incomePerSec": 55.9,
-    "ms": 720
+    "ms": 1052
    },
    {
     "seed": 38,
@@ -1855,7 +1855,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 46.4,
-    "ms": 723
+    "ms": 1048
    },
    {
     "seed": 39,
@@ -1867,7 +1867,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 53.4,
-    "ms": 704
+    "ms": 1037
    }
   ],
   "noad-v1": [
@@ -1881,7 +1881,7 @@
     "sad": 1,
     "spawned": 321,
     "incomePerSec": 56.2,
-    "ms": 723
+    "ms": 1070
    },
    {
     "seed": 1,
@@ -1893,7 +1893,7 @@
     "sad": 1,
     "spawned": 324,
     "incomePerSec": 52.8,
-    "ms": 699
+    "ms": 1039
    },
    {
     "seed": 2,
@@ -1905,7 +1905,7 @@
     "sad": 0,
     "spawned": 334,
     "incomePerSec": 56.8,
-    "ms": 722
+    "ms": 1045
    },
    {
     "seed": 3,
@@ -1917,7 +1917,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.1,
-    "ms": 716
+    "ms": 1046
    },
    {
     "seed": 4,
@@ -1929,7 +1929,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 57.1,
-    "ms": 690
+    "ms": 1027
    },
    {
     "seed": 5,
@@ -1941,7 +1941,7 @@
     "sad": 1,
     "spawned": 318,
     "incomePerSec": 54.7,
-    "ms": 703
+    "ms": 1039
    },
    {
     "seed": 6,
@@ -1953,7 +1953,7 @@
     "sad": 0,
     "spawned": 317,
     "incomePerSec": 46.4,
-    "ms": 703
+    "ms": 1029
    },
    {
     "seed": 7,
@@ -1965,7 +1965,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 53,
-    "ms": 726
+    "ms": 1136
    },
    {
     "seed": 8,
@@ -1977,7 +1977,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 46.6,
-    "ms": 715
+    "ms": 1080
    },
    {
     "seed": 9,
@@ -1989,7 +1989,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 44,
-    "ms": 732
+    "ms": 1064
    },
    {
     "seed": 10,
@@ -2001,7 +2001,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 48.5,
-    "ms": 680
+    "ms": 1005
    },
    {
     "seed": 11,
@@ -2013,7 +2013,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 52.3,
-    "ms": 708
+    "ms": 1054
    },
    {
     "seed": 12,
@@ -2025,7 +2025,7 @@
     "sad": 0,
     "spawned": 322,
     "incomePerSec": 55.3,
-    "ms": 705
+    "ms": 1054
    },
    {
     "seed": 13,
@@ -2037,7 +2037,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 46,
-    "ms": 714
+    "ms": 1046
    },
    {
     "seed": 14,
@@ -2049,7 +2049,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 62.2,
-    "ms": 696
+    "ms": 1030
    },
    {
     "seed": 15,
@@ -2061,7 +2061,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 47.3,
-    "ms": 699
+    "ms": 1030
    },
    {
     "seed": 16,
@@ -2073,7 +2073,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 54.2,
-    "ms": 727
+    "ms": 1050
    },
    {
     "seed": 17,
@@ -2085,7 +2085,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 57.9,
-    "ms": 720
+    "ms": 1050
    },
    {
     "seed": 18,
@@ -2097,7 +2097,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 47.7,
-    "ms": 737
+    "ms": 1084
    },
    {
     "seed": 19,
@@ -2109,7 +2109,7 @@
     "sad": 0,
     "spawned": 332,
     "incomePerSec": 62.7,
-    "ms": 792
+    "ms": 1057
    },
    {
     "seed": 20,
@@ -2121,7 +2121,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 48.9,
-    "ms": 752
+    "ms": 1050
    },
    {
     "seed": 21,
@@ -2133,7 +2133,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 58.8,
-    "ms": 709
+    "ms": 1024
    },
    {
     "seed": 22,
@@ -2145,7 +2145,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 51.3,
-    "ms": 694
+    "ms": 1060
    },
    {
     "seed": 23,
@@ -2157,7 +2157,7 @@
     "sad": 0,
     "spawned": 326,
     "incomePerSec": 57.9,
-    "ms": 683
+    "ms": 1016
    },
    {
     "seed": 24,
@@ -2169,7 +2169,7 @@
     "sad": 0,
     "spawned": 319,
     "incomePerSec": 47.7,
-    "ms": 709
+    "ms": 1042
    },
    {
     "seed": 25,
@@ -2181,7 +2181,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 46.2,
-    "ms": 738
+    "ms": 1063
    },
    {
     "seed": 26,
@@ -2193,7 +2193,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 63,
-    "ms": 667
+    "ms": 992
    },
    {
     "seed": 27,
@@ -2205,7 +2205,7 @@
     "sad": 0,
     "spawned": 324,
     "incomePerSec": 56.6,
-    "ms": 723
+    "ms": 1062
    },
    {
     "seed": 28,
@@ -2217,7 +2217,7 @@
     "sad": 0,
     "spawned": 329,
     "incomePerSec": 51.5,
-    "ms": 694
+    "ms": 1034
    },
    {
     "seed": 29,
@@ -2229,7 +2229,7 @@
     "sad": 0,
     "spawned": 314,
     "incomePerSec": 53.9,
-    "ms": 733
+    "ms": 1056
    },
    {
     "seed": 30,
@@ -2241,7 +2241,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 45.5,
-    "ms": 709
+    "ms": 1043
    },
    {
     "seed": 31,
@@ -2253,7 +2253,7 @@
     "sad": 0,
     "spawned": 313,
     "incomePerSec": 49.4,
-    "ms": 729
+    "ms": 1063
    },
    {
     "seed": 32,
@@ -2265,7 +2265,7 @@
     "sad": 0,
     "spawned": 320,
     "incomePerSec": 57.3,
-    "ms": 726
+    "ms": 1069
    },
    {
     "seed": 33,
@@ -2277,7 +2277,7 @@
     "sad": 0,
     "spawned": 331,
     "incomePerSec": 51.8,
-    "ms": 724
+    "ms": 1048
    },
    {
     "seed": 34,
@@ -2289,7 +2289,7 @@
     "sad": 0,
     "spawned": 318,
     "incomePerSec": 58.5,
-    "ms": 688
+    "ms": 1019
    },
    {
     "seed": 35,
@@ -2301,7 +2301,7 @@
     "sad": 0,
     "spawned": 315,
     "incomePerSec": 52.6,
-    "ms": 677
+    "ms": 999
    },
    {
     "seed": 36,
@@ -2313,7 +2313,7 @@
     "sad": 1,
     "spawned": 325,
     "incomePerSec": 51.1,
-    "ms": 718
+    "ms": 1051
    },
    {
     "seed": 37,
@@ -2325,7 +2325,7 @@
     "sad": 0,
     "spawned": 321,
     "incomePerSec": 55.9,
-    "ms": 714
+    "ms": 1051
    },
    {
     "seed": 38,
@@ -2337,7 +2337,7 @@
     "sad": 0,
     "spawned": 323,
     "incomePerSec": 46.4,
-    "ms": 724
+    "ms": 1058
    },
    {
     "seed": 39,
@@ -2349,7 +2349,7 @@
     "sad": 0,
     "spawned": 325,
     "incomePerSec": 53.4,
-    "ms": 704
+    "ms": 1036
    }
   ]
  }

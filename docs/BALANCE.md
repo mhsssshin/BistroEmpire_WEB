@@ -55,6 +55,7 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 | Daily gems (rewarded) | +25◆, 5/day | PRD |
 | Crate | free every 4 h, ad every 2 h, 30◆ any time; 70/25/5 | PRD v1.1 |
 | Michelin | +10% global per level, 100/200/400/800/1600◆ | (tune) |
+| Gems (no ads, T20) | star +5◆; missions 10–25◆ (3/day); achievements 10–80◆ (25, lifetime); login 10/crate/20/2×5 min/30/crate/50+2×5 min | B9 |
 | Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | T17: `100,000 × priceMult of the venue left`: V2 100K, V3 400K, V4 1.6M, V5 6.5M (tune, T22) |
 | Venue seed cash | 3 × first pad cost of the new venue × costMult | T17: V2 $360, V3 $1,440, V4 $5,850, V5 $22.5K |
 
@@ -177,6 +178,14 @@ seeds have a cashier by then and the claim is ≈ 5 min of the total online inco
 is therefore weak for a first-session Venue 1 player; tune with the venue length in T22 (earlier cashier, or B10
 against total income would need offlineRate ≈ 1.0, far from the PRD's 0.10). The staff-income window is seeded from
 the save on load, so a short session does not zero the next claim.
+
+T20 gem rows: the bots claim missions and achievements as soon as they are done (one day's draw per seed). B9
+(noad, 40 seeds, 30-min V1 session): p10 190, p50 210◆/h — stars 20, achievements 100, missions 90◆/h. The first
+session is inflated by achievements and by finishing all three missions; a returning player's steady state is about
+one day's missions (≈ 45–60◆) + 25◆ of stars per venue + login days, which still covers a 15◆ boost every ~15 min of a
+one-hour day. Gem spending on boosts by the good bots (§3) is behind `BOOSTS=1` until the full-game retune in T22:
+with it on, the good bot buys ~7 boosts per 30 min and the venue pacing rows tuned without boosts (B4 gap median
+15 s, B14 food 6%, B11) fail. Boost income is excluded from the staff-income window, so offline and royalty ignore it.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.

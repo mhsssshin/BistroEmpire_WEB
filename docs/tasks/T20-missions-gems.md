@@ -2,7 +2,7 @@
 
 - **Milestone:** M3
 - **Depends on:** T19
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Daily reasons to return and a real non-ad gem economy.
@@ -17,9 +17,9 @@ Daily reasons to return and a real non-ad gem economy.
 - Michelin upgrades in the BOOST/SHOP drawer; gem boost purchase (non-ad path)
 
 ## Acceptance criteria
-- [ ] 3 missions per day, date-seeded, no duplicate kinds; progress event-driven
-- [ ] Daily reset at local midnight via Clock; changing the clock backwards does not re-grant
-- [ ] noad bot gem income meets B9
+- [x] 3 missions per day, date-seeded, no duplicate kinds; progress event-driven
+- [x] Daily reset at local midnight via Clock; changing the clock backwards does not re-grant
+- [x] noad bot gem income meets B9
 
 ## Tests to add or update
 - tests/missions.test.ts

@@ -214,7 +214,10 @@ export interface AchievementDef { id: string; textKey: LocaleKey; goal: MissionG
 export interface LoginDay { day: 1|2|3|4|5|6|7; reward: { gems?: number; crate?: number; boostMinutes?: number } }
 ```
 Pool: 20 daily missions (3 drawn per day with a date-seeded rng, never two of the same `kind`), 25 achievements,
-7-day login calendar (repeats after day 7). Full lists are written in task T16.
+7-day login calendar (repeats after day 7). Lists: `src/data/missions.ts` (T20). Text comes from the locale by goal
+kind (`mission.<kind>`), so the tables hold only goals and rewards (no `textKey`); `serve` has no station tag in v1.
+Login rewards are granted when the local date rolls (gems, a crate opened on the spot, boost minutes up to the cap):
+the save keeps `loginDay` / `lastLoginDate` only, so no claim flag is needed.
 
 ## 7. Events
 

@@ -35,7 +35,7 @@ export function goldenStarsFrom(starsPerVenue: readonly number[]): number {
   return Math.min(balance.goldenStarMax, starsPerVenue.reduce((a, b) => a + Math.max(0, Math.min(5, b)), 0));
 }
 
-interface StarWorld { venue: VenueState | null; tick: number; goldenStars: number; playBaseSec: number }
+interface StarWorld { venue: VenueState | null; tick: number; goldenStars: number; playBaseSec: number; gems: number }
 
 /** Award every star whose goal now holds (in order); one StarEarned each. Called once per tick. */
 export function stepStars(s: StarWorld, def: VenueDef, emit: (e: SimEvent) => void): void {
@@ -46,6 +46,7 @@ export function stepStars(s: StarWorld, def: VenueDef, emit: (e: SimEvent) => vo
     v.stars++;
     v.starAt.push(Math.round((s.playBaseSec + s.tick / balance.fixedHz) * 10) / 10);
     s.goldenStars = Math.min(balance.goldenStarMax, s.goldenStars + 1);
+    s.gems += balance.gems.perStar;                                    // PRD v1.1 §3.1: stars pay gems
     emit({ type: 'StarEarned', venue: v.id, star: v.stars, goldenStars: s.goldenStars });
   }
 }

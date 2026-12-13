@@ -10,6 +10,9 @@ export type Command =
   | { kind: 'hireStaff'; role: StaffRole }
   | { kind: 'upgradeStaff'; role: StaffRole; stat: StaffStat }
   /** Opening any panel ends the onboarding arrows (PRD §2.2). */
-  | { kind: 'skipTutorial' };
+  | { kind: 'skipTutorial' }
+  /** Gem purchases (T20): 2× boost for 15◆, next Michelin level. */
+  | { kind: 'buyBoost' }
+  | { kind: 'buyMichelin' };
 
 export interface CommandResult { ok: boolean; levels?: number; cost?: number }

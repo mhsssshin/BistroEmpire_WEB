@@ -153,3 +153,24 @@ export interface CrateDef {
   /** A duplicate of a Lv5 card turns into gems. */
   overflowGems: Record<Rarity, number>;
 }
+
+// ---- Missions, achievements, login calendar (DATA_SCHEMAS §6, PRD v1.1 §3.5; T20)
+export type MissionGoal =
+  | { kind: 'serve'; count: number }
+  /** Earn 10^x cash (a mission scales it by the current venue's price multiplier). */
+  | { kind: 'earn'; amountLog10: number }
+  | { kind: 'unlockPads'; count: number }
+  | { kind: 'hire'; count: number; role?: StaffRole }
+  | { kind: 'levelUps'; count: number }
+  | { kind: 'reachMilestone'; level: 10 | 25 | 50 }
+  | { kind: 'serveCritic'; count: number }
+  | { kind: 'rushServe'; count: number }
+  | { kind: 'collectStacks'; count: number }
+  | { kind: 'openCrate'; count: number }
+  | { kind: 'playMinutes'; minutes: number }
+  /** No customer leaves for N minutes in a row. */
+  | { kind: 'noLeaves'; minutes: number };
+export type AchievementGoal = MissionGoal | { kind: 'stars'; total: number } | { kind: 'venue'; index: number };
+export interface MissionDef { id: string; goal: MissionGoal; rewardGems: number }
+export interface AchievementDef { id: string; goal: AchievementGoal; rewardGems: number }
+export interface LoginDay { day: number; reward: { gems?: number; crate?: number; boostMinutes?: number } }

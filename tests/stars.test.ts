@@ -40,7 +40,7 @@ test('stars: every goal kind reads venue state only (have / need / done)', () =>
 
 test('stars: awarded in order, all conditions needed; one event and one Golden Star each; times recorded', () => {
   const v = buildVenueState(def);
-  const s = { venue: v, tick: 600, goldenStars: 3, playBaseSec: 100 };
+  const s = { venue: v, tick: 600, goldenStars: 3, playBaseSec: 100, gems: 0 };
   const ev: SimEvent[] = [];
   stepStars(s, def, (e) => ev.push(e));
   eq(v.stars, 0);
@@ -65,7 +65,7 @@ test('stars: Golden Stars are capped and multiply dish prices (×(1 + 0.10·GS))
   eq(goldenStarsFrom([5, 5, 5, 5, 5, 5]), 25);
   eq(goldenStarsFrom([2, 0, 1]), 3);
   eq(goldenStarsFrom([-1, 9]), 5);
-  const s = { venue: buildVenueState(def), tick: 0, goldenStars: 25, playBaseSec: 0 };
+  const s = { venue: buildVenueState(def), tick: 0, goldenStars: 25, playBaseSec: 0, gems: 0 };
   s.venue.stationLevels[s2!] = 1;
   stepStars(s, def, () => {});
   eq(s.goldenStars, 25, 'cap');

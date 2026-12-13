@@ -17,7 +17,7 @@ export interface CommandHost {
   hire(role: StaffRole): void;
 }
 
-export function runCommand(cmd: Exclude<Command, { kind: 'skipTutorial' }>, h: CommandHost): CommandResult {
+export function runCommand(cmd: Exclude<Command, { kind: 'skipTutorial' | 'buyBoost' | 'buyMichelin' }>, h: CommandHost): CommandResult {
   const { state, venue: v, def } = h;
   if (cmd.kind === 'hireStaff') {
     const plan = planHire(cmd.role, def, v.hires, v.stationLevels, state.cash);

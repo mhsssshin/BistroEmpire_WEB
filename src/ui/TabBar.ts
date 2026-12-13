@@ -3,11 +3,13 @@
 // Bottleneck Hint (T12).
 import { t } from '../data/locales';
 
-export type TabId = 'upgrades' | 'staff' | 'cards' | 'venues';
+/** 'missions' opens from the HUD badge, not from the bar. */
+export type TabId = 'upgrades' | 'staff' | 'cards' | 'boost' | 'venues' | 'missions';
 const TABS: { id: TabId; icon: string; key: string }[] = [
   { id: 'upgrades', icon: '⬆', key: 'tab.upgrades' },
   { id: 'staff', icon: '☺', key: 'tab.staff' },
   { id: 'cards', icon: '🂠', key: 'tab.cards' },
+  { id: 'boost', icon: '⚡', key: 'tab.boost' },
   { id: 'venues', icon: '⌂', key: 'tab.venues' },
 ];
 

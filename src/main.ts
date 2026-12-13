@@ -24,6 +24,13 @@ import { OfflineModal } from './ui/OfflineModal';
 import { awayText, upgradesReady } from './ui/offlineModel';
 import { computeOffline } from './sim/offline';
 import { cardPassives } from './sim/cards';
+import { MissionsPanel } from './ui/MissionsPanel';
+import { BoostPanel } from './ui/BoostPanel';
+import { HudExtras } from './ui/HudExtras';
+import { loginRewardText, missionsModel } from './ui/missionsModel';
+import { claimAch, claimDaily, claimable, feedProgress, startDay } from './app/dailyFlow';
+import { canGrantBoost, michelinCost } from './sim/systems/Boost';
+import { balance } from './data/balance';
 import { CardsPanel } from './ui/CardsPanel';
 import { cardsModel } from './ui/cardsModel';
 import { freeCrateReady, merge, openCrate, type CrateSource } from './app/cardFlow';
@@ -101,6 +108,10 @@ async function boot(): Promise<void> {
           goal: world.viewOnly ? '' : nextGoal(world),
           muted: mute.muted, muteLocked: mute.locked });
         const events = world.drainEvents();
+        // missions / achievements (T20): sim seconds since the last frame, so breaks and visits do not count
+        feedProgress(save, world, events, (world.tickCount - fedTick) / 60, cratesOpened);
+        if (Math.floor(world.tickCount / 600) !== Math.floor(fedTick / 600)) rollDay();   // local midnight while playing
+        fedTick = world.tickCount; cratesOpened = 0;
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
         renderer.consume(events, world);                   // juice
@@ -169,9 +180,32 @@ async function boot(): Promise<void> {
   function crate(source: CrateSource): void {
     const o = openCrate(save, world, clock.now(), source);
     if (!o) return;
+    cratesOpened++;
     autosave.flushNow();
     cardsPanel.showReveal(o);
     refreshPanels();
+  }
+  // MISSIONS (T20, HUD badge) and BOOST (tab 4): gem claims, the gem boost and Michelin are saved at once.
+  let cratesOpened = 0, fedTick = 0;
+  const missionsPanel = new MissionsPanel($('panels'), {
+    onClaim: (i) => { if (claimDaily(save, world, i)) autosave.flushNow(); refreshPanels(); },
+    onClaimAch: (id) => { if (claimAch(save, world, id)) autosave.flushNow(); refreshPanels(); },
+    onClose: () => panel?.close(),
+  });
+  const boostPanel = new BoostPanel($('panels'), {
+    onBoost: () => { if (world.execute({ kind: 'buyBoost' }).ok) autosave.flushNow(); refreshPanels(); },
+    onMichelin: () => { if (world.execute({ kind: 'buyMichelin' }).ok) { autosave.flushNow(); reportProgress(); } refreshPanels(); },
+    onClose: () => panel?.close(),
+  });
+  const boostView = () => ({ remainingSec: world.state.boostTicks / 60, canGrant: canGrantBoost(world.state), gemCost: balance.boost.gemCost,
+    michelin: world.state.michelinLevel, michelinMax: balance.michelin.costs.length, michelinCost: michelinCost(world.state.michelinLevel),
+    gems: world.state.gems });
+  function rollDay(): void {
+    const g = startDay(save, world, clock.today(), clock.now());
+    if (!g) return;
+    autosave.request();
+    const got = loginRewardText(g.day.day) + (g.crate ? ` (${t(g.crate.card.nameKey)})` : '');
+    starToast.show(t('login.toast', { n: g.day.day, v: got }), 4000);
   }
   const opening = new VenueOpening($('modals'), () => openingCtl.close());
   const openingCtl = new PauseController(engine, sdk, input, opening, () => ads.blocking, 'opening', () => false);
@@ -186,16 +220,20 @@ async function boot(): Promise<void> {
     sdk.reportProgress(completedPercent(world, save));
     sdk.setContext(gameContext(world, save));
   }
+  const panels = [upgrades, staffPanel, cardsPanel, boostPanel, venuesPanel, missionsPanel];
   const host = {
-    get open() { return upgrades.open || staffPanel.open || cardsPanel.open || venuesPanel.open; },
-    show() { ({ upgrades, staff: staffPanel, cards: cardsPanel, venues: venuesPanel })[current].show(); },
-    hide() { upgrades.hide(); staffPanel.hide(); cardsPanel.hide(); venuesPanel.hide(); },
+    get open() { return panels.some((x) => x.open); },
+    show() { ({ upgrades, staff: staffPanel, cards: cardsPanel, boost: boostPanel, venues: venuesPanel, missions: missionsPanel })[current].show(); },
+    hide() { for (const x of panels) x.hide(); },
     setMute() {},
   };
   function refreshPanels(): void {
     if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
     if (staffPanel.open) staffPanel.update(staffModel(world), world.state.cash);
     if (venuesPanel.open) venuesPanel.update(venueRows(world, save), world.state.cash);
+    if (missionsPanel.open) missionsPanel.update(missionsModel(save, world.venueDef?.priceMult ?? 1), world.state.gems);
+    if (boostPanel.open) boostPanel.update(boostView());
+    hudExtras.update(claimable(save, world), world.state.boostTicks / 60);
     if (cardsPanel.open) cardsPanel.update(cardsModel(save, world.state.gems, clock.now()), world.state.gems);
     const visiting = world.viewOnly ? t('visit.bar', { name: t(world.venueDef?.nameKey ?? '') }) : '';
     if (visitText.textContent !== visiting) { visitText.textContent = visiting; visitBar.classList.toggle('hidden', !visiting); }
@@ -249,6 +287,7 @@ async function boot(): Promise<void> {
     autosave.flushNow();
   }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
+  const hudExtras = new HudExtras($('hud'), () => openTab('missions'));
   const rushBanner = new RushBanner($('hud'));
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
@@ -257,6 +296,7 @@ async function boot(): Promise<void> {
     else if (e.code === 'KeyU' || e.code === 'Digit1') openTab('upgrades');
     else if (e.code === 'Digit2') openTab('staff');
     else if (e.code === 'Digit3') openTab('cards');
+    else if (e.code === 'Digit4') openTab('boost');
     else if (e.code === 'Digit5') openTab('venues');
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
@@ -275,6 +315,7 @@ async function boot(): Promise<void> {
   sdk.loadingStop();
   sdk.setPlaying(true);                                    // venue is interactive: 0 clicks to gameplay
   reportProgress();
+  rollDay();                                               // daily missions + login reward (T20)
   if (offline.amount > 0) {                                // -> gameplayStop while open (ARCHITECTURE §3)
     offlineModal.set({ awayText: awayText(offline.awaySec), capped: offline.awaySec > offline.paidSec,
       capHours: Math.round(offline.paidSec / 3600), amount: offline.amount,

@@ -8,7 +8,8 @@ import type { CardDef } from '../data/types';
 import { addCard, cardPassives, crateRng, mergeCard, rollCard, type AddResult } from '../sim/cards';
 import type { World } from '../sim/World';
 
-export type CrateSource = 'free' | 'gems' | 'ad';
+/** gift: a crate from the login calendar (no cost, no timer). */
+export type CrateSource = 'free' | 'gems' | 'ad' | 'gift';
 export interface CrateOutcome { card: CardDef; result: AddResult; level: number; dupes: number }
 
 export const freeCrateReady = (save: SaveV1, now: number): boolean => save.crates.freeReadyAt <= now;
@@ -25,7 +26,7 @@ export function openCrate(save: SaveV1, world: World, now: number, source: Crate
   } else if (source === 'gems') {
     if (world.state.gems < c.gemCost) return null;
     world.state.gems -= c.gemCost;
-  } else {
+  } else if (source === 'ad') {
     if (save.crates.adReadyAt > now) return null;
     save.crates.adReadyAt = now + c.adCooldownSec * 1000;
   }
