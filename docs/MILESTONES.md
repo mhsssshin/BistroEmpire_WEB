@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3 in progress (M0–M2 done). Next: T21. Last plan update: 2026-12-13.
+Status: M3 in progress (M0–M2 done). Next: T22. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -42,7 +42,7 @@ Status: M3 in progress (M0–M2 done). Next: T21. Last plan update: 2026-12-13.
 - [x] [T18 Offline earnings](tasks/T18-offline.md) (a758181)
 - [x] [T19 Cards and crates](tasks/T19-cards.md) (97dca2b)
 - [x] [T20 Missions, achievements, login calendar, gems, Michelin](tasks/T20-missions-gems.md) (0cbc070)
-- [ ] [T21 Localization EN/KO](tasks/T21-i18n.md)
+- [x] [T21 Localization EN/KO](tasks/T21-i18n.md) (a292d80)
 - [ ] [T22 Balance pass: full game](tasks/T22-balance-full.md)
 
 ## M4 SDK & Monetization
