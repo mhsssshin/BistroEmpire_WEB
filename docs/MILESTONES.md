@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M1 Active Kitchen Core in progress** (M0 done; T04–T10 done). Next: T11. Last plan update: 2026-12-13.
+Status: **M2 Automation & Economy in progress** (M0, M1 done; T09–T10 done). Next: T11. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
