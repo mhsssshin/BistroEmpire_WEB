@@ -1,4 +1,4 @@
-// The owner the player walks around (PRD §2.3, ARCHITECTURE §4.6). T05: movement only — interactions arrive with T07.
+// The owner the player walks around (PRD §2.3, ARCHITECTURE §4.6). Movement here; auto-interactions in Interact.ts.
 // Positions are in tiles (tile (x, y) spans [x, x+1) × [y, y+1)); the body is a square of half-size `radius`.
 // Movement resolves x then y separately, so pushing diagonally into a wall slides along it.
 import { balance } from '../../data/balance';
@@ -13,12 +13,14 @@ export interface PlayerState {
   face: 1 | -1;
   /** Ticks spent moving in the current stride (walk animation); 0 when standing. */
   walk: number;
+  /** Carried dishes (station ids), oldest first; at most balance.player.carryCap. */
+  carry: string[];
 }
 
 const EPS = 1e-4;
 
 export function spawnPlayer(tile: Vec2): PlayerState {
-  return { x: tile.x + 0.5, y: tile.y + 0.5, face: 1, walk: 0 };
+  return { x: tile.x + 0.5, y: tile.y + 0.5, face: 1, walk: 0, carry: [] };
 }
 
 /** True when the body square centred on (x, y) touches only walkable tiles. */

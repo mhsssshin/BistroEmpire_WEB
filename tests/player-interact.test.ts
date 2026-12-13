@@ -1,0 +1,90 @@
+// T07: player auto-interaction priorities (ARCHITECTURE §4.6) and the first loop.
+import { test, eq, assert } from './harness';
+import { balance } from '../src/data/balance';
+import { VENUE_1 } from '../src/data/venues';
+import type { CustomerState } from '../src/sim/agents/Customer';
+import { chooseInteraction, type InteractView } from '../src/sim/agents/Interact';
+import { spawnPlayer } from '../src/sim/agents/Player';
+import { freshStations } from '../src/sim/systems/Stations';
+import { freshTable } from '../src/sim/systems/Tables';
+import { World } from '../src/sim/World';
+import { firstLoopIntent } from './bots/firstLoop';
+
+const SKEWERS = VENUE_1.stations[0];
+
+function view(): InteractView & { tables: ReturnType<typeof freshTable>[]; customers: CustomerState[] } {
+  return {
+    def: VENUE_1, tables: VENUE_1.layout.tables.map((t) => ({ ...freshTable(t), unlocked: true })),
+    stations: freshStations(VENUE_1), stationLevels: { [SKEWERS]: 1 }, customers: [],
+  };
+}
+const waiting = (id: number, x: number, y: number, table: string, order = SKEWERS) =>
+  ({ id, x, y, phase: 'waiting', order, table }) as CustomerState;
+const at = (x: number, y: number, carry: string[] = []) => ({ ...spawnPlayer({ x: 0, y: 0 }), x, y, carry });
+
+test('interact: cash on a table beats serving; serving happens once the cash is gone', () => {
+  const v = view();
+  v.customers.push(waiting(1, 3.5, 6.5, 'v1-t1'));
+  v.tables[0]!.cash = 7;
+  const p = at(4.5, 5.4, [SKEWERS]);
+  eq(chooseInteraction(p, v)?.kind, 'collect');
+  v.tables[0]!.cash = 0;
+  const s = chooseInteraction(p, v);
+  eq(s?.kind, 'serve');
+  eq(s?.kind === 'serve' && s.customer, 1);
+});
+
+test('interact: pickup beats serve beats cook at the counter; full hands skip pickup; full output skips cook', () => {
+  const v = view();
+  v.stations[0]!.ready = 1;
+  v.customers.push(waiting(2, 4.5, 4.1, 'v1-t1'));
+  eq(chooseInteraction(at(4.5, 3.3, [SKEWERS]), v)?.kind, 'pickup');
+  eq(chooseInteraction(at(4.5, 3.3, [SKEWERS, SKEWERS, SKEWERS]), v)?.kind, 'serve', 'hands full → serve');
+  v.customers.length = 0;
+  eq(chooseInteraction(at(4.5, 3.3, [SKEWERS, SKEWERS, SKEWERS]), v)?.kind, 'cook', 'hands full, nobody waiting → cook');
+  v.stations[0]!.ready = 3;
+  eq(chooseInteraction(at(4.5, 3.3, [SKEWERS, SKEWERS, SKEWERS]), v), null, 'output full, hands full → nothing');
+});
+
+test('interact: serve only a customer whose order is carried; ties go to the nearest; radius is respected', () => {
+  const v = view();
+  v.customers.push(waiting(3, 3.5, 6.5, 'v1-t1', VENUE_1.stations[1]));
+  eq(chooseInteraction(at(4.5, 5.4, [SKEWERS]), v), null, 'wrong dish');
+  v.customers.length = 0;
+  v.customers.push(waiting(4, 5.0, 5.0, 'v1-t1'), waiting(5, 5.9, 5.0, 'v1-t2'));
+  const near = chooseInteraction(at(5.5, 5.0, [SKEWERS]), v);
+  eq(near?.kind === 'serve' && near.customer, 5, 'nearest of two waiting customers');
+  v.tables[0]!.cash = 5;
+  const R = balance.player.interactRadius;
+  eq(chooseInteraction(at(4.5, 6.5 - R - 0.05), v), null, 'just outside the radius');
+  eq(chooseInteraction(at(4.5, 6.5 - R + 0.05), v)?.kind, 'collect', 'just inside');
+});
+
+test('first loop (good path): first serve and first cash banked within 10 s from a fresh save', () => {
+  const w = new World(1); w.loadVenue(VENUE_1);
+  let served = -1, banked = -1;
+  for (let t = 0; t < 900 && banked < 0; t++) {
+    w.tick(firstLoopIntent(w));
+    if (served < 0 && w.state.dishes.served > 0) served = t + 1;
+    if (banked < 0 && w.state.cash > 0) banked = t + 1;
+  }
+  assert(served > 0 && served <= 600, `first serve at ${served} ticks`);
+  assert(banked > 0 && banked <= 600, `cash banked at ${banked} ticks (${(banked / 60).toFixed(1)} s)`);
+  eq(w.state.cash, w.state.stats.cashCollected);
+});
+
+test('invariants: 5 sim-minutes of the bot — no dish or cash lost or duplicated, every tick, several seeds', () => {
+  for (const seed of [1, 2, 3]) {
+    const w = new World(seed); w.loadVenue(VENUE_1);
+    for (let t = 0; t < 5 * 60 * 60; t++) {
+      w.tick(firstLoopIntent(w));
+      const s = w.state, ready = s.stations.reduce((a, r) => a + r.ready, 0);
+      eq(s.dishes.cooked, ready + s.player!.carry.length + s.dishes.served, `seed ${seed} tick ${t}: dishes`);
+      eq(s.dishes.served, s.stats.served, `seed ${seed} tick ${t}: served counters`);
+      const onTables = s.venue!.tables.reduce((a, tb) => a + tb.cash, 0);
+      assert(Math.abs(s.stats.cashDropped - s.stats.cashCollected - onTables) < 1e-9, `seed ${seed} tick ${t}: cash`);
+      assert(s.player!.carry.length <= balance.player.carryCap, 'carry cap');
+    }
+    assert(w.state.stats.paid > 20, `seed ${seed}: only ${w.state.stats.paid} paid in 5 min`);
+  }
+});

@@ -50,7 +50,11 @@ export interface CustomerCtx {
   stats: CustomerStats;
 }
 
-export interface CustomerStats { spawned: number; seated: number; served: number; paid: number; leftSad: number; cashDropped: number }
+export interface CustomerStats {
+  spawned: number; seated: number; served: number; paid: number; leftSad: number; cashDropped: number;
+  /** Cash banked from tables (player now; Cashier register pile in T11). */
+  cashCollected: number;
+}
 
 export const ticks = (sec: number): number => Math.round(sec * balance.fixedHz);
 const stepTiles = (): number => balance.customer.speed / balance.fixedHz;

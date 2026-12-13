@@ -2,7 +2,7 @@
 
 - **Milestone:** M1
 - **Depends on:** T06
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 PRD Stage A core: the player helps cook at the grill, carries dishes, serves, and collects cash with the magnet effect.
@@ -17,9 +17,9 @@ PRD Stage A core: the player helps cook at the grill, carries dishes, serves, an
 - Basic SFX hooks (events only; sound in T14)
 
 ## Acceptance criteria
-- [ ] From a fresh save, walking grill → table → stack serves the first customer and banks cash ≤ 10 s (good path)
-- [ ] Interact priorities match ARCHITECTURE §4.6 (unit test with crafted positions)
-- [ ] No dish is lost or duplicated (invariant check each tick in tests)
+- [x] From a fresh save, walking grill → table → stack serves the first customer and banks cash ≤ 10 s (good path)
+- [x] Interact priorities match ARCHITECTURE §4.6 (unit test with crafted positions)
+- [x] No dish is lost or duplicated (invariant check each tick in tests)
 
 ## Tests to add or update
 - tests/stations.test.ts

@@ -158,6 +158,11 @@ Cooking --progress>=1--> Plating(6 ticks) -> place dish on station output slot -
 (instant-cook card: on start, rng < p ⇒ progress = 1)
 ```
 Without a Chef, the station cooks only while the Player stands in its interact radius (active phase).
+Implementation (T07, `sim/systems/Stations.ts`): progress is an integer tick count (`cookSec × 60` ticks per dish);
+demand ("order queue") is derived each tick = waiting/ordering customers of the station − ready − carried − in the
+pan. Player assist may cook ahead of demand until the output slots are full (first plate ready when the first
+customer sits, PRD §2.2); Chefs (T11) cook only while demand > 0. Dishes are fungible per station. Plating ticks are
+not modelled yet.
 
 ### 4.4 Runner
 ```
@@ -182,6 +187,10 @@ Moving (intent) ; auto-interact each tick with the nearest interactable in radiu
   4. Waiting customer whose order is in the carry stack -> serve
   5. Station without chef -> cook-assist (progress)
 ```
+Implementation (T07, `sim/agents/Interact.ts`): one action per tick, chosen by priority then distance (tile centre of
+the table / station; for serving, the nearer of the customer and their table). Collecting banks the cash at once
+(`World.state.cash`) and emits `CashCollected` for the magnet arc (`ui/Fx.ts`). Pads (priority 2) arrive with T08.
+Invariants tested every tick: cooked = ready + carried + served; cash dropped = collected + on tables.
 
 ### 4.7 AdFlow (rewarded)
 ```

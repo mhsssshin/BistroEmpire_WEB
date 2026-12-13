@@ -72,6 +72,34 @@ export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: num
   drawMenuIcon(c, icon, bx, by);
 }
 
+/** Station cooking progress: a ring that fills clockwise over the appliance. */
+export function drawCookRing(c: CanvasRenderingContext2D, x: number, y: number, frac: number): void {
+  const cx = x * 64 + 52, cy = y * 64 - 2, r = 11;
+  c.fillStyle = 'rgba(20, 12, 6, 0.7)'; c.beginPath(); c.arc(cx, cy, r + 3, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#ffd166'; c.lineWidth = 4;
+  c.beginPath(); c.arc(cx, cy, r - 1, -Math.PI / 2, -Math.PI / 2 + Math.max(0, Math.min(1, frac)) * Math.PI * 2); c.stroke();
+}
+
+/** Ready dishes waiting on the counter front of a station (x, y = station tile). */
+export function drawReadyDishes(c: CanvasRenderingContext2D, x: number, y: number, icon: string, n: number): void {
+  for (let k = 0; k < n; k++) {
+    const cx = x * 64 + 14 + k * 18, cy = y * 64 + 54;
+    c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.ellipse(cx, cy + 5, 10, 3.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 2, 10, 5, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(cx, cy - 3); c.scale(0.7, 0.7); drawMenuIcon(c, icon, 0, 0); c.restore();
+  }
+}
+
+/** Dishes the owner carries: a little tower of plates over the hands. (wx, wy) = owner anchor. */
+export function drawCarry(c: CanvasRenderingContext2D, wx: number, wy: number, icons: readonly string[]): void {
+  icons.forEach((icon, k) => {
+    const cy = wy - 4 - k * 12, cx = wx + 16;
+    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 4, 11, 4.5, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(0, 0, 0, 0.15)'; c.lineWidth = 1; c.stroke();
+    c.save(); c.translate(cx, cy - 1); c.scale(0.6, 0.6); drawMenuIcon(c, icon, 0, 0); c.restore();
+  });
+}
+
 /** Patience bar over a queued customer, shown once half of the patience is gone. */
 export function drawPatienceBar(c: CanvasRenderingContext2D, wx: number, wy: number, frac: number): void {
   const f = Math.max(0, Math.min(1, frac)), w = 26, x = wx - w / 2, y = wy - 40;
@@ -87,18 +115,30 @@ export function drawSadEmote(c: CanvasRenderingContext2D, wx: number, wy: number
   c.strokeStyle = '#1d2b4f'; c.lineWidth = 1.6; c.beginPath(); c.arc(bx, by + 5, 3.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
 }
 
-/** Dirty plate and the CashStack on a table (tiers of the stack: T07). (x, y) is the table tile. */
-export function drawTableCash(c: CanvasRenderingContext2D, x: number, y: number, cash: number, dirty: boolean): void {
+/** Stack tier 1..5 from the amount (balance.cashTiers × venue priceMult): taller stacks for bigger tables. */
+export function cashTier(cash: number, priceMult: number, tiers: readonly number[]): number {
+  let n = 0;
+  for (const t of tiers) if (cash >= t * priceMult) n++;
+  return Math.max(1, Math.min(5, n));
+}
+
+/** Dirty plate and the CashStack on a table; `tier` 1..5 = number of bill bundles. (x, y) is the table tile. */
+export function drawTableCash(c: CanvasRenderingContext2D, x: number, y: number, cash: number, dirty: boolean, tier = 1): void {
   const cx = x * 64 + 32, cy = y * 64 + 32;
   if (dirty) {
     c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx - 8, cy - 7, 9, 5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = 'rgba(140, 80, 30, 0.6)'; c.beginPath(); c.ellipse(cx - 9, cy - 7, 4, 2, 0, 0, Math.PI * 2); c.fill();
   }
   if (cash <= 0) return;
-  for (let k = 0; k < 3; k++) {
-    c.fillStyle = k % 2 ? '#4f9d52' : '#62b866'; rr(c, cx + 2 - k, cy - 12 - k * 3, 18, 10, 2); c.fill();
+  // bundles side by side (tier 1–3), then stacked higher (4–5)
+  const bundles = Math.min(tier, 3), height = 2 + Math.max(0, tier - 3) * 2;
+  for (let b = 0; b < bundles; b++) {
+    const bx = cx + 2 + b * 7 - (bundles - 1) * 3, by = cy - 10 - (b % 2) * 2;
+    for (let k = 0; k < height; k++) {
+      c.fillStyle = k % 2 ? '#4f9d52' : '#62b866'; rr(c, bx - k * 0.5, by - k * 3, 16, 9, 2); c.fill();
+    }
+    c.fillStyle = '#e9f7e5'; c.beginPath(); c.arc(bx + 8, by - (height - 1) * 3 + 4, 2.2, 0, Math.PI * 2); c.fill();
   }
-  c.fillStyle = '#e9f7e5'; c.beginPath(); c.arc(cx + 10, cy - 13, 2.5, 0, Math.PI * 2); c.fill();
   const label = formatCash(cash);
   c.font = `800 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
   const tw = c.measureText(label).width + 10;

@@ -25,6 +25,8 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | input.test.ts | InputManager: event.code (AZERTY), prevented keys, Escape unbound, drag vector + dead zone, joystick enablement |
 | customer-fsm.test.ts | (T06) queue at the door with no staff (no deadlock, no overlap, slots 0..n-1), first customer path/order, pay → CashStack + Dirty, no seating until collected, patience leave keeps the table clean, re-plan when a table is placed |
 | spawner.test.ts | (T06) order choice chi-square over 10k seeded picks (weights 1:2:3:4 and venue 1), only unlocked stations, interval jitter, first arrival, caps, flow determinism |
+| stations.test.ts | (T07) cookSec × 60 assisted ticks per dish, no progress unassisted, output cap, locked stations, derived demand, cooking ahead at the grill |
+| player-interact.test.ts | (T07) §4.6 priorities with crafted positions (cash > pickup > serve > cook, carry cap, nearest, radius), good-path first loop ≤ 10 s, 5-min dish/cash conservation every tick |
 | player-determinism.test.ts | 2 s of W/D/diagonal = 120 ticks and identical position at 30–240 Hz; wall sliding; never inside a blocked tile; 20 s input-log replay with per-tick hashes at 30/144/165/240 Hz, jitter, hitch |
 | data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
 | customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
@@ -65,7 +67,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E04 | (T04) Venue 1 at 821×462 and 1920×1080: loads, only the `$30` pad visible, static layer rebuilt on resize, DPR 2 resize and DPR change; screenshots `t04_v1_*.png` |
 | E04c | (T06) Venue 1 customers: seated customer with order bubble, scripted serve → cash on a dirty table, queue of 6 at the door; screenshots `t06_customers_*.png` |
 | E01 | Boot → interactive (venue visible, input accepted) ≤ 5 s; `loadingStart, loadingStop, gameplayStart` in order; 0 clicks |
-| E02 | Scripted first loop: first serve ≤ 10 s, cash banked |
+| E02 | Scripted first loop with real key presses (same plan as `tests/bots/firstLoop.ts`): first serve ≤ 10 s, cash banked ≤ 10 s, dish count consistent; screenshots `t07_cooking_1280x720.png`, `t07_cash_*.png` |
 | E02b | Onboarding arrows: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after |
 | E03 | Arrows/Space/Tab don't scroll the page (page made scrollable on purpose); WASD and physical ZQSD move (synthetic `code`/`key` pairs); Escape bound to nothing; mouse drag moves, no joystick; camera follows; screenshots `t05_move_*.png` |
 | E05 | Each of the 5 rewarded offers: ad button and alternative(s) equal bounding boxes (±1 px), video icon + "Ad" label, visible at first paint of the modal/drawer |

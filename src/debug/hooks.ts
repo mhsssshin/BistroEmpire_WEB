@@ -86,6 +86,14 @@ export function installHooks(app: AppRefs): void {
         tables: w.state.venue.tables.map((t) => ({ ...t })),
       };
     },
+    /** Kitchen and wallet (T07): cash, carried dishes, station pans, last auto-interaction. */
+    kitchen() {
+      const w = app.world;
+      if (!w || !w.state.player) return null;
+      return { cash: w.state.cash, carry: [...w.state.player.carry], dishes: { ...w.state.dishes },
+        stations: w.state.stations.map((r) => ({ ...r })), lastAction: w.state.lastAction,
+        stats: { ...w.state.stats }, fx: app.renderer ? app.renderer.fx.live : 0 };
+    },
     /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
     serveAll() {
       const w = app.world;

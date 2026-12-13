@@ -1,15 +1,17 @@
 // The simulation root (ARCHITECTURE §1, §9). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved
-// by one MoveIntent per tick. T06: customers, spawner and tables. tick() is the only mutator; every random draw comes
+// by one MoveIntent per tick. T06: customers, spawner and tables. T07: stations, player auto-interactions, cash. tick() is the only mutator; every random draw comes
 // from a labelled fork of the world seed, so adding draws to one system never shifts another.
 import { Rng } from '../core/Rng';
 import { balance } from '../data/balance';
 import type { PadDef, VenueDef, VenueId } from '../data/types';
 import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
+import { chooseInteraction, type Interaction } from './agents/Interact';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
 import { hashState } from './hash';
+import { freshStations, stepStation, type DishStats, type StationRun } from './systems/Stations';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable, freshTable, type TableState } from './systems/Tables';
 
@@ -35,11 +37,18 @@ export interface WorldState {
   customers: CustomerState[];
   spawner: SpawnerState;
   stats: CustomerStats;
+  /** Cooking state per station of the venue (not saved: a visit starts with empty pans). */
+  stations: StationRun[];
+  dishes: DishStats;
+  /** Wallet cash (the save wallet maps onto it in T09). */
+  cash: number;
+  /** What the player did on the last tick (render / tests). */
+  lastAction: Interaction | null;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
 
-const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, paid: 0, leftSad: 0, cashDropped: 0 });
+const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, paid: 0, leftSad: 0, cashDropped: 0, cashCollected: 0 });
 
 export class World {
   readonly seed: number;
@@ -61,6 +70,7 @@ export class World {
     this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look') };
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
+      stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null,
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -106,6 +116,8 @@ export class World {
     this.prev.x = this.state.player.x; this.prev.y = this.state.player.y;
     this.state.customers = [];
     this.state.spawner = freshSpawner();
+    this.state.stations = freshStations(def);
+    this.state.lastAction = null;
     this.prevAgents.clear();
   }
 
@@ -135,6 +147,7 @@ export class World {
       stepPlayer(p, intent, this.grid, 1 / balance.fixedHz);
     }
     const ctx = this.ctx();
+    if (ctx && this.venueDef && p) this.interact(p, ctx);
     if (ctx && this.venueDef) {
       const cs = this.state.customers;
       for (const c of cs) {
@@ -151,6 +164,37 @@ export class World {
     }
     this.state.tick++;
     this.state.rng = this.rngStates();
+  }
+
+  /** Player auto-interaction (ARCHITECTURE §4.6) and station cooking for this tick. */
+  private interact(p: PlayerState, ctx: CustomerCtx): void {
+    const def = this.venueDef, v = this.state.venue;
+    if (!def || !v) return;
+    const a = chooseInteraction(p, { def, tables: v.tables, stations: this.state.stations, stationLevels: v.stationLevels,
+      customers: this.state.customers });
+    this.state.lastAction = a;
+    let assisted: string | null = null;
+    if (a?.kind === 'collect') {
+      const t = v.tables.find((x) => x.id === a.table), td = def.layout.tables.find((x) => x.id === a.table);
+      const amount = t ? collectTable(t) : 0;
+      this.state.cash += amount;
+      this.state.stats.cashCollected += amount;
+      if (td) ctx.emit({ type: 'CashCollected', table: a.table, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
+    } else if (a?.kind === 'pickup') {
+      const run = this.state.stations.find((r) => r.id === a.station);
+      if (run && run.ready > 0) { run.ready--; p.carry.push(a.station); ctx.emit({ type: 'DishPickedUp', station: a.station }); }
+    } else if (a?.kind === 'serve') {
+      const c = this.state.customers.find((x) => x.id === a.customer);
+      const i = p.carry.indexOf(a.station);
+      if (c && i >= 0 && serveCustomer(c, a.station, ctx)) { p.carry.splice(i, 1); this.state.dishes.served++; }
+    } else if (a?.kind === 'cook') {
+      assisted = a.station;
+    }
+    for (const run of this.state.stations) {
+      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes)) {
+        ctx.emit({ type: 'DishCooked', station: run.id });
+      }
+    }
   }
 
   /** Give a waiting customer their dish. Called by systems inside tick() (T07 player, T11 runner) and by tests. */

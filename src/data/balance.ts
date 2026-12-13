@@ -20,6 +20,8 @@ export const balance = {
     paySec: 0.4,            // standing up after eating, cash already on the table
     looks: 6,               // placeholder outfit variants
   },
+  /** CashStack look (T07): stack tier n (1..5) from cash ≥ tiers[n-1] × venue priceMult. */
+  cashTiers: [0, 15, 60, 250, 1000],
   /** Tip: chance and share of the dish price (BALANCE §2; card / rush multipliers arrive with T13/T19). */
   tip: { chance: 0.10, share: 0.25 },
   /** Drag / floating joystick (ARCHITECTURE §6): full speed at `radius` logical px from the press point. */

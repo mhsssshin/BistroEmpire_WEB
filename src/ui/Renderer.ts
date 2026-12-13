@@ -4,7 +4,13 @@
 import type { Stage } from '../core/Stage';
 import { stationById } from '../data/stations';
 import type { World } from '../sim/World';
-import { drawCustomer, drawOrderBubble, drawPatienceBar, drawSadEmote, drawTableCash } from './agentArt';
+import { balance } from '../data/balance';
+import type { SimEvent } from '../sim/events';
+import { progressOf } from '../sim/systems/Stations';
+import {
+  cashTier, drawCarry, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
+} from './agentArt';
+import { Fx } from './Fx';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -12,6 +18,7 @@ interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContex
 
 export class Renderer {
   readonly camera = new Camera();
+  readonly fx = new Fx();
   private staticCanvas: HTMLCanvasElement | null = null;
   private staticKey = '';
   /** Number of static-layer rebuilds (tests check that resize/DPR changes rebuild it). */
@@ -22,7 +29,10 @@ export class Renderer {
   constructor(private stage: Stage) {}
 
   /** alpha in [0,1] blends the previous and current tick for moving agents (ARCHITECTURE §5). */
-  render(world: World, alpha: number, timeSec: number, clear: string): void {
+  /** Sim events since the last frame (FX). */
+  consume(events: readonly SimEvent[]): void { this.fx.onEvents(events); }
+
+  render(world: World, alpha: number, timeSec: number, clear: string, dt = 0): void {
     const c = this.stage.begin(clear);
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
@@ -44,20 +54,25 @@ export class Renderer {
     c.save();
     c.translate(-camX, -camY);
     const items: Drawable[] = [];
+    const labels: Drawable[] = [];
     const accent = def.palette.accent;
     for (const id of def.stations) {
       const slot = def.layout.stationSlots[id];
       const st = stationById(id);
       if (!slot || !st) continue;
       const level = v.stationLevels[id] ?? 0;
-      items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent) });
+      const run = world.state.stations.find((r) => r.id === id);
+      items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => {
+        drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent);
+        if (run && run.ready > 0) drawReadyDishes(k, slot.pos.x, slot.pos.y, st.icon, run.ready);
+      } });
+      if (run && run.cooked > 0) labels.push({ sortY: 0, sortX: 0, draw: (k) => drawCookRing(k, slot.pos.x, slot.pos.y, progressOf(run)) });
     }
     for (const tb of def.layout.tables) {
       const ts = v.tables.find((x) => x.id === tb.id);
       if (!ts?.unlocked) continue;
-      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean); } });
+      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean, cashTier(ts.cash, def.priceMult, balance.cashTiers)); } });
     }
-    const labels: Drawable[] = [];
     this.pushCustomers(world, alpha, items, labels);
     const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4);
     for (const pad of world.availablePads()) {
@@ -65,11 +80,12 @@ export class Renderer {
       items.push({ sortY: pad.pos.y - 0.5, sortX: pad.pos.x, draw: (k) => drawPad(k, pad, pad.cost * def.costMult, pulse, accent) });
     }
     // agents stand on their tile row: sort by feet (y in tiles, minus the half tile tables/stations are drawn from)
-    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => drawOwner(k, px, py, def.palette.accent2, pl.face, pl.walk) });
+    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => { drawOwner(k, px, py, def.palette.accent2, pl.face, pl.walk); drawCarry(k, px, py, pl.carry.map((s) => stationById(s)?.icon ?? '')); } });
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
     // world labels (order bubbles, emotes) above every body so a table in front never hides them
     for (const it of labels) it.draw(c);
+    this.fx.draw(c, dt, px, py);
     c.restore();
   }
 

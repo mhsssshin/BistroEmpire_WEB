@@ -354,4 +354,55 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `paid ${c2.stats.paid}, table1 $${t1.cash} dirty; queue ${q}; spawned ${c3.stats.spawned}`];
   },
+  async E02(env) { // T07: scripted first loop with real key presses: grill, table, cash; serve and bank within 10 s
+    const bad = [];
+    const p = await open(env, { viewport: { width: 1280, height: 720 }, query: 'seed=1' });
+    await waitPlaying(p);
+    const held = new Set();
+    const setKeys = async (want) => {
+      for (const k of [...held]) if (!want.has(k)) { await p.keyboard.up(k); held.delete(k); }
+      for (const k of want) if (!held.has(k)) { await p.keyboard.down(k); held.add(k); }
+    };
+    // same plan as tests/bots/firstLoop.ts: cash first, then the waiting customer we carry food for, else the grill
+    const target = () => p.evaluate(() => {
+      const be = window.__be, pl = be.player(), cu = be.customers(), k = be.kitchen();
+      const tables = { 'v1-t1': [4, 6], 'v1-t2': [8, 6] };
+      const cash = cu.tables.find((t) => t.cash > 0);
+      if (cash) { const [x, y] = tables[cash.id]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4 }; }
+      const c = cu.list.find((c) => c.phase === 'waiting' && k.carry.includes(c.order));
+      if (c) { const [x, y] = tables[c.table]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4 }; }
+      return { px: pl.x, py: pl.y, tx: 4.5, ty: 3.3 };
+    });
+    let t = 0, served = -1, banked = -1, shot = false;
+    while (t < 900 && banked < 0) {
+      const g = await target();
+      const dx = g.tx - g.px, dy = g.ty - g.py, want = new Set();
+      if (dx > 0.15) want.add('KeyD'); if (dx < -0.15) want.add('KeyA');
+      if (dy > 0.15) want.add('KeyS'); if (dy < -0.15) want.add('KeyW');
+      await setKeys(want);
+      await p.evaluate(() => window.__be.step(4)); t += 4;
+      const k = await be(p, () => window.__be.kitchen());
+      if (served < 0 && k.dishes.served > 0) served = t;
+      if (banked < 0 && k.cash > 0) banked = t;
+      if (!shot && k.carry.length > 0 && k.stations[0].cooked > 0) {
+        shot = true;
+        await p.waitForTimeout(80);
+        await p.screenshot({ path: 'docs/screens/t07_cooking_1280x720.png' });
+      }
+    }
+    await setKeys(new Set());
+    await p.evaluate(() => window.__be.step(2));   // let the magnet FX start
+    await p.waitForTimeout(120);
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t07_cash_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t07_cash_1920x1080.png' });
+    const k = await be(p, () => window.__be.kitchen());
+    if (!(served > 0 && served <= 600)) bad.push(`first serve at ${served} ticks`);
+    if (!(banked > 0 && banked <= 600)) bad.push(`cash banked at ${banked} ticks`);
+    if (k.dishes.cooked !== k.stations.reduce((a, r) => a + r.ready, 0) + k.carry.length + k.dishes.served) bad.push('dish count');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `first serve ${(served / 60).toFixed(2)} s, cash banked ${(banked / 60).toFixed(2)} s ($${k.cash}), cooked ${k.dishes.cooked}`];
+  },
 };

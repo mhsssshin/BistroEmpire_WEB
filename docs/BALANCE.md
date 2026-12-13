@@ -69,6 +69,8 @@ dead zone 10% (speed ramps from 0 just outside it).
 Customers (T06, tune): venue 1 one arrival every 6 s ± 25% (seeded), at most 8 in the venue, first arrival at 0.5 s,
 walk 3.0 tiles/s, 0.6 s to order, 0.4 s to stand up after paying; patience 60 s (PRD G9) in the queue and again
 while waiting for food. Tip: 10% chance, 25% of the price (BALANCE §2).
+Cash stack tiers (T07, tune): 1–5 bundles at ≥ 0 / 15 / 60 / 250 / 1,000 × priceMult on the table.
+First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the first cash at ≈ 9.2 s (target ≤ 10 s).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner
 ≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
 

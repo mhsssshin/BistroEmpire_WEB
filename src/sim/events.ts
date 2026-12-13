@@ -5,6 +5,10 @@ export type SimEvent =
   | { type: 'CustomerOrdered'; id: number; station: string }
   | { type: 'CustomerServed'; id: number; station: string }
   | { type: 'CustomerPaid'; id: number; table: string; price: number; tip: number }
+  | { type: 'DishCooked'; station: string }
+  | { type: 'DishPickedUp'; station: string }
+  /** Player banked a table's CashStack; (x, y) = table centre in tiles, for the magnet arc. */
+  | { type: 'CashCollected'; table: string; amount: number; x: number; y: number }
   /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
 
