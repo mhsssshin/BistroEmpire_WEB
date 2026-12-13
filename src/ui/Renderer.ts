@@ -4,6 +4,7 @@
 import type { Stage } from '../core/Stage';
 import { stationById } from '../data/stations';
 import type { World } from '../sim/World';
+import { drawCustomer, drawOrderBubble, drawPatienceBar, drawSadEmote, drawTableCash } from './agentArt';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -52,9 +53,12 @@ export class Renderer {
       items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent) });
     }
     for (const tb of def.layout.tables) {
-      if (!v.tables.find((x) => x.id === tb.id)?.unlocked) continue;
-      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => drawTable(k, tb.pos.x, tb.pos.y) });
+      const ts = v.tables.find((x) => x.id === tb.id);
+      if (!ts?.unlocked) continue;
+      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean); } });
     }
+    const labels: Drawable[] = [];
+    this.pushCustomers(world, alpha, items, labels);
     const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4);
     for (const pad of world.availablePads()) {
       // pads lie on the floor: draw before anything standing on the same row
@@ -64,7 +68,42 @@ export class Renderer {
     if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => drawOwner(k, px, py, def.palette.accent2, pl.face, pl.walk) });
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
+    // world labels (order bubbles, emotes) above every body so a table in front never hides them
+    for (const it of labels) it.draw(c);
     c.restore();
+  }
+
+  /** Customers: interpolated walk; seated ones are drawn on the stool, facing the table, with their order bubble. */
+  private pushCustomers(world: World, alpha: number, items: Drawable[], labels: Drawable[]): void {
+    const def = world.venueDef;
+    if (!def) return;
+    const tick = world.tickCount;
+    for (const cu of world.state.customers) {
+      const pv = world.prevAgents.get(cu.id);
+      let x = (pv ? pv.x + (cu.x - pv.x) * alpha : cu.x) * T, y = (pv ? pv.y + (cu.y - pv.y) * alpha : cu.y) * T;
+      const seated = cu.table !== null && (cu.phase === 'ordering' || cu.phase === 'waiting' || cu.phase === 'eating');
+      let face = cu.face;
+      if (seated) {
+        const td = def.layout.tables.find((t) => t.id === cu.table);
+        if (td) { const dir = td.pos.x * T + T / 2 > x ? 1 : -1; x += dir * 0.53 * T; face = dir; y = td.pos.y * T + T / 2 - 4; }
+      }
+      const moving = cu.path.length > 0;
+      const st = cu.order ? stationById(cu.order) : undefined;
+      const showBubble = st && (cu.phase === 'ordering' || cu.phase === 'waiting');
+      const frac = cu.phase === 'waiting' ? cu.patience / cu.patienceMax : null;
+      items.push({
+        sortY: y / T - 0.5, sortX: x / T,
+        draw: (k) => drawCustomer(k, x, y, cu.look, face, moving ? tick + cu.id * 5 : 0, seated),
+      });
+      const qFrac = cu.phase === 'queueing' ? cu.patience / cu.patienceMax : 1;
+      if ((showBubble && st) || cu.sad || qFrac < 0.5) {
+        labels.push({ sortY: 0, sortX: 0, draw: (k) => {
+          if (showBubble && st) drawOrderBubble(k, x, y, st.icon, frac);
+          if (cu.sad) drawSadEmote(k, x, y);
+          if (qFrac < 0.5) drawPatienceBar(k, x, y, qFrac);
+        } });
+      }
+    }
   }
 
   private ensureStatic(world: World): void {

@@ -15,18 +15,18 @@ export function shade(hex: string, amt: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+export function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   c.beginPath();
   c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 
-function shadow(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
+export function shadow(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
   c.fillStyle = 'rgba(40, 20, 5, 0.22)';
   c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
 }
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 // ---------------------------------------------------------------- static layer
 

@@ -6,7 +6,7 @@ import type { Vec2, VenueLayout } from '../src/data/types';
 
 const layout = (map: string[], version = 1): VenueLayout => ({
   version, size: { w: map[0]?.length ?? 0, h: map.length }, map, playerSpawn: { x: 1, y: 1 }, door: { x: 1, y: 1 },
-  register: { x: 0, y: 0 }, stationSlots: {}, tables: [], pads: [], decor: [],
+  register: { x: 0, y: 0 }, stationSlots: {}, tables: [], queue: [], pads: [], decor: [],
 });
 const isContiguous = (p: readonly Vec2[]) => p.every((c, i) => i === 0 || (Math.abs(c.x - (p[i - 1] as Vec2).x) <= 1 && Math.abs(c.y - (p[i - 1] as Vec2).y) <= 1));
 

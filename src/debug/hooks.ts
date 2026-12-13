@@ -76,6 +76,24 @@ export function installHooks(app: AppRefs): void {
       return { x: p.x, y: p.y, face: p.face, intent: i.intent(), joystickEnabled: i.joystickEnabled,
         joystick: { ...i.joystick }, inputLog: app.inputLog ? app.inputLog.entries.length : 0 };
     },
+    /** Customer flow (T06): stats, queue and table states. */
+    customers() {
+      const w = app.world;
+      if (!w || !w.state.venue) return null;
+      return {
+        stats: { ...w.state.stats },
+        list: w.state.customers.map((c) => ({ id: c.id, phase: c.phase, table: c.table, slot: c.slot, order: c.order, x: c.x, y: c.y, sad: c.sad })),
+        tables: w.state.venue.tables.map((t) => ({ ...t })),
+      };
+    },
+    /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
+    serveAll() {
+      const w = app.world;
+      if (!w || !w.state.venue) return 0;
+      let n = 0;
+      for (const c of w.state.customers) if (c.phase === 'waiting' && c.order && w.serve(c.id, c.order)) n++;
+      return n;
+    },
     path(fx: number, fy: number, tx: number, ty: number) { return app.world?.grid?.findPath({ x: fx, y: fy }, { x: tx, y: ty }) ?? null; },
     save(force = true) { return app.saves && app.save ? app.saves.save(app.save, force) : false; },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },

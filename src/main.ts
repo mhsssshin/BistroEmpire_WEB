@@ -55,6 +55,7 @@ async function boot(): Promise<void> {
       },
       render: (alpha, dt) => {
         renderTime += dt;
+        world.drainEvents();                               // consumers (HUD, juice, audio) arrive with T07/T14
         renderer.render(world, alpha, renderTime, CLEAR);
         joystick.update(input.joystick, stage.cssW);
       },

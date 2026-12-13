@@ -23,7 +23,8 @@ export type Vec2 = { x: number; y: number };   // tile coordinates (1 tile = 64 
 
 Implementation note (T04): `src/data/types.ts` splits `VenueBase` (identity: id, index, nameKey, palette, multipliers,
 stations — all five venues) from `VenueDef` (complete venues with layout, seed cash, franchise fee). `starGoals`
-(T16), `spawn` (T06) and `bgm` (T14) are added by their cards. The ASCII `map` is required: `#` wall, `.` floor,
+(T16) and `bgm` (T14) are added by their cards; `spawn` and `layout.queue` landed with T06 (queue = distinct tiles
+inside the door, front first; one customer per table, `seats` is the stool count drawn). The ASCII `map` is required: `#` wall, `.` floor,
 `D` door, `R` register, `C` counter, `S` station slot; only `.` and `D` are walkable. A locked table's tile is floor
 (its unlock pad sits on it); an unlocked table blocks its tile. `decor[].kind`: plant, lamp, menu-board, crate,
 umbrella, bench; decor sits on wall/counter tiles. Tutorial: steps 1–3 are fixed (grill, table, cash; PRD §2.2) and pad
@@ -56,6 +57,7 @@ export interface VenueLayout {
   register: Vec2;
   stationSlots: Record<StationId, { pos: Vec2; outputSlots: number }>;
   tables: TableDef[];
+  queue: Vec2[];                         // T06: door queue tiles, front first
   pads: PadDef[];                        // in unlock order; a pad appears when `requires` are met
   decor: { kind: string; pos: Vec2; tierFromStar?: number }[];
 }

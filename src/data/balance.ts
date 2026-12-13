@@ -11,6 +11,17 @@ export const balance = {
     interactRadius: 1.25,   // tiles (tune)
     padDrainPerSec: 0.6,    // fraction of the pad price drained per second while standing on it (tune)
   },
+  /** Customers (T06, all tune). Spawn numbers per venue live in VenueDef.spawn. */
+  customer: {
+    speed: 3.0,             // tiles/s
+    firstSpawnSec: 0.5,     // first arrival of a venue visit (first serve ≤ 10 s, PRD §2.2)
+    intervalJitter: 0.25,   // ± fraction of the venue's base interval (seeded)
+    orderSec: 0.6,          // sitting down before the order bubble locks in
+    paySec: 0.4,            // standing up after eating, cash already on the table
+    looks: 6,               // placeholder outfit variants
+  },
+  /** Tip: chance and share of the dish price (BALANCE §2; card / rush multipliers arrive with T13/T19). */
+  tip: { chance: 0.10, share: 0.25 },
   /** Drag / floating joystick (ARCHITECTURE §6): full speed at `radius` logical px from the press point. */
   input: { joystickRadius: 60, deadZone: 0.1 },
   goldenStarPer: 0.10,

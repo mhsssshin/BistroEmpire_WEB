@@ -1,0 +1,107 @@
+// Vector placeholder art for customers, order bubbles and table cash (T06; OPEN Q4 fallback, atlas in T26).
+// World logical pixels, 1 tile = 64. (wx, wy) is the agent's feet-centre anchor at the middle of its tile.
+import { FONT, rr, shadow } from './venueArt';
+import { formatCash } from './format';
+
+/** Outfit variants: shirt, trousers, hair. */
+const LOOKS: [string, string, string][] = [
+  ['#3d8bd9', '#2f3b52', '#3b2414'], ['#5aa846', '#4b3a2a', '#d9a441'], ['#9b59b6', '#30303a', '#1d1d1d'],
+  ['#e67e22', '#2c3e50', '#6b3e1f'], ['#16a085', '#3b2f2f', '#b5651d'], ['#e84f6b', '#2d2d44', '#222222'],
+];
+
+export function drawCustomer(c: CanvasRenderingContext2D, wx: number, wy: number, look: number, face: 1 | -1, walkPhase: number,
+  seated: boolean): void {
+  const [shirt, legs, hair] = LOOKS[look % LOOKS.length] ?? LOOKS[0]!;
+  const ph = walkPhase > 0 ? Math.sin((walkPhase / 9) * Math.PI) : 0;
+  shadow(c, wx, wy + 16, 14, 5);
+  c.fillStyle = legs;
+  if (seated) c.fillRect(wx - 9, wy + 8, 18, 7);
+  else { c.fillRect(wx - 8 + ph * 3, wy + 8, 6, 10); c.fillRect(wx + 2 - ph * 3, wy + 8, 6, 10); }
+  const y = wy - Math.abs(ph) * 2;
+  c.fillStyle = shirt; rr(c, wx - 11, y - 8, 22, 20, 8); c.fill();
+  c.fillStyle = '#f1c9a5'; c.beginPath(); c.arc(wx, y - 16, 9.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = hair; c.beginPath(); c.arc(wx - face * 1, y - 19, 9.5, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  c.fillStyle = '#2b1a0e'; c.fillRect(wx - 4 + face * 2, y - 17, 2.5, 2.5); c.fillRect(wx + 2 + face * 2, y - 17, 2.5, 2.5);
+}
+
+/** Small dish icon for order bubbles (matches the station art). */
+export function drawMenuIcon(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number): void {
+  switch (icon) {
+    case 'skewers':
+      c.strokeStyle = '#e8d3a8'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(cx - 10, cy + 8); c.lineTo(cx + 10, cy - 8); c.stroke();
+      c.fillStyle = '#9c4a1c';
+      for (const k of [-5, 0, 5]) { c.beginPath(); c.arc(cx + k, cy - k * 0.8, 4, 0, Math.PI * 2); c.fill(); }
+      return;
+    case 'tacos':
+      c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(cx, cy + 5, 11, Math.PI, 0); c.fill();
+      c.fillStyle = '#5aa846'; c.fillRect(cx - 8, cy - 1, 16, 3);
+      c.fillStyle = '#c0392b'; c.fillRect(cx - 4, cy - 3, 3, 3); c.fillRect(cx + 2, cy - 3, 3, 3);
+      return;
+    case 'lemonade':
+      c.fillStyle = 'rgba(255, 236, 110, 0.95)'; rr(c, cx - 7, cy - 10, 14, 20, 3); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; rr(c, cx - 7, cy - 10, 14, 20, 3); c.stroke();
+      c.strokeStyle = '#e84f6b'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 2, cy - 8); c.lineTo(cx + 7, cy - 15); c.stroke();
+      return;
+    case 'churros':
+      c.strokeStyle = '#8a4f1d'; c.lineWidth = 5; c.lineCap = 'round';
+      for (const k of [-5, 1, 7]) { c.beginPath(); c.moveTo(cx + k - 3, cy + 9); c.lineTo(cx + k + 2, cy - 9); c.stroke(); }
+      c.lineCap = 'butt';
+      return;
+    default:
+      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
+  }
+}
+
+/**
+ * Order bubble above a customer: the dish icon, and while waiting a patience ring that drains clockwise
+ * (green → amber → red). `frac` ∈ [0,1] is patience left; null hides the ring (still ordering).
+ */
+export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: number, icon: string, frac: number | null): void {
+  const bx = wx, by = wy - 52, r = 17;
+  c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.arc(bx + 1, by + 2, r + 1, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(bx - 5, by + r - 2); c.lineTo(bx, by + r + 7); c.lineTo(bx + 5, by + r - 2); c.fill();
+  if (frac !== null) {
+    const f = Math.max(0, Math.min(1, frac));
+    c.strokeStyle = 'rgba(0, 0, 0, 0.12)'; c.lineWidth = 4;
+    c.beginPath(); c.arc(bx, by, r - 1, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = f > 0.5 ? '#3fb950' : f > 0.25 ? '#f2b632' : '#e5484d';
+    c.beginPath(); c.arc(bx, by, r - 1, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke();
+  }
+  drawMenuIcon(c, icon, bx, by);
+}
+
+/** Patience bar over a queued customer, shown once half of the patience is gone. */
+export function drawPatienceBar(c: CanvasRenderingContext2D, wx: number, wy: number, frac: number): void {
+  const f = Math.max(0, Math.min(1, frac)), w = 26, x = wx - w / 2, y = wy - 40;
+  c.fillStyle = 'rgba(30, 15, 5, 0.55)'; rr(c, x - 1, y - 1, w + 2, 7, 3); c.fill();
+  c.fillStyle = f > 0.25 ? '#f2b632' : '#e5484d'; rr(c, x, y, Math.max(2, w * f), 5, 2.5); c.fill();
+}
+
+/** Sad emote over a customer leaving without being served (PRD G9: no other penalty). */
+export function drawSadEmote(c: CanvasRenderingContext2D, wx: number, wy: number): void {
+  const bx = wx + 10, by = wy - 44;
+  c.fillStyle = '#8fb3ff'; c.beginPath(); c.arc(bx, by, 9, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#1d2b4f'; c.fillRect(bx - 4, by - 3, 2, 2); c.fillRect(bx + 2, by - 3, 2, 2);
+  c.strokeStyle = '#1d2b4f'; c.lineWidth = 1.6; c.beginPath(); c.arc(bx, by + 5, 3.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+}
+
+/** Dirty plate and the CashStack on a table (tiers of the stack: T07). (x, y) is the table tile. */
+export function drawTableCash(c: CanvasRenderingContext2D, x: number, y: number, cash: number, dirty: boolean): void {
+  const cx = x * 64 + 32, cy = y * 64 + 32;
+  if (dirty) {
+    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx - 8, cy - 7, 9, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(140, 80, 30, 0.6)'; c.beginPath(); c.ellipse(cx - 9, cy - 7, 4, 2, 0, 0, Math.PI * 2); c.fill();
+  }
+  if (cash <= 0) return;
+  for (let k = 0; k < 3; k++) {
+    c.fillStyle = k % 2 ? '#4f9d52' : '#62b866'; rr(c, cx + 2 - k, cy - 12 - k * 3, 18, 10, 2); c.fill();
+  }
+  c.fillStyle = '#e9f7e5'; c.beginPath(); c.arc(cx + 10, cy - 13, 2.5, 0, Math.PI * 2); c.fill();
+  const label = formatCash(cash);
+  c.font = `800 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tw = c.measureText(label).width + 10;
+  c.fillStyle = 'rgba(30, 60, 30, 0.85)'; rr(c, cx + 11 - tw / 2, cy - 38, tw, 18, 6); c.fill();
+  c.fillStyle = '#eaffea'; c.fillText(label, cx + 11, cy - 29);
+}

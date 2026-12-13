@@ -66,6 +66,9 @@ table 2 `$30` → table 3 `$150` / Chef `$400` → table 4 `$600` → Tacos `$1,
 Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second,
 body half-size 0.3 tiles for wall collision. Drag / joystick (T05): full speed at 60 logical px from the press point,
 dead zone 10% (speed ramps from 0 just outside it).
+Customers (T06, tune): venue 1 one arrival every 6 s ± 25% (seeded), at most 8 in the venue, first arrival at 0.5 s,
+walk 3.0 tiles/s, 0.6 s to order, 0.4 s to stand up after paying; patience 60 s (PRD G9) in the queue and again
+while waiting for food. Tip: 10% chance, 25% of the price (BALANCE §2).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner
 ≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
 

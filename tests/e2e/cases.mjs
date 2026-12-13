@@ -329,4 +329,29 @@ export const cases = {
     await q.ctx.close();
     return [bad.length === 0, bad.join('; ') || `mobile: drag +${(held.x - a.x).toFixed(2)} tiles, joystick at ${box.x.toFixed(0)},${box.y.toFixed(0)} ⌀${box.w.toFixed(0)}px; desktop: off → on after touch`];
   },
+  async E04c(env) { // T06: customers arrive, sit, order, pay (scripted serve); queue at the door; screenshots
+    const bad = [];
+    const p = await open(env, { viewport: { width: 821, height: 462 }, query: 'seed=7' });
+    await waitPlaying(p);
+    const step = (n) => p.evaluate((k) => window.__be.step(k), n);
+    await step(420);                                   // first customer seated and waiting
+    const c1 = await be(p, () => window.__be.customers());
+    if (!c1.list.some((c) => c.phase === 'waiting' && c.table === 'v1-t1')) bad.push('no customer waiting at table 1: ' + JSON.stringify(c1.list));
+    await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t06_customers_821x462.png' });   // seated, order bubble + patience ring
+    await be(p, () => window.__be.serveAll());
+    await step(330);                                   // eat (4 s) then pay: cash on table, table dirty
+    const c2 = await be(p, () => window.__be.customers());
+    const t1 = c2.tables.find((t) => t.id === 'v1-t1');
+    if (!(t1.cash > 0 && !t1.clean)) bad.push('table 1 not dirty with cash: ' + JSON.stringify(t1));
+    await step(1500);                                  // queue builds behind the dirty table
+    const c3 = await be(p, () => window.__be.customers());
+    const q = c3.list.filter((c) => c.phase === 'queueing').length;
+    if (q < 2) bad.push('queue ' + q);
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t06_customers_1920x1080.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `paid ${c2.stats.paid}, table1 $${t1.cash} dirty; queue ${q}; spawned ${c3.stats.spawned}`];
+  },
 };

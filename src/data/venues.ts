@@ -41,6 +41,7 @@ export const VENUE_1: VenueDef = {
   costMult: 1,
   stations: stationsOf('street-cart'),
   seedCash: 0,
+  spawn: { baseIntervalSec: 6, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
   franchiseFee: 0, // TODO(T17): ≈ 6–10 min of venue 1 five-star income (BALANCE §2), set with the venue 2 layout
   layout: {
     version: 1,
@@ -63,6 +64,8 @@ export const VENUE_1: VenueDef = {
       { id: 'v1-t5', pos: { x: 6, y: 9 }, seats: 2, initiallyUnlocked: false },
       { id: 'v1-t6', pos: { x: 13, y: 9 }, seats: 2, initiallyUnlocked: false },
     ],
+    // queue along the bottom row, front at the door
+    queue: [{ x: 9, y: 10 }, { x: 10, y: 10 }, { x: 11, y: 10 }, { x: 12, y: 10 }, { x: 13, y: 10 }, { x: 14, y: 10 }],
     // Unlock order (PRD §2.2 onboarding, BALANCE §2 V1 costs; table/hire costs are tune values).
     pads: [
       { id: 'v1-pad-table-2', pos: { x: 8, y: 6 }, cost: 30, effect: { kind: 'unlock-table', tableId: 'v1-t2' }, requires: [], tutorialStep: 4 },

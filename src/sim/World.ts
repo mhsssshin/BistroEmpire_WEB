@@ -1,19 +1,20 @@
-// The simulation root (ARCHITECTURE §1). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved by
-// one MoveIntent per tick. The rng-driven dummy from T02 stays as the rng determinism probe until customers (T06)
-// consume the rng; it is never drawn. TODO(T06): remove the dummy.
+// The simulation root (ARCHITECTURE §1, §9). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved
+// by one MoveIntent per tick. T06: customers, spawner and tables. tick() is the only mutator; every random draw comes
+// from a labelled fork of the world seed, so adding draws to one system never shifts another.
 import { Rng } from '../core/Rng';
 import { balance } from '../data/balance';
 import type { PadDef, VenueDef, VenueId } from '../data/types';
+import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
+import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
 import { hashState } from './hash';
+import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
+import { collectTable, freshTable, type TableState } from './systems/Tables';
 
-export const LOGICAL_W = 1280;
-export const LOGICAL_H = 720;
+export type { TableState } from './systems/Tables';
 
-export interface DummyEntity { x: number; y: number; vx: number; vy: number; turnIn: number }
-export interface TableState { id: string; unlocked: boolean }
 /** Saved/hashed per-venue state (subset of DATA_SCHEMAS VenueSave; T09 maps it to the save). */
 export interface VenueState {
   id: VenueId;
@@ -23,54 +24,89 @@ export interface VenueState {
   /** 0 = locked; the first station starts at level 1. */
   stationLevels: Record<string, number>;
 }
+export interface RngStates { spawn: number; order: number; tip: number; look: number }
 export interface WorldState {
-  tick: number; rngState: number; dummy: DummyEntity; venue: VenueState | null;
+  tick: number;
+  rng: RngStates;
+  venue: VenueState | null;
   /** The owner; null until a venue is loaded. Not saved: every venue entry starts at the spawn tile. */
   player: PlayerState | null;
+  /** Customers in the venue (not saved: a visit restarts with an empty venue). */
+  customers: CustomerState[];
+  spawner: SpawnerState;
+  stats: CustomerStats;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
 
+const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, paid: 0, leftSad: 0, cashDropped: 0 });
+
 export class World {
   readonly seed: number;
-  private rng: Rng;
+  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng };
   state: WorldState;
   prev: Prev;
+  /** Customer positions at the previous tick, by id (render interpolation). */
+  prevAgents = new Map<number, Prev>();
   /** Definition of the loaded venue (static data, not hashed). */
   venueDef: VenueDef | null = null;
   /** Walkable grid of the loaded venue (derived from venueDef + state, not hashed). */
   grid: Grid | null = null;
+  /** Events since the last drain (UI/audio consume them once per frame). */
+  private events: SimEvent[] = [];
 
   constructor(seed: number) {
     this.seed = seed >>> 0;
-    this.rng = new Rng(this.seed).fork('dummy');
-    this.state = { tick: 0, rngState: this.rng.state, dummy: { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, turnIn: 0 }, venue: null, player: null };
+    const root = new Rng(this.seed);
+    this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look') };
+    this.state = {
+      tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
+    };
     this.prev = { x: 0, y: 0 };
   }
 
   get tickCount(): number { return this.state.tick; }
 
+  private rngStates(): RngStates {
+    const r = this.rngs;
+    return { spawn: r.spawn.state, order: r.order.state, tip: r.tip.state, look: r.look.state };
+  }
+
   /**
    * Enter a venue. With `saved` the venue resumes (T09/T17); otherwise it starts fresh: initial tables, the first
-   * station at level 1, no pads done. Builds the walkable grid; unlocked tables block their tile.
+   * station at level 1, no pads done. Builds the walkable grid; unlocked tables block their tile. Customers and the
+   * spawner always restart (a visit begins with an empty venue).
    */
   loadVenue(def: VenueDef, saved?: VenueState): void {
     const fresh: VenueState = {
       id: def.id,
       layoutVersion: def.layout.version,
-      tables: def.layout.tables.map((t) => ({ id: t.id, unlocked: t.initiallyUnlocked })),
+      tables: def.layout.tables.map(freshTable),
       padsDone: [],
       stationLevels: Object.fromEntries(def.stations.map((id, i) => [id, i === 0 ? 1 : 0])),
     };
-    this.state.venue = saved ? { ...fresh, ...saved, layoutVersion: def.layout.version } : fresh;
+    const v: VenueState = saved ? { ...fresh, ...saved, layoutVersion: def.layout.version } : fresh;
+    if (saved) {
+      // tables follow the layout; saved flags and cash carry over, occupants never do
+      v.tables = def.layout.tables.map((td) => {
+        const s = saved.tables.find((x) => x.id === td.id);
+        const t = freshTable(td);
+        if (s) { t.unlocked = s.unlocked; t.clean = s.clean ?? true; t.cash = s.cash ?? 0; }
+        return t;
+      });
+    }
+    this.state.venue = v;
     this.venueDef = def;
     const grid = Grid.fromLayout(def.layout);
     for (const t of def.layout.tables) {
-      if (this.state.venue.tables.find((s) => s.id === t.id)?.unlocked) grid.setBlocked(t.pos.x, t.pos.y, true);
+      if (v.tables.find((s) => s.id === t.id)?.unlocked) grid.setBlocked(t.pos.x, t.pos.y, true);
     }
     this.grid = grid;
     this.state.player = spawnPlayer(def.layout.playerSpawn);
     this.prev.x = this.state.player.x; this.prev.y = this.state.player.y;
+    this.state.customers = [];
+    this.state.spawner = freshSpawner();
+    this.prevAgents.clear();
   }
 
   /** Pads that are not done and whose requirements are all done (shown in the world). */
@@ -81,6 +117,16 @@ export class World {
     return def.layout.pads.filter((p) => !done.has(p.id) && p.requires.every((r) => done.has(r)));
   }
 
+  private ctx(): CustomerCtx | null {
+    const v = this.state.venue, def = this.venueDef, grid = this.grid;
+    if (!v || !def || !grid) return null;
+    return {
+      grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
+      priceMult: def.priceMult, rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
+      emit: (e) => { this.events.push(e); if (this.events.length > MAX_PENDING_EVENTS) this.events.shift(); },
+    };
+  }
+
   /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). */
   tick(intent: MoveIntent = NO_INTENT): void {
     const p = this.state.player;
@@ -88,20 +134,39 @@ export class World {
       this.prev.x = p.x; this.prev.y = p.y;
       stepPlayer(p, intent, this.grid, 1 / balance.fixedHz);
     }
-    const d = this.state.dummy;
-    if (d.turnIn <= 0) {
-      const a = this.rng.next() * Math.PI * 2;
-      const speed = 60 + this.rng.next() * 120; // logical px per second
-      d.vx = Math.cos(a) * speed; d.vy = Math.sin(a) * speed;
-      d.turnIn = 30 + this.rng.int(90);
+    const ctx = this.ctx();
+    if (ctx && this.venueDef) {
+      const cs = this.state.customers;
+      for (const c of cs) {
+        const pv = this.prevAgents.get(c.id);
+        if (pv) { pv.x = c.x; pv.y = c.y; } else this.prevAgents.set(c.id, { x: c.x, y: c.y });
+      }
+      stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look);
+      for (const c of cs) stepCustomer(c, ctx);
+      compactQueue(cs, this.venueDef, ctx.grid);
+      if (cs.some((c) => c.phase === 'gone')) {
+        for (const c of cs) if (c.phase === 'gone') this.prevAgents.delete(c.id);
+        this.state.customers = cs.filter((c) => c.phase !== 'gone');
+      }
     }
-    d.turnIn--;
-    d.x += d.vx / 60; d.y += d.vy / 60;
-    if (d.x < 40 || d.x > LOGICAL_W - 40) { d.vx = -d.vx; d.x = Math.min(LOGICAL_W - 40, Math.max(40, d.x)); }
-    if (d.y < 40 || d.y > LOGICAL_H - 40) { d.vy = -d.vy; d.y = Math.min(LOGICAL_H - 40, Math.max(40, d.y)); }
     this.state.tick++;
-    this.state.rngState = this.rng.state;
+    this.state.rng = this.rngStates();
   }
+
+  /** Give a waiting customer their dish. Called by systems inside tick() (T07 player, T11 runner) and by tests. */
+  serve(customerId: number, station: string): boolean {
+    const c = this.state.customers.find((x) => x.id === customerId), ctx = this.ctx();
+    return !!c && !!ctx && serveCustomer(c, station, ctx);
+  }
+
+  /** Collect a table cash stack and clean it; inside tick() only (T07 player, T11 cashier) or tests. */
+  collect(tableId: string): number {
+    const t = this.state.venue?.tables.find((x) => x.id === tableId);
+    return t ? collectTable(t) : 0;
+  }
+
+  /** Events since the last call. */
+  drainEvents(): SimEvent[] { const e = this.events; this.events = []; return e; }
 
   hash(): string { return hashState(this.state); }
 }

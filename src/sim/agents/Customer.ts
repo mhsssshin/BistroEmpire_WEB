@@ -1,0 +1,154 @@
+// Customer state machine (ARCHITECTURE §4.2, PRD §2.1):
+//   queueing → walking (to a reserved table) → ordering → waiting → eating → paying → leaving → gone
+//   queueing | waiting --patience runs out--> leaving (sad: no cash, order cancelled, CustomerLeft event)
+// Patience is full again when the order is placed: the queue and the wait for food each get the venue's patienceSec.
+// Food arrives through serveCustomer() (the player in T07, Runners in T11).
+import { balance } from '../../data/balance';
+import { stationById } from '../../data/stations';
+import type { Rng } from '../../core/Rng';
+import { dishPrice, tipAmount } from '../economy';
+import type { SimEvent } from '../events';
+import type { Grid } from '../grid';
+import { dropCash, type TableState } from '../systems/Tables';
+import { walkStep, walkTo, type Walker } from './walk';
+import type { Vec2 } from '../../data/types';
+
+export type CustomerPhase = 'queueing' | 'walking' | 'ordering' | 'waiting' | 'eating' | 'paying' | 'leaving' | 'gone';
+
+export interface CustomerState extends Walker {
+  id: number;
+  phase: CustomerPhase;
+  /** Ticks left in timed phases (ordering, eating, paying). */
+  timer: number;
+  /** Ticks of patience left while queueing / waiting. */
+  patience: number;
+  patienceMax: number;
+  /** Reserved / occupied table id. */
+  table: string | null;
+  /** Queue slot index (0 = front) while queueing. */
+  slot: number | null;
+  /** Ordered station id once ordering started. */
+  order: string | null;
+  /** Placeholder outfit variant. */
+  look: number;
+  /** Leaving without paying. */
+  sad: boolean;
+}
+
+/** What a customer step needs from the world (kept narrow so tests can build it by hand). */
+export interface CustomerCtx {
+  grid: Grid;
+  door: Vec2;
+  tables: TableState[];
+  stationLevels: Record<string, number>;
+  /** Station ids of the venue in menu order. */
+  stations: readonly string[];
+  priceMult: number;
+  rngOrder: Rng;
+  rngTip: Rng;
+  emit(e: SimEvent): void;
+  stats: CustomerStats;
+}
+
+export interface CustomerStats { spawned: number; seated: number; served: number; paid: number; leftSad: number; cashDropped: number }
+
+export const ticks = (sec: number): number => Math.round(sec * balance.fixedHz);
+const stepTiles = (): number => balance.customer.speed / balance.fixedHz;
+
+/** Weighted pick among unlocked stations (orderWeight, DATA_SCHEMAS §3). Null only if nothing is unlocked. */
+export function pickOrder(options: readonly { id: string; weight: number }[], rng: Rng): string | null {
+  let total = 0;
+  for (const o of options) total += Math.max(0, o.weight);
+  if (total <= 0) return null;
+  let r = rng.next() * total;
+  for (const o of options) {
+    r -= Math.max(0, o.weight);
+    if (r < 0) return o.id;
+  }
+  return options[options.length - 1]?.id ?? null;
+}
+
+export function orderOptions(stations: readonly string[], levels: Record<string, number>): { id: string; weight: number }[] {
+  const out: { id: string; weight: number }[] = [];
+  for (const id of stations) {
+    const st = stationById(id);
+    if (st && (levels[id] ?? 0) > 0) out.push({ id, weight: st.orderWeight });
+  }
+  return out;
+}
+
+function leaveSad(c: CustomerState, ctx: CustomerCtx, reason: 'queue' | 'waiting'): void {
+  if (c.table) {
+    const t = ctx.tables.find((x) => x.id === c.table);
+    if (t && t.occupant === c.id) t.occupant = null; // never ate: the table stays clean
+  }
+  c.table = null; c.slot = null; c.order = null; c.sad = true;
+  c.phase = 'leaving';
+  walkTo(c, ctx.door, ctx.grid);
+  ctx.stats.leftSad++;
+  ctx.emit({ type: 'CustomerLeft', id: c.id, reason });
+}
+
+/** Hand the ordered dish to a waiting customer. Returns false if they are not waiting for exactly this station. */
+export function serveCustomer(c: CustomerState, station: string, ctx: CustomerCtx): boolean {
+  if (c.phase !== 'waiting' || c.order !== station) return false;
+  const st = stationById(station);
+  c.phase = 'eating';
+  c.timer = ticks(st ? st.eatSec : 4);
+  ctx.stats.served++;
+  ctx.emit({ type: 'CustomerServed', id: c.id, station });
+  return true;
+}
+
+export function stepCustomer(c: CustomerState, ctx: CustomerCtx): void {
+  switch (c.phase) {
+    case 'queueing':
+      walkStep(c, stepTiles(), ctx.grid);
+      if (--c.patience <= 0) leaveSad(c, ctx, 'queue');
+      return;
+    case 'walking':
+      if (walkStep(c, stepTiles(), ctx.grid)) {
+        c.phase = 'ordering';
+        c.timer = ticks(balance.customer.orderSec);
+        c.order = pickOrder(orderOptions(ctx.stations, ctx.stationLevels), ctx.rngOrder);
+        ctx.stats.seated++;
+        if (c.table) ctx.emit({ type: 'CustomerSeated', id: c.id, table: c.table });
+      }
+      return;
+    case 'ordering':
+      if (--c.timer <= 0) {
+        c.phase = 'waiting';
+        c.patience = c.patienceMax;
+        if (c.order) ctx.emit({ type: 'CustomerOrdered', id: c.id, station: c.order });
+      }
+      return;
+    case 'waiting':
+      if (--c.patience <= 0) leaveSad(c, ctx, 'waiting');
+      return;
+    case 'eating':
+      if (--c.timer <= 0) pay(c, ctx);
+      return;
+    case 'paying':
+      if (--c.timer <= 0) { c.phase = 'leaving'; walkTo(c, ctx.door, ctx.grid); }
+      return;
+    case 'leaving':
+      if (walkStep(c, stepTiles(), ctx.grid)) c.phase = 'gone';
+      return;
+    case 'gone':
+      return;
+  }
+}
+
+function pay(c: CustomerState, ctx: CustomerCtx): void {
+  const st = c.order ? stationById(c.order) : undefined;
+  const t = ctx.tables.find((x) => x.id === c.table);
+  const price = st ? dishPrice(st.basePrice, ctx.stationLevels[st.id] ?? 1, ctx.priceMult, st.milestones) : 0;
+  const tip = ctx.rngTip.chance(balance.tip.chance) ? tipAmount(price) : 0;
+  if (t) dropCash(t, price + tip);
+  ctx.stats.paid++;
+  ctx.stats.cashDropped += price + tip;
+  ctx.emit({ type: 'CustomerPaid', id: c.id, table: c.table ?? '', price, tip });
+  c.table = null;
+  c.phase = 'paying';
+  c.timer = ticks(balance.customer.paySec);
+}

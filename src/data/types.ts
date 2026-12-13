@@ -25,6 +25,9 @@ export interface VenueDef extends VenueBase {
   seedCash: number;
   franchiseFee: number;
   layout: VenueLayout;
+  /** Customer flow (T06): one arrival every baseIntervalSec (±balance.customer.intervalJitter), at most maxCustomers
+   *  in the venue, patienceSec in the queue and again while waiting for food (PRD §2.1 G9: generous, 60 s). */
+  spawn: { baseIntervalSec: number; maxCustomers: number; patienceSec: number };
 }
 
 /**
@@ -40,12 +43,15 @@ export interface VenueLayout {
   register: Vec2;
   stationSlots: Record<StationId, { pos: Vec2; outputSlots: number }>;
   tables: TableDef[];
+  /** Queue tiles inside the door, front first (T06). Customers wait here when no clean table is free. */
+  queue: Vec2[];
   pads: PadDef[];
   decor: { kind: DecorKind; pos: Vec2; tierFromStar?: number }[];
 }
 
 export type DecorKind = 'plant' | 'lamp' | 'menu-board' | 'crate' | 'umbrella' | 'bench';
 
+/** One customer per table (BALANCE §1 seating); `seats` is the stool count drawn (party sizes are not in v1.1). */
 export interface TableDef { id: string; pos: Vec2; seats: 1 | 2 | 4; initiallyUnlocked: boolean }
 
 export type PadEffect =

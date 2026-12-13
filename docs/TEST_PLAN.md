@@ -23,6 +23,8 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | release.test.ts | zip writer round trip, release hygiene checks (root index.html, SDK first, relative paths, limits) |
 | grid.test.ts | walkability, A*, path cache invalidation, venue 1 connectivity, World.loadVenue |
 | input.test.ts | InputManager: event.code (AZERTY), prevented keys, Escape unbound, drag vector + dead zone, joystick enablement |
+| customer-fsm.test.ts | (T06) queue at the door with no staff (no deadlock, no overlap, slots 0..n-1), first customer path/order, pay → CashStack + Dirty, no seating until collected, patience leave keeps the table clean, re-plan when a table is placed |
+| spawner.test.ts | (T06) order choice chi-square over 10k seeded picks (weights 1:2:3:4 and venue 1), only unlocked stations, interval jitter, first arrival, caps, flow determinism |
 | player-determinism.test.ts | 2 s of W/D/diagonal = 120 ticks and identical position at 30–240 Hz; wall sliding; never inside a blocked tile; 20 s input-log replay with per-tick hashes at 30/144/165/240 Hz, jitter, hitch |
 | data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
 | customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
@@ -61,6 +63,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E00c | SDK script blocked (route abort) → boots with stub within 10 s |
 | E08a | (M0) `?adfail=1`, `?adblock=1`, `?adsdisabled=1`, script blocked: `__be.requestAd` shows the spinner, pauses the sim and blocks the canvas; after `adError` the spinner is gone, ticks advance, clicks reach the canvas, `gameplayStop/Start` pair sent |
 | E04 | (T04) Venue 1 at 821×462 and 1920×1080: loads, only the `$30` pad visible, static layer rebuilt on resize, DPR 2 resize and DPR change; screenshots `t04_v1_*.png` |
+| E04c | (T06) Venue 1 customers: seated customer with order bubble, scripted serve → cash on a dirty table, queue of 6 at the door; screenshots `t06_customers_*.png` |
 | E01 | Boot → interactive (venue visible, input accepted) ≤ 5 s; `loadingStart, loadingStop, gameplayStart` in order; 0 clicks |
 | E02 | Scripted first loop: first serve ≤ 10 s, cash banked |
 | E02b | Onboarding arrows: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after |

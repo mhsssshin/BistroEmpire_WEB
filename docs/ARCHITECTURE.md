@@ -144,6 +144,12 @@ Arriving(path to door) -> Queueing(no clean free table; patience ticking) -> Wal
 Waiting|Queueing --patience <= 0--> LeavingSad (emote; no cash; order cancelled; event CustomerLeft{reason})
 VIP Critic: same machine, patience = criticWindow, on served within window -> tip x2 + star bonus event
 ```
+Implementation (T06): `sim/agents/Customer.ts`, `sim/systems/Spawner.ts`, `sim/systems/Tables.ts`. One customer per
+table. Patience is full again when the order is placed (queue and food wait each get `spawn.patienceSec`). A table is
+free when unlocked, clean, unoccupied and without cash; paying drops the CashStack and makes it Dirty until collected.
+The front of the queue takes the first free table in data order once it stands in its slot; the queue is compacted at
+the end of every tick. Seeded streams: `spawn`, `order`, `tip`, `look` (forks of the world seed). Events go to
+`World.drainEvents()` (capped at 512 undrained).
 
 ### 4.3 Chef (bound to one station)
 ```

@@ -1,12 +1,16 @@
 import { test, eq, assert } from './harness';
 import { FixedStepper, MAX_STEPS_PER_FRAME, secToTicks } from '../src/core/FixedStepper';
 import { Rng } from '../src/core/Rng';
+import { VENUE_1 } from '../src/data/venues';
 import { World } from '../src/sim/World';
+
+/** Venue 1 world: customers, spawner and orders all draw from the seeded streams. */
+const venueWorld = (seed: number): World => { const w = new World(seed); w.loadVenue(VENUE_1); return w; };
 
 /** Feed frames into a stepper and a world; return [ticks, hash]. */
 function run(frames: number[]): [number, string] {
   const s = new FixedStepper();
-  const w = new World(7);
+  const w = venueWorld(7);
   for (const dt of frames) { const n = s.accumulate(dt); for (let i = 0; i < n; i++) w.tick(); }
   return [s.ticks, w.hash()];
 }
@@ -31,7 +35,7 @@ test('stepper: random 50–200 Hz jitter (seeded) gives floor(total*60) ticks an
     const [t, h] = run(frames);
     const expected = Math.floor(total * 60 + 1e-6);
     assert(Math.abs(t - expected) <= 1, `seed ${seed}: ${t} vs ${expected}`);
-    const ref = new World(7); for (let i = 0; i < t; i++) ref.tick();
+    const ref = venueWorld(7); for (let i = 0; i < t; i++) ref.tick();
     eq(h, ref.hash(), `seed ${seed} hash`);
   }
 });
@@ -62,8 +66,8 @@ test('secToTicks rounds to whole ticks', () => {
 });
 
 test('world: same seed ⇒ same hash; different seed ⇒ different hash', () => {
-  const a = new World(5), b = new World(5), c = new World(6);
-  for (let i = 0; i < 500; i++) { a.tick(); b.tick(); c.tick(); }
+  const a = venueWorld(5), b = venueWorld(5), c = venueWorld(6);
+  for (let i = 0; i < 900; i++) { a.tick(); b.tick(); c.tick(); }
   eq(a.hash(), b.hash());
   assert(a.hash() !== c.hash(), 'seeds 5 and 6 collide');
 });
