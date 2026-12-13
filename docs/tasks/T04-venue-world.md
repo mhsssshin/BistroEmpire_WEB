@@ -2,7 +2,7 @@
 
 - **Milestone:** M1
 - **Depends on:** T03
-- **Status:** todo
+- **Status:** done (daba979)
 
 ## Goal
 Load Venue 1 (Sunny Street Cart) from data, build its walkable grid and draw it in 2.5D top-down.
@@ -19,9 +19,9 @@ Load Venue 1 (Sunny Street Cart) from data, build its walkable grid and draw it 
 - `ui/Renderer.ts` static cache layer + dynamic layer, y-sorting, vector-drawn placeholders for stations/tables/door/register, `ui/Camera.ts`
 
 ## Acceptance criteria
-- [ ] Venue 1 renders without overlaps at 821×462 and 1920×1080; static layer rebuilt on resize/DPR change
-- [ ] A* finds door→every table and every station; blocked cells respected; path cache invalidates on layout version change
-- [ ] Data validation test: every pad `requires` exists, every station has a slot, ids unique, tutorialStep sequence 1..n
+- [x] Venue 1 renders without overlaps at 821×462 and 1920×1080; static layer rebuilt on resize/DPR change
+- [x] A* finds door→every table and every station; blocked cells respected; path cache invalidates on layout version change
+- [x] Data validation test: every pad `requires` exists, every station has a slot, ids unique, tutorialStep sequence 1..n
 
 ## Tests to add or update
 - tests/grid.test.ts
