@@ -105,3 +105,20 @@ export interface StaffRoleDef {
   baseSpeed: number;
   upgrades: StaffUpgradeDef[];
 }
+
+/** Rush events (DATA_SCHEMAS §7, PRD v1.1 §2.1): one every `everySec`, the first `firstAfterSessionSec` into the session. */
+export type RushKind = 'lunch-rush' | 'vip-critic';
+export interface RushDef {
+  kind: RushKind;
+  everySec: number;
+  firstAfterSessionSec: number;
+  durationSec: number;
+  /** Lunch Rush: arrivals × spawnMult while it lasts. */
+  spawnMult?: number;
+  /** Tip multiplier (Lunch Rush: customers paying during the rush; Critic: the critic, who always tips). */
+  tipMult?: number;
+  /** Critic: seconds from arrival to be served. */
+  criticWindowSec?: number;
+  /** Critic served in time: star progress bonus (StarBonus event, T16 counts it). */
+  starBonus?: number;
+}

@@ -23,8 +23,13 @@ export type SimEvent =
   | { type: 'StaffUpgraded'; role: 'chef' | 'runner' | 'cashier'; stat: string; level: number }
   /** The Bottleneck Hint changed (T12): null = nothing stuck. Re-evaluated every 120 ticks. */
   | { type: 'Bottleneck'; kind: 'seats' | 'kitchen' | 'food' | 'tables' | null; target: string | null }
-  /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
-  | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
+  /** Rush events (T13): Lunch Rush or VIP Critic for durationTicks. */
+  | { type: 'RushStarted'; kind: 'lunch-rush' | 'vip-critic'; durationTicks: number }
+  | { type: 'RushEnded'; kind: 'lunch-rush' | 'vip-critic' }
+  /** VIP Critic served within the window: star progress bonus (T16 counts it). */
+  | { type: 'StarBonus'; amount: number; reason: 'critic' }
+  /** Ran out of patience, or a critic whose window ran out (no penalty besides the lost sale, PRD G9). */
+  | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' | 'critic' };
 
 /** Undrained events are dropped beyond this (headless runs without a consumer must not grow memory). */
 export const MAX_PENDING_EVENTS = 512;

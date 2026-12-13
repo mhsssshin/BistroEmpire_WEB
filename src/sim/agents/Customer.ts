@@ -3,10 +3,13 @@
 //   queueing | waiting --patience runs out--> leaving (sad: no cash, order cancelled, CustomerLeft event)
 // Patience is full again when the order is placed: the queue and the wait for food each get the venue's patienceSec.
 // Food arrives through serveCustomer() (the player in T07, Runners in T11).
+// VIP Critic (T13): `critic` counts down from criticWindowSec from arrival in every phase before being served; served in
+// time → StarBonus and a sure tip × tipMult; at 0 the critic leaves like a sad customer (no other penalty).
 import { balance } from '../../data/balance';
 import { stationById } from '../../data/stations';
 import type { Rng } from '../../core/Rng';
 import { dishPrice, tipAmount } from '../economy';
+import { RUSHES } from '../../data/events';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { dropCash, type TableState } from '../systems/Tables';
@@ -35,6 +38,8 @@ export interface CustomerState extends Walker {
   sad: boolean;
   /** Who brought the food (staff-only income counts runner-served customers, T11). */
   servedBy: 'player' | 'runner' | null;
+  /** VIP Critic (T13): ticks left to be served (counts down until served), else null. */
+  critic: { left: number; max: number; won: boolean } | null;
 }
 
 /** What a customer step needs from the world (kept narrow so tests can build it by hand). */
@@ -48,6 +53,8 @@ export interface CustomerCtx {
   priceMult: number;
   rngOrder: Rng;
   rngTip: Rng;
+  /** Tip multiplier for customers paying now (Lunch Rush ×2, T13). */
+  tipMult: number;
   emit(e: SimEvent): void;
   stats: CustomerStats;
 }
@@ -83,7 +90,7 @@ export function orderOptions(stations: readonly string[], levels: Record<string,
   return out;
 }
 
-function leaveSad(c: CustomerState, ctx: CustomerCtx, reason: 'queue' | 'waiting'): void {
+function leaveSad(c: CustomerState, ctx: CustomerCtx, reason: 'queue' | 'waiting' | 'critic'): void {
   if (c.table) {
     const t = ctx.tables.find((x) => x.id === c.table);
     if (t && t.occupant === c.id) t.occupant = null; // never ate: the table stays clean
@@ -99,6 +106,10 @@ function leaveSad(c: CustomerState, ctx: CustomerCtx, reason: 'queue' | 'waiting
 export function serveCustomer(c: CustomerState, station: string, ctx: CustomerCtx, by: 'player' | 'runner' = 'player'): boolean {
   if (c.phase !== 'waiting' || c.order !== station) return false;
   c.servedBy = by;
+  if (c.critic && c.critic.left > 0) {
+    c.critic.won = true;
+    ctx.emit({ type: 'StarBonus', amount: RUSHES['vip-critic'].starBonus ?? 1, reason: 'critic' });
+  }
   const st = stationById(station);
   c.phase = 'eating';
   c.timer = ticks(st ? st.eatSec : 4);
@@ -108,6 +119,8 @@ export function serveCustomer(c: CustomerState, station: string, ctx: CustomerCt
 }
 
 export function stepCustomer(c: CustomerState, ctx: CustomerCtx): void {
+  if (c.critic && !c.critic.won && !c.sad && c.phase !== 'leaving' && c.phase !== 'gone' && c.phase !== 'eating'
+    && c.phase !== 'paying' && --c.critic.left <= 0) { leaveSad(c, ctx, 'critic'); return; }
   switch (c.phase) {
     case 'queueing':
       walkStep(c, stepTiles(), ctx.grid);
@@ -150,7 +163,9 @@ function pay(c: CustomerState, ctx: CustomerCtx): void {
   const st = c.order ? stationById(c.order) : undefined;
   const t = ctx.tables.find((x) => x.id === c.table);
   const price = st ? dishPrice(st.basePrice, ctx.stationLevels[st.id] ?? 1, ctx.priceMult, st.milestones) : 0;
-  const tip = ctx.rngTip.chance(balance.tip.chance) ? tipAmount(price) : 0;
+  const tipped = ctx.rngTip.chance(balance.tip.chance);                // drawn for everyone: same rng stream
+  const tip = c.critic?.won ? tipAmount(price) * (RUSHES['vip-critic'].tipMult ?? 1)
+    : tipped ? tipAmount(price) * ctx.tipMult : 0;
   if (t) dropCash(t, price + tip, c.servedBy === 'runner');
   ctx.stats.paid++;
   ctx.stats.cashDropped += price + tip;

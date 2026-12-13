@@ -25,6 +25,7 @@ import {
 } from './systems/Staff';
 import { demand } from './systems/Stations';
 import { evaluateBottleneck, HINT_EVERY_TICKS, type Hint } from './systems/Bottleneck';
+import { freshRush, rushTipMult, spawnMult, stepRush, type RushState } from './systems/Events';
 
 export type { TableState } from './systems/Tables';
 
@@ -43,7 +44,7 @@ export interface VenueState {
   /** Staff upgrade levels per role (T11). */
   staffLv: StaffLevels;
 }
-export interface RngStates { spawn: number; order: number; tip: number; look: number }
+export interface RngStates { spawn: number; order: number; tip: number; look: number; rush: number }
 export interface WorldState {
   tick: number;
   rng: RngStates;
@@ -71,6 +72,8 @@ export interface WorldState {
   autoIncome: number[];
   /** Bottleneck Hint (T12): re-evaluated every 120 ticks once the onboarding arrows are done. */
   hint: Hint | null;
+  /** Lunch Rush / VIP Critic scheduler (T13); session-wide, survives venue changes. */
+  rush: RushState;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -79,7 +82,7 @@ const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, pai
 
 export class World {
   readonly seed: number;
-  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng };
+  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng; rush: Rng };
   state: WorldState;
   prev: Prev;
   /** Customer positions at the previous tick, by id (render interpolation). */
@@ -96,11 +99,12 @@ export class World {
   constructor(seed: number) {
     this.seed = seed >>> 0;
     const root = new Rng(this.seed);
-    this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look') };
+    this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look'), rush: root.fork('rush') };
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
+      rush: freshRush(),
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -109,7 +113,7 @@ export class World {
 
   private rngStates(): RngStates {
     const r = this.rngs;
-    return { spawn: r.spawn.state, order: r.order.state, tip: r.tip.state, look: r.look.state };
+    return { spawn: r.spawn.state, order: r.order.state, tip: r.tip.state, look: r.look.state, rush: r.rush.state };
   }
 
   /**
@@ -290,13 +294,15 @@ export class World {
     return {
       grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
       priceMult: def.priceMult, rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
-      emit: (e) => this.emit(e),
+      tipMult: rushTipMult(this.state.rush), emit: (e) => this.emit(e),
     };
   }
 
   /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). */
   tick(intent: MoveIntent = NO_INTENT): void {
     autoIncomeTick(this.state.autoIncome, this.state.tick);
+    const rush = this.state.rush;
+    stepRush(rush, this.state.tick, this.state.tutorial.done && !!this.venueDef, this.rngs.rush, (e) => this.emit(e));
     const p = this.state.player;
     if (p && this.grid) {
       this.prev.x = p.x; this.prev.y = p.y;
@@ -317,7 +323,8 @@ export class World {
         const pv = this.prevAgents.get(c.id);
         if (pv) { pv.x = c.x; pv.y = c.y; } else this.prevAgents.set(c.id, { x: c.x, y: c.y });
       }
-      stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look);
+      if (stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look,
+        { spawnMult: spawnMult(rush), criticDue: rush.criticDue })) rush.criticDue = false;
       for (const c of cs) stepCustomer(c, ctx);
       compactQueue(cs, this.venueDef, ctx.grid);
       if (cs.some((c) => c.phase === 'gone')) {

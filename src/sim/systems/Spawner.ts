@@ -1,7 +1,8 @@
 // Customer arrivals and the door queue (ARCHITECTURE §4.2, BALANCE §1 demand). One arrival per venue interval
 // (± seeded jitter); nobody spawns past maxCustomers or when the queue is full. Arrivals go straight to a free
 // table if nobody is queued, else to the back of the queue. The front of the queue takes the next free table.
-// Queue slots are distinct tiles, so queued customers never overlap.
+// Queue slots are distinct tiles, so queued customers never overlap. Lunch Rush (T13) divides the interval by its
+// spawnMult; a due VIP Critic arrives as soon as there is room and goes to the front of the queue.
 import { balance } from '../../data/balance';
 import type { Rng } from '../../core/Rng';
 import type { VenueDef } from '../../data/types';
@@ -9,6 +10,7 @@ import type { Grid } from '../grid';
 import { ticks, type CustomerCtx, type CustomerState } from '../agents/Customer';
 import { walkTo } from '../agents/walk';
 import { findFreeTable, seatTile } from './Tables';
+import { RUSHES } from '../../data/events';
 
 export interface SpawnerState {
   /** Ticks until the next arrival may happen (≤ 0: as soon as there is room). */
@@ -50,8 +52,16 @@ export function compactQueue(customers: CustomerState[], def: VenueDef, grid: Gr
 }
 
 /** One tick: arrivals, then queue → table assignment and queue compaction. */
+export interface RushInput {
+  /** Arrival rate multiplier (Lunch Rush). */
+  spawnMult: number;
+  /** A VIP Critic should arrive now (cleared by the caller when this returns true). */
+  criticDue: boolean;
+}
+
+/** One tick. Returns true if a due critic arrived. */
 export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: VenueDef, ctx: CustomerCtx, rngSpawn: Rng,
-  rngLook: Rng): void {
+  rngLook: Rng, rush: RushInput = { spawnMult: 1, criticDue: false }): boolean {
   const grid = ctx.grid;
   // 1. front of the queue takes a free table once it stands in its slot
   let q = queued(customers);
@@ -65,24 +75,32 @@ export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: Ve
   q = compactQueue(customers, def, grid);
   // 3. arrivals
   if (s.nextIn > 0) s.nextIn--;
-  if (s.nextIn > 0) return;
+  const critic = rush.criticDue;
+  if (s.nextIn > 0 && !critic) return false;
   const inVenue = customers.filter((c) => c.phase !== 'gone').length;
   const canSit = q.length === 0 && findFreeTable(ctx.tables) !== null;
   const canQueue = q.length < def.layout.queue.length;
-  if (inVenue >= def.spawn.maxCustomers || (!canSit && !canQueue)) return; // wait at 0 until there is room
+  if (inVenue >= def.spawn.maxCustomers || (!canSit && !canQueue)) return false; // wait at 0 until there is room
   const door = def.layout.door;
   const c: CustomerState = {
     id: s.nextId++, x: door.x + 0.5, y: door.y + 0.5, path: [], goal: null, face: 1,
     phase: 'queueing', timer: 0, patience: ticks(def.spawn.patienceSec), patienceMax: ticks(def.spawn.patienceSec),
     table: null, slot: null, order: null, look: rngLook.int(balance.customer.looks), sad: false, servedBy: null,
+    critic: null,
   };
+  if (critic) {
+    const max = ticks(RUSHES['vip-critic'].criticWindowSec ?? 60);
+    c.critic = { left: max, max, won: false };
+    c.patience = c.patienceMax = max;                                    // the window is the critic's only clock
+  }
   customers.push(c);
   ctx.stats.spawned++;
   ctx.emit({ type: 'CustomerArrived', id: c.id });
   if (!(canSit && sendToTable(c, def, ctx, grid))) {
-    c.slot = q.length;
-    const tile = def.layout.queue[c.slot];
-    if (tile) walkTo(c, tile, grid);
+    c.slot = critic ? -1 : q.length;                                     // the critic jumps the queue
+    if (critic) compactQueue(customers, def, grid);
+    else { const tile = def.layout.queue[c.slot]; if (tile) walkTo(c, tile, grid); }
   }
-  s.nextIn = nextInterval(def, rngSpawn);
+  if (!critic || s.nextIn <= 0) s.nextIn = Math.max(1, Math.round(nextInterval(def, rngSpawn) / Math.max(1, rush.spawnMult)));
+  return critic;
 }
