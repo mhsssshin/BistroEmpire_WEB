@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3 in progress (M0–M2 done). Next: T17. Last plan update: 2026-12-13.
+Status: M3 in progress (M0–M2 done). Next: T18. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -38,7 +38,7 @@ Status: M3 in progress (M0–M2 done). Next: T17. Last plan update: 2026-12-13.
 
 ## M3 Progression & Retention
 - [x] [T16 Stars, Golden Stars, Star Review, next goal](tasks/T16-stars.md) (bac35ea)
-- [ ] [T17 Venues 2–5, transition, royalty, VENUES tab](tasks/T17-venues.md)
+- [x] [T17 Venues 2–5, transition, royalty, VENUES tab](tasks/T17-venues.md) (e5ce9a8)
 - [ ] [T18 Offline earnings](tasks/T18-offline.md)
 - [ ] [T19 Cards and crates](tasks/T19-cards.md)
 - [ ] [T20 Missions, achievements, login calendar, gems, Michelin](tasks/T20-missions-gems.md)
