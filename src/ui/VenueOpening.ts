@@ -35,7 +35,7 @@ export class VenueOpening {
       + `<h2 class="modal-title">${t(def.nameKey)}</h2><div class="vo-menu">${menu}</div>`
       + `<div class="sr-row">${t('opening.kept', { gems, gs: goldenStars })}</div>`
       + (royaltyPerSec > 0 ? `<div class="sr-row vo-royalty">${t('opening.royalty', { v: formatCash(royaltyPerSec) })}</div>` : '')
-      + `<button class="btn btn-primary vo-continue">${t('opening.continue')}</button>`;
+      + `<button class="btn btn-primary vo-continue" data-i18n="opening.continue">${t('opening.continue')}</button>`;
   }
 
   show(): void { this.shown = true; this.el.className = 'modal-backdrop'; }

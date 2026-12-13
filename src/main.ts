@@ -15,7 +15,8 @@ import { CrazyGamesAdapter, browserHost } from './sdk/CrazyGamesAdapter';
 import { InputLog } from './sim/input';
 import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
-import { t } from './data/locales';
+import { getLocale, pickLocale, setLocale, setMissingHandler, t } from './data/locales';
+import { relabel, tText } from './ui/i18nDom';
 import { RateMeter, nextGoal } from './ui/guide';
 import { StarReview, StarToast } from './ui/StarReview';
 import { VenuesPanel } from './ui/VenuesPanel';
@@ -75,6 +76,10 @@ async function boot(): Promise<void> {
   const clock = flags.clock !== null ? new FakeClock(flags.clock) : new SystemClock();
   const saves = new SaveManager(sdk.data, clock, (...a) => console.warn(...a));
   const { save } = saves.load(flags.seed ?? undefined);   // migrate + sanitize; fresh save if none/corrupt
+  // language (T21): the saved setting, else the SDK's systemInfo.locale; English fallback. Dev/test log missing keys once.
+  if (import.meta.env.DEV || flags.test) setMissingHandler((k, l) => console.warn(`[i18n] missing ${l} key: ${k}`));
+  setLocale(pickLocale(save.settings.locale, sdk.locale));
+  document.documentElement.lang = getLocale();
   // offline earnings since the last save (T18): pure, from the injected clock; read before any new write
   const cardPerks = cardPassives(save.cards);              // Accountant Mia / Night Owl (T19)
   const offline = computeOffline({ now: clock.now(), lastSavedAt: save.lastSavedAt,
@@ -141,6 +146,17 @@ async function boot(): Promise<void> {
   const pauseMenu = new PauseMenu($('modals'), {
     onResume: () => pause?.close(),
     onMute: () => { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); },
+    onLang: () => {                                        // EN ⇄ KO, saved; no reload (static text re-translated)
+      const next = getLocale() === 'ko' ? 'en' : 'ko';
+      save.settings.locale = next;
+      setLocale(next);
+      relabel();
+      hud.invalidate();
+      pauseMenu.setLang(next);
+      document.documentElement.lang = next;
+      pauseMenu.setMute(mute.muted, mute.locked);
+      autosave.flushNow();
+    },
   });
   // Panels (T10 UPGRADES, T11 STAFF): tabs / 1 2 U. One break for all panels: switching tabs keeps the game paused;
   // opening any panel ends the onboarding arrows.
@@ -213,7 +229,7 @@ async function boot(): Promise<void> {
   visitBar.id = 'visit-bar';
   const visitText = el('span', '', visitBar);
   const visitBtn = el('button', 'btn btn-primary', visitBar);
-  visitBtn.textContent = t('venues.return');
+  tText(visitBtn, 'venues.return');
   visitBtn.addEventListener('click', () => returnHome(world, save));
   visitBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
   function reportProgress(): void {

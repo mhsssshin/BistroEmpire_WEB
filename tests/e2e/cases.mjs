@@ -1162,6 +1162,64 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `day 1: 3 missions, login ◆10; mission claim +${paid}◆ via the HUD badge, saved; boost 3×15◆ → 15 min cap, 10-min rule; Michelin 1; day 2: new missions + crate; clock back: nothing`];
   },
+  async E11(env) { // T21: locale from systemInfo.locale (en / fr-FR → English, ko-KR → Korean); pause-menu toggle persists; Korean fits at 821×462
+    const bad = [];
+    const texts = (p) => p.evaluate(() => ({ lang: document.documentElement.lang, tab: document.querySelector('.tab-upgrades')?.textContent ?? '',
+      goal: document.querySelector('.hud-goal')?.textContent ?? '' }));
+    for (const [loc, want] of [['en-US', 'en'], ['fr-FR', 'en'], ['ko-KR', 'ko']]) {
+      const p = await open(env, { locale: loc, query: 'seed=2', viewport: { width: 821, height: 462 } });
+      await waitPlaying(p);
+      const x = await texts(p);
+      const ok = want === 'ko' ? x.lang === 'ko' && /업그레이드/.test(x.tab) && /[가-힣]/.test(x.goal) : x.lang === 'en' && /UPGRADES/.test(x.tab) && !/[가-힣]/.test(x.goal);
+      if (!ok) bad.push(`${loc}: ${JSON.stringify(x)}`);
+      bad.push(...p.errs);
+      await p.ctx.close();
+    }
+    // Korean at 821×462: every visible button / tab / HUD line keeps its text inside (no overflow), panels included
+    const p = await open(env, { locale: 'ko-KR', query: 'seed=2', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await p.evaluate(() => window.__be.stage({ chefs: 2, runners: 1, cashiers: 1, tables: 4 }));
+    await p.evaluate(() => window.__be.step(30));
+    const overflow = () => p.evaluate(() => [...document.querySelectorAll('button, .tab, .hud-goal, .hud-stargoal, .upg-name, .card-name')]
+      .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0)
+      // tabs: their badge dot (::after) widens scrollWidth; the wrap check below covers their label
+      .filter((e) => e.scrollWidth > e.clientWidth + 1 && !/hud-goal|upg-name|card-name|hud-stargoal|\btab\b/.test(e.className))
+      .map((e) => `${e.className}: "${e.textContent}" ${e.scrollWidth}>${e.clientWidth}`)
+      .concat([...document.querySelectorAll('.tab > span:last-child, .btn .m, .btn .c, .btn > span')]
+        .filter((e) => e.offsetParent !== null && e.getClientRects().length > 1).map((e) => `wrapped "${e.textContent}"`))
+      .concat((() => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return r.left < 0 || r.right > innerWidth ? [`tab bar ${r.left}..${r.right} of ${innerWidth}`] : []; })()));
+    let o = await overflow();
+    if (o.length) bad.push('HUD overflow ' + o.join(' | '));
+    await p.screenshot({ path: 'docs/screens/t21_ko_hud_821x462.png' });
+    for (const [key, shot] of [['Digit1', 'upgrades'], ['Digit2', 'staff'], ['Digit3', 'cards'], ['Digit4', 'boost'], ['Digit5', 'venues']]) {
+      await p.keyboard.press(key); await p.waitForTimeout(80);
+      o = await overflow();
+      if (o.length) bad.push(`${shot} overflow ` + o.join(' | '));
+      if (shot === 'upgrades' || shot === 'staff' || shot === 'cards') await p.screenshot({ path: `docs/screens/t21_ko_${shot}_821x462.png` });
+      await p.keyboard.press(key); await p.waitForTimeout(40);
+    }
+    await p.click('.hud-missions'); await p.waitForTimeout(80);
+    o = await overflow();
+    if (o.length) bad.push('missions overflow ' + o.join(' | '));
+    await p.screenshot({ path: 'docs/screens/t21_ko_missions_821x462.png' });
+    await p.click('#panel-missions .modal-x'); await p.waitForTimeout(40);
+    // pause menu: 언어: 한국어 → English, without a reload; saved; the reload keeps English although the SDK says ko-KR
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(60);
+    const before = await p.evaluate(() => document.querySelector('.pause-lang')?.textContent);
+    await p.click('.pause-lang'); await p.waitForTimeout(60);
+    const after = await p.evaluate(() => ({ lang: document.querySelector('.pause-lang')?.textContent, title: document.querySelector('#pause-menu .modal-title')?.textContent,
+      tab: document.querySelector('.tab-upgrades')?.textContent, html: document.documentElement.lang }));
+    if (before !== '언어: 한국어' || after.lang !== 'Language: English' || after.title !== 'Paused' || !/UPGRADES/.test(after.tab) || after.html !== 'en') bad.push('toggle ' + JSON.stringify([before, after]));
+    const saved = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    if (saved.settings.locale !== 'en') bad.push('locale not saved ' + saved.settings.locale);
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(40);
+    await p.reload(); await waitPlaying(p);
+    const re = await texts(p);
+    if (re.lang !== 'en' || !/UPGRADES/.test(re.tab)) bad.push('toggle lost on reload ' + JSON.stringify(re));
+    bad.push(...p.errs.filter((e) => !/\[i18n\]/.test(e)));
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || 'en-US / fr-FR → English, ko-KR → Korean; Korean fits at 821×462 (HUD, 5 tabs, missions); toggle → English live, saved, survives reload'];
+  },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];
     const p = await open(env, { query: 'muteAudio=true', viewport: { width: 821, height: 462 } });

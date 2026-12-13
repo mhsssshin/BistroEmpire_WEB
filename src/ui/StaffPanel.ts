@@ -27,9 +27,9 @@ export class StaffPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('staff.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="staff.title">${t('staff.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon coin"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div><div class="upg-list"></div>`;
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div><div class="upg-list"></div>`;
     this.el.appendChild(card);
     parent.appendChild(this.el);
     this.list = card.querySelector('.upg-list') as HTMLDivElement;
@@ -85,7 +85,7 @@ export class StaffPanel {
     hire.className = 'btn upg-buy staff-hire';
     hire.dataset.role = r.role;
     const canShowCost = r.hire.reason === 'ok' || r.hire.reason === 'cash';
-    hire.innerHTML = `<span class="m">${t('staff.hire')}</span><span class="c">${canShowCost ? formatCash(r.hire.cost) : '—'}</span>`;
+    hire.innerHTML = `<span class="m" data-i18n="staff.hire">${t('staff.hire')}</span><span class="c">${canShowCost ? formatCash(r.hire.cost) : '—'}</span>`;
     hire.disabled = !r.hire.ok;
     btns.appendChild(hire);
     for (const u of r.upgrades) btns.appendChild(this.upgradeButton(r.role, u));

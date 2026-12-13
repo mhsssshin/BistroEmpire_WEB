@@ -14,7 +14,7 @@ import {
 import { Juice } from './Juice';
 import { arrowTarget } from './guide';
 import { milestonesReached } from '../sim/economy';
-import { t } from '../data/locales';
+import { getLocale, t } from '../data/locales';
 import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
 import { Camera } from './Camera';
@@ -207,7 +207,7 @@ export class Renderer {
   private ensureStatic(world: World): void {
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
-    const key = `${this.stage.layoutVersion}|${def.id}|${v.layoutVersion}|${this.stage.scale}`;
+    const key = `${this.stage.layoutVersion}|${def.id}|${v.layoutVersion}|${this.stage.scale}|${getLocale()}`;   // OPEN SHOP sign text
     if (key === this.staticKey && this.staticCanvas) return;
     const s = this.stage.scale;
     const cv = this.staticCanvas ?? document.createElement('canvas');

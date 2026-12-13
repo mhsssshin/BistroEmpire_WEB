@@ -34,7 +34,7 @@ export class StarReview {
       + `<h2 class="modal-title">${t('star.review.title', { n: m.star })}</h2>`
       + `<div class="sr-row sr-time">${m.timeText}</div><div class="sr-row sr-income">${m.incomeText}</div>`
       + `<div class="sr-row sr-golden">${m.goldenText}</div><div class="sr-row sr-next">${m.nextText}</div>`
-      + `<button class="btn btn-primary star-continue">${t('star.review.continue')}</button>`;
+      + `<button class="btn btn-primary star-continue" data-i18n="star.review.continue">${t('star.review.continue')}</button>`;
   }
 
   show(): void { this.shown = true; this.el.className = 'modal-backdrop'; }

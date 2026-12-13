@@ -23,7 +23,7 @@ export class TabBar {
     for (const tab of TABS) {
       const b = document.createElement('button');
       b.className = `tab tab-${tab.id}`;
-      b.innerHTML = `<span class="tab-ic">${tab.icon}</span><span>${t(tab.key)}</span>`;
+      b.innerHTML = `<span class="tab-ic">${tab.icon}</span><span data-i18n="${tab.key}">${t(tab.key)}</span>`;
       b.addEventListener('click', () => onTab(tab.id));
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       this.el.appendChild(b);

@@ -25,9 +25,9 @@ export class UpgradesPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('upg.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="upg.title">${t('upg.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon coin"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div><div class="upg-list"></div>`;
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div><div class="upg-list"></div>`;
     this.el.appendChild(card);
     parent.appendChild(this.el);
     this.list = card.querySelector('.upg-list') as HTMLDivElement;
@@ -81,7 +81,7 @@ export class UpgradesPanel {
     const ms = r.milestone
       ? `<div class="upg-ms"><div class="upg-bar"><div style="width:${(r.milestone.frac * 100).toFixed(1)}%"></div></div>`
         + `<span>${t('upg.milestone', { lv: r.milestone.at })}</span></div>`
-      : `<div class="upg-ms"><span>${t('upg.allMilestones')}</span></div>`;
+      : `<div class="upg-ms"><span data-i18n="upg.allMilestones">${t('upg.allMilestones')}</span></div>`;
     info.innerHTML = name + `<div class="upg-sub">${price}</div>` + ms;
     row.appendChild(info);
     const btns = document.createElement('div');

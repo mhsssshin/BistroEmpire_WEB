@@ -1,6 +1,6 @@
 // HUD additions (T20): the MISSIONS button with a badge counting rewards ready to claim, and a boost timer pill
 // beside $/s while the 2× boost runs.
-import { t } from '../data/locales';
+import { tAria } from './i18nDom';
 import { formatDuration } from './format';
 
 export class HudExtras {
@@ -13,7 +13,7 @@ export class HudExtras {
     const right = hud.querySelector('.hud-right') as HTMLElement;
     this.btn = document.createElement('button');
     this.btn.className = 'hud-btn hud-missions';
-    this.btn.setAttribute('aria-label', t('missions.title'));
+    tAria(this.btn, 'missions.title');
     this.btn.innerHTML = '<span class="mis-ic">📋</span><span class="hud-badge hidden"></span>';
     this.badge = this.btn.querySelector('.hud-badge') as HTMLSpanElement;
     this.btn.addEventListener('click', onMissions);

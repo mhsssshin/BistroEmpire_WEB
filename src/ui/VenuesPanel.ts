@@ -23,9 +23,9 @@ export class VenuesPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('venues.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="venues.title">${t('venues.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon coin"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div><div class="upg-list"></div>`;
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div><div class="upg-list"></div>`;
     this.el.appendChild(card);
     parent.appendChild(this.el);
     this.list = card.querySelector('.upg-list') as HTMLDivElement;
@@ -90,7 +90,7 @@ export class VenuesPanel {
       b.disabled = r.shown;
     } else if (r.status === 'next') {
       b.dataset.act = 'open';
-      b.innerHTML = `<span class="m">${t('venues.open')}</span><span class="c">${formatCash(d.franchiseFee)}</span>`;
+      b.innerHTML = `<span class="m" data-i18n="venues.open">${t('venues.open')}</span><span class="c">${formatCash(d.franchiseFee)}</span>`;
       b.disabled = !r.open?.ok;
     } else {
       b.innerHTML = '<span class="c">🔒</span>';

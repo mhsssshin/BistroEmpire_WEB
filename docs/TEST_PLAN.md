@@ -45,7 +45,7 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | adflow.test.ts | offer enablement rules (tutorial, cooldowns, caps, boost ≤ 10 min, unavailable), reward only on finish, midgame pacing (session < 180 s, tutorial, 30 s after rewarded) |
 | audio-mute.test.ts | effectiveMute truth table incl. SDK change listener; HUD toggle locked under `?muteAudio=true`; ad mute only adStarted→end; 10-min rush-level SFX soak on a fake AudioContext: voices ≤ 24, node count back to the 3 buses (T14) |
 | juice.test.ts | (T14) shared particle pool ≤ 300 under event floods; overshoot spring |
-| i18n.test.ts | key parity EN/KO, interpolation, fallback |
+| i18n.test.ts | (T21) key parity EN/KO (English-only `.one` plural forms) and identical placeholders; locale pick: setting > SDK locale (`ko-*` → ko, `en`, `fr-FR`, empty, `kok-IN` → en); interpolation, plural, English fallback logged once, unknown code → English; lint: no text literals in `ui/`, `app/`, `main.ts` (textContent/title literals, HTML text, aria-label, fillText) |
 | format.test.ts | number formatting boundaries |
 
 ## 2. Determinism
@@ -81,7 +81,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E08 | `?adfail=1`: rewarded → inline "Ad unavailable — try again later", spinner gone, no reward, game resumes |
 | E09 | `?adblock=1`: rewarded buttons disabled with note (no popup), alternatives work, venue 1 → 2 path completes |
 | E10 | `?adsdisabled=1` (Basic Launch): midgame errors → continue immediately; no dead buttons; full flow completes |
-| E11 | Locale: `en`, `fr-FR` → English; `ko-KR` → Korean; toggle persists |
+| E11 | (T21) Locale via the browser/SDK locale: `en-US`, `fr-FR` → English, `ko-KR` → Korean (`<html lang>`, tabs, HUD goal); Korean at 821×462: no button overflow or wrapped label in the HUD, the 5 tabs, the tab bar inside the viewport, each panel and MISSIONS; pause-menu toggle → English live (no reload), saved, kept on reload under `ko-KR`. Screens `t21_ko_hud_821x462`, `t21_ko_upgrades_821x462`, `t21_ko_staff_821x462`, `t21_ko_cards_821x462`, `t21_ko_missions_821x462` |
 | E12 | Mute: HUD + M; `?muteAudio=true` cannot be overridden; persisted; audio muted only between adStarted and adFinished |
 | E13 | Mobile 800×450 with `device.type=mobile` (`?device=mobile`): joystick works via CDP touch (T05, `t05_joystick_800x450.png`); desktop gets it only after a real touch; tabs ≥ 44 px, nothing off-screen (T08/T27) |
 | E14 | 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |

@@ -278,6 +278,15 @@ is excluded from the staff-income window. UI: HUD MISSIONS button with a badge o
 also the ⚡2× timer pill), `ui/MissionsPanel.ts` (missions, calendar, achievements) and the BOOST tab (`4`,
 `ui/BoostPanel.ts`: gem boost + Michelin; the rewarded button joins in T23). Stars pay `balance.gems.perStar`.
 
+Localization (T21): `data/locales/en.ts` + `ko.ts` (same keys; English-only `<key>.one` plural forms, used when
+`vars.n === 1`). Boot picks `pickLocale(save.settings.locale, sdk.locale)`: the saved setting, else `ko-*` → Korean,
+anything else → English; missing keys fall back to English and dev/test builds log each once. The pause menu's
+language button switches EN ⇄ KO live and saves it: static DOM text carries `data-i18n` / `data-i18n-aria` and
+`ui/i18nDom.relabel()` re-translates it, panels rebuild on their next show, the HUD cache is invalidated and the
+canvas static layer (OPEN SHOP sign) keys on the locale. Korean uses the system font (no custom font, so no subset
+script) with `word-break: keep-all`; tabs are `nowrap`. `tests/i18n.test.ts` lints `ui/`, `app/` and `main.ts` for
+player-visible literals.
+
 ## 5. Rendering
 - Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
 - 2.5D top-down: tiles 64 px logical, objects drawn with a vertical offset for height; sort dynamic objects by `y`.

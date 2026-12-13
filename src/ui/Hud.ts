@@ -4,6 +4,7 @@
 // with their cards (T10+, T20, T23).
 import { t } from '../data/locales';
 import { formatCash, formatNumber } from './format';
+import { tAria } from './i18nDom';
 
 export interface HudModel {
   cash: number;
@@ -65,7 +66,7 @@ export class Hud {
     this.mute = el('button', 'hud-btn hud-mute', right);
     this.pause = el('button', 'hud-btn hud-pause', right);
     this.pause.innerHTML = SVG_PAUSE;
-    this.pause.setAttribute('aria-label', t('hud.pause'));
+    tAria(this.pause, 'hud.pause');
     this.mute.addEventListener('click', () => h.onMute());
     this.pause.addEventListener('click', () => h.onPause());
     // keep clicks on HUD buttons from also starting a drag on the canvas underneath
@@ -77,6 +78,9 @@ export class Hud {
     this.last[key] = value;
     apply(value);
   }
+
+  /** After a language switch: rebuild every cached text on the next update. */
+  invalidate(): void { this.last = {}; }
 
   update(m: HudModel): void {
     this.set('cash', formatCash(m.cash), (v) => { this.cash.textContent = v; });

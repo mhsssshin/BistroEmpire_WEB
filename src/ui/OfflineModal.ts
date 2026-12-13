@@ -34,12 +34,12 @@ export class OfflineModal {
   get open(): boolean { return this.shown; }
 
   set(v: OfflineView): void {
-    this.card.innerHTML = `<h2 class="modal-title">${t('offline.title')}</h2>`
+    this.card.innerHTML = `<h2 class="modal-title" data-i18n="offline.title">${t('offline.title')}</h2>`
       + `<div class="sr-row">${t(v.capped ? 'offline.awayCapped' : 'offline.away', { v: v.awayText, h: v.capHours })}</div>`
       + `<div class="off-amount"><span class="hud-icon coin"></span>${formatCash(v.amount)}</div>`
       + (v.ready > 0 ? `<div class="sr-row off-ready">${t('offline.ready', { n: v.ready })}</div>` : '')
       + '<div class="off-btns">'
-      + `<button class="btn off-btn off-claim">${t('offline.claim')}</button>`
+      + `<button class="btn off-btn off-claim" data-i18n="offline.claim">${t('offline.claim')}</button>`
       + `<button class="btn off-btn off-ad"${v.adOk ? '' : ' disabled'}><span class="ad-ic">▶</span> ${t('offline.claim2x')}</button>`
       + '</div><div class="ad-note"></div>';
   }

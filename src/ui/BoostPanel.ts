@@ -22,9 +22,9 @@ export class BoostPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('boost.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="boost.title">${t('boost.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon gem"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div><div class="upg-list"></div>`;
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div><div class="upg-list"></div>`;
     this.el.appendChild(card);
     parent.appendChild(this.el);
     this.body = card.querySelector('.upg-list') as HTMLDivElement;
@@ -55,11 +55,11 @@ export class BoostPanel {
     this.body.innerHTML = `<div class="upg-row boost-row"><div class="upg-icon boost-ic">⚡</div><div class="upg-info">`
       + `<div class="upg-name">${t('boost.name')} <span class="upg-lv boost-status">${status}</span></div><div class="upg-sub">${note}</div></div>`
       + `<button class="btn upg-buy boost-gem" data-act="boost"${v.canGrant && v.gems >= v.gemCost ? '' : ' disabled'}>`
-      + `<span class="m">${t('boost.plus')}</span><span class="c">◆${v.gemCost}</span></button></div>`
+      + `<span class="m" data-i18n="boost.plus">${t('boost.plus')}</span><span class="c">◆${v.gemCost}</span></button></div>`
       + `<div class="upg-row michelin-row"><div class="upg-icon boost-ic">🏅</div><div class="upg-info">`
       + `<div class="upg-name">${t('michelin.name')} <span class="upg-tier">${mStars}</span></div>`
       + `<div class="upg-sub">${t('michelin.desc', { n: v.michelin * 10 })}</div></div>`
-      + (v.michelinCost === null ? `<button class="btn upg-buy michelin-buy" disabled><span class="c">${t('cards.max')}</span></button>`
+      + (v.michelinCost === null ? `<button class="btn upg-buy michelin-buy" disabled><span class="c" data-i18n="cards.max">${t('cards.max')}</span></button>`
         : `<button class="btn upg-buy michelin-buy" data-act="michelin"${v.gems >= v.michelinCost ? '' : ' disabled'}>`
         + `<span class="m">+10%</span><span class="c">◆${v.michelinCost}</span></button>`)
       + '</div>';

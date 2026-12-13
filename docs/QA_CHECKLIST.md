@@ -38,7 +38,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 |---|---|---|---|
 | B1 | Readable at DPR 1 at all 10 sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) | E14 + 👁 screens | ⬜ |
 | B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ✅ player-determinism.test (movement, per-tick hash replay); re-run as agents land |
-| B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ⬜ |
+| B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ✅ i18n.test (4) · E11 · 👁 `t21_ko_hud_821x462.png`, `t21_ko_upgrades_821x462.png`, `t21_ko_staff_821x462.png` |
 | B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ✅ E03 (event.code, ZQSD, Escape inert, no scroll) |
 | B5 | Loads quickly, no errors or crashes | E01, E28 | ⬜ |
 | B6 | Original name, assets and content; no copyrighted brands | 👁 | ⬜ |

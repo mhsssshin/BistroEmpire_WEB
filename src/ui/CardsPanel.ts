@@ -31,9 +31,9 @@ export class CardsPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('cards.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="cards.title">${t('cards.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon gem"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div>`
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div>`
       + '<div class="crate-row"></div><div class="card-grid"></div><div class="crate-reveal hidden"></div>';
     this.el.appendChild(card);
     parent.appendChild(this.el);
@@ -69,7 +69,7 @@ export class CardsPanel {
     this.reveal.innerHTML = `<div class="reveal-card card-tile rar-${d.rarity}"><div class="card-rar">${t(`rarity.${d.rarity}`)}</div>`
       + `<div class="card-pic">${portraitOf(d)}</div><div class="card-name">${t(d.nameKey)}</div>`
       + `<div class="card-eff">${effectText(d, o.level)}</div></div><div class="reveal-line">${line}</div>`
-      + `<button class="btn btn-primary reveal-ok">${t('cards.continue')}</button>`;
+      + `<button class="btn btn-primary reveal-ok" data-i18n="cards.continue">${t('cards.continue')}</button>`;
   }
 
   update(m: CardsModel, gems: number): void {
@@ -93,7 +93,7 @@ export class CardsPanel {
       tile.innerHTML = `<div class="card-rar">${t(`rarity.${r.def.rarity}`)}</div><div class="card-pic">${portraitOf(r.def)}</div>`
         + `<div class="card-name">${t(r.def.nameKey)}</div><div class="card-lv">${stars}</div>`
         + `<div class="card-eff">${r.effect}</div><div class="card-prog">${prog}</div>`
-        + (r.canMerge ? `<button class="btn btn-primary card-merge" data-act="merge" data-card="${r.def.id}">${t('cards.merge')}</button>` : '');
+        + (r.canMerge ? `<button class="btn btn-primary card-merge" data-act="merge" data-card="${r.def.id}" data-i18n="cards.merge">${t('cards.merge')}</button>` : '');
       this.grid.appendChild(tile);
     }
   }

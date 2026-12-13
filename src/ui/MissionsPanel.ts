@@ -19,9 +19,9 @@ export class MissionsPanel {
     const card = document.createElement('div');
     card.className = 'panel-card';
     card.setAttribute('role', 'dialog');
-    card.innerHTML = `<div class="panel-head"><h2 class="panel-title">${t('missions.title')}</h2>`
+    card.innerHTML = `<div class="panel-head"><h2 class="panel-title" data-i18n="missions.title">${t('missions.title')}</h2>`
       + '<span class="panel-cash"><span class="hud-icon gem"></span><span class="v"></span></span>'
-      + `<button class="modal-x" aria-label="${t('ui.close')}">✕</button></div><div class="mis-body"></div>`;
+      + `<button class="modal-x" aria-label="${t('ui.close')}" data-i18n-aria="ui.close">✕</button></div><div class="mis-body"></div>`;
     this.el.appendChild(card);
     parent.appendChild(this.el);
     this.body = card.querySelector('.mis-body') as HTMLDivElement;
@@ -51,12 +51,12 @@ export class MissionsPanel {
       + `<div class="upg-info"><div class="upg-name">${r.text}</div><div class="upg-ms"><div class="upg-bar"><div style="width:${Math.round(r.frac * 100)}%"></div></div>`
       + `<span>${r.prog}</span></div></div>`
       + (r.claimed ? '<span class="mis-ok">✓</span>'
-        : `<button class="btn upg-buy mis-claim" data-act="${act}" data-key="${r.key}"${r.done ? '' : ' disabled'}><span class="m">${t('missions.claim')}</span><span class="c">◆${r.gems}</span></button>`)
+        : `<button class="btn upg-buy mis-claim" data-act="${act}" data-key="${r.key}"${r.done ? '' : ' disabled'}><span class="m" data-i18n="missions.claim">${t('missions.claim')}</span><span class="c">◆${r.gems}</span></button>`)
       + '</div>';
-    this.body.innerHTML = `<h3 class="mis-h">${t('missions.daily')}</h3><div class="upg-list">${m.missions.map((r) => goal(r, 'claim')).join('')}</div>`
-      + `<h3 class="mis-h">${t('missions.login')}</h3><div class="cal-row">`
+    this.body.innerHTML = `<h3 class="mis-h" data-i18n="missions.daily">${t('missions.daily')}</h3><div class="upg-list">${m.missions.map((r) => goal(r, 'claim')).join('')}</div>`
+      + `<h3 class="mis-h" data-i18n="missions.login">${t('missions.login')}</h3><div class="cal-row">`
       + m.calendar.map((d) => `<div class="cal-day ${d.state}"><div class="cal-n">${t('login.day', { n: d.day })}</div><div class="cal-r">${d.text}</div>`
         + `${d.state === 'past' || d.state === 'today' ? '<div class="cal-ok">✓</div>' : ''}</div>`).join('') + '</div>'
-      + `<h3 class="mis-h">${t('missions.achievements')}</h3><div class="upg-list">${m.achievements.map((r) => goal(r, 'claimAch')).join('')}</div>`;
+      + `<h3 class="mis-h" data-i18n="missions.achievements">${t('missions.achievements')}</h3><div class="upg-list">${m.achievements.map((r) => goal(r, 'claimAch')).join('')}</div>`;
   }
 }
