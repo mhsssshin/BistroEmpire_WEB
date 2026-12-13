@@ -1,15 +1,22 @@
-// Bistro Empire — boot (T01 scaffold): draws the blank venue background only. The real boot sequence lands in T02/T03.
+// Bistro Empire — boot. T02: stage + engine + world stub. The SDK boot sequence (ARCHITECTURE §3) lands in T03.
 import './style.css';
+import { Engine, bindLifecycle } from './core/Engine';
+import { Stage } from './core/Stage';
+import { World } from './sim/World';
+import { drawBlankVenue } from './ui/BlankVenue';
 
-const canvas = document.getElementById('stage') as HTMLCanvasElement;
-const frame = document.getElementById('frame') as HTMLDivElement;
-function fit(): void {
-  const w = Math.min(innerWidth, (innerHeight * 16) / 9), h = (w * 9) / 16;
-  frame.style.width = `${w}px`; frame.style.height = `${h}px`;
-  canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
-  canvas.width = Math.round(w); canvas.height = Math.round(h);
-  const ctx = canvas.getContext('2d');
-  if (ctx) { ctx.fillStyle = '#3b2a1e'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-}
-addEventListener('resize', fit);
-fit();
+const q = new URLSearchParams(location.search);
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const stage = new Stage($('root'), $('frame'), $<HTMLCanvasElement>('stage'));
+const world = new World(Number(q.get('seed')) || 1);
+const engine = new Engine(
+  { raf: (cb) => requestAnimationFrame(cb), now: () => performance.now() },
+  {
+    beforeFrame: () => { stage.check(); },
+    tick: () => world.tick(),
+    render: (alpha) => drawBlankVenue(stage.begin('#120d0a'), world, alpha, q.has('debug')),
+  },
+  q.has('manual'),
+);
+bindLifecycle(engine, window, document);
+engine.start();

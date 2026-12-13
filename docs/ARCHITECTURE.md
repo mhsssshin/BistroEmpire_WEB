@@ -10,7 +10,8 @@ index.html                 SDK v3 <script> first in <head>; #stage (canvas), #hu
 src/
   main.ts                  boot sequence (§3)
   core/
-    Engine.ts              rAF loop, FixedStepper (60 Hz), interpolation alpha, letterboxed 16:9 stage, resize handling
+    Engine.ts              rAF loop, FixedStepper (60 Hz), interpolation alpha, pause reasons, blur/hidden suspend (bindLifecycle)
+    Stage.ts               letterboxed 16:9 stage (1280×720 logical), backing = CSS × min(DPR,2), every resize source, opaque clear
     FixedStepper.ts        accumulate(dtSec) -> steps; manual mode for tests (?manual=1)
     Clock.ts               interface Clock { now(): number; today(): string }  (SystemClock, FakeClock)
     Rng.ts                 mulberry32 + fork(label)
