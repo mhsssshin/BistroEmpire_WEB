@@ -18,6 +18,9 @@ import { Blocker } from './ui/Blocker';
 import { t } from './data/locales';
 import { RateMeter, nextGoal } from './ui/guide';
 import { StarReview, StarToast } from './ui/StarReview';
+import { VenuesPanel } from './ui/VenuesPanel';
+import { VenueOpening } from './ui/VenueOpening';
+import { completedPercent, gameContext, openNextVenue, returnHome, venueRows, visitVenue } from './app/venueFlow';
 import { starGoalLine, starReviewModel } from './ui/starsModel';
 import type { SimEvent } from './sim/events';
 import { Hud } from './ui/Hud';
@@ -36,6 +39,12 @@ import { Renderer } from './ui/Renderer';
 
 const CLEAR = '#120d0a';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
 
 async function boot(): Promise<void> {
   const t0 = performance.now();
@@ -76,7 +85,8 @@ async function boot(): Promise<void> {
         renderTime += dt;
         rate.sample(world.tickCount, world.state.stats.cashCollected);
         hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: world.state.venue?.stars ?? 0,
-          starGoal: world.state.tutorial.done ? starGoalLine(world) : '', goal: nextGoal(world),
+          starGoal: world.state.tutorial.done && !world.viewOnly ? starGoalLine(world) : '',
+          goal: world.viewOnly ? '' : nextGoal(world),
           muted: mute.muted, muteLocked: mute.locked });
         const events = world.drainEvents();
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
@@ -122,15 +132,47 @@ async function boot(): Promise<void> {
     onUpgrade: (role, stat) => run({ kind: 'upgradeStaff', role, stat }),
     onClose: () => panel?.close(),
   });
+  // VENUES (T17): open the next venue (Venue Opening break + happytime), visit past venues view-only, return.
+  const venuesPanel = new VenuesPanel($('panels'), {
+    onOpen: () => {
+      panel?.close();
+      const next = openNextVenue(world, progress, save);
+      if (!next) return;
+      autosave.request();
+      opening.set(next, world.state.gems, world.state.goldenStars, world.state.royaltyPerSec);
+      openingCtl.open();
+      sdk.happytime();                                     // only when a new venue opens (AGENTS §5.13)
+      reportProgress();
+    },
+    onVisit: (id) => { panel?.close(); visitVenue(world, progress, save, id); },
+    onReturn: () => { panel?.close(); returnHome(world, save); },
+    onClose: () => panel?.close(),
+  });
+  const opening = new VenueOpening($('modals'), () => openingCtl.close());
+  const openingCtl = new PauseController(engine, sdk, input, opening, () => ads.blocking, 'opening', () => false);
+  const visitBar = el('div', 'visit-bar hidden', $('hud'));
+  visitBar.id = 'visit-bar';
+  const visitText = el('span', '', visitBar);
+  const visitBtn = el('button', 'btn btn-primary', visitBar);
+  visitBtn.textContent = t('venues.return');
+  visitBtn.addEventListener('click', () => returnHome(world, save));
+  visitBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  function reportProgress(): void {
+    sdk.reportProgress(completedPercent(world, save));
+    sdk.setContext(gameContext(world, save));
+  }
   const host = {
-    get open() { return upgrades.open || staffPanel.open; },
-    show() { if (current === 'staff') staffPanel.show(); else upgrades.show(); },
-    hide() { upgrades.hide(); staffPanel.hide(); },
+    get open() { return upgrades.open || staffPanel.open || venuesPanel.open; },
+    show() { (current === 'staff' ? staffPanel : current === 'venues' ? venuesPanel : upgrades).show(); },
+    hide() { upgrades.hide(); staffPanel.hide(); venuesPanel.hide(); },
     setMute() {},
   };
   function refreshPanels(): void {
     if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
     if (staffPanel.open) staffPanel.update(staffModel(world), world.state.cash);
+    if (venuesPanel.open) venuesPanel.update(venueRows(world, save), world.state.cash);
+    const visiting = world.viewOnly ? t('visit.bar', { name: t(world.venueDef?.nameKey ?? '') }) : '';
+    if (visitText.textContent !== visiting) { visitText.textContent = visiting; visitBar.classList.toggle('hidden', !visiting); }
     if (!world.state.tutorial.done) return;
     tabs.setHint(world.state.hint ? hintTab(world.state.hint.kind) : null);
     tabs.setDot('upgrades', upgradesModel(world).some((r) => r.buy.x1.count > 0));
@@ -142,8 +184,8 @@ async function boot(): Promise<void> {
     current = id;
     panel?.open();
   }
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open);
-  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open,
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open || opening.open);
+  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open || opening.open,
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
   // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
@@ -151,13 +193,14 @@ async function boot(): Promise<void> {
   let pendingStar = 0;
   const review = new StarReview($('modals'), () => reviewCtl.close());
   const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
-    () => host.open || pauseMenu.open);
+    () => host.open || pauseMenu.open || opening.open);
   function onStars(events: readonly SimEvent[]): void {
     for (const e of events) {
       if (e.type !== 'StarEarned') continue;
       if (e.star >= 2) pendingStar = e.star; else starToast.show(t('star.toast', { n: e.star }));
+      reportProgress();
     }
-    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !ads.blocking) {
+    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !opening.open && !ads.blocking) {
       review.set(starReviewModel(world, pendingStar, rate.perSec));
       reviewCtl.open();
       pendingStar = 0;
@@ -171,11 +214,12 @@ async function boot(): Promise<void> {
     if (e.code === 'KeyP') { pause?.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
     else if (e.code === 'KeyU' || e.code === 'Digit1') openTab('upgrades');
     else if (e.code === 'Digit2') openTab('staff');
+    else if (e.code === 'Digit5') openTab('venues');
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
-  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl });
+  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.
@@ -186,6 +230,7 @@ async function boot(): Promise<void> {
   engine.start();                                          // rendering starts; sim runs
   sdk.loadingStop();
   sdk.setPlaying(true);                                    // venue is interactive: 0 clicks to gameplay
+  reportProgress();
   app.phase = 'playing';
   app.readyAt = Math.round(performance.now());
   app.bootMs = Math.round(app.readyAt - t0);

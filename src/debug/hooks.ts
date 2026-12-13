@@ -1,5 +1,5 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
-import { stepStars } from '../sim/systems/Stars';
+import { goldenStarsFrom, stepStars } from '../sim/systems/Stars';
 import type { Clock } from '../core/Clock';
 import { FakeClock } from '../core/Clock';
 import type { Engine } from '../core/Engine';
@@ -8,7 +8,9 @@ import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
 import type { AudioManager } from '../core/AudioManager';
 import type { MuteSetting, PauseController } from '../app/PauseController';
-import type { Autosave } from '../app/progress';
+import type { Autosave, Progress } from '../app/progress';
+import { venueById } from '../data/venues';
+import type { VenueId } from '../data/types';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
 import type { InputLog } from '../sim/input';
@@ -42,6 +44,8 @@ export interface AppRefs {
   autosave?: Autosave;
   panel?: PauseController;
   review?: PauseController;
+  opening?: PauseController;
+  progress?: Progress;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -173,6 +177,17 @@ export function installHooks(app: AppRefs): void {
         line: txt('.hud-stargoal'), toast: document.querySelector('#star-toast:not(.hidden)') ? txt('#star-toast') : null,
         review: app.review?.isOpen ? txt('#star-review .modal-card') : null, hudOn: document.querySelectorAll('.hud-stars .star.on').length };
     },
+    /** Venues (E23): where the player is, what is shown, wallet carry-over, royalty, Venue Opening / visit bar state. */
+    venues() {
+      const w = app.world, s = app.save;
+      const vis = (sel: string) => { const e = document.querySelector(sel); return e && !e.classList.contains('hidden') ? e.textContent : null; };
+      return { current: s?.currentVenue ?? null, shown: w?.venueDef?.id ?? null, viewOnly: w?.viewOnly ?? false,
+        stations: w?.venueDef ? [...w.venueDef.stations] : [], cash: w?.state.cash ?? 0, gems: w?.state.gems ?? 0,
+        goldenStars: w?.state.goldenStars ?? 0, royaltyPerSec: w?.state.royaltyPerSec ?? 0, stars: w?.state.venue?.stars ?? 0,
+        opening: app.opening?.isOpen ? vis('#venue-opening') : null, visitBar: vis('#visit-bar'),
+        rows: [...document.querySelectorAll('#panel-venues .venue-row')].map((r) => ({ id: (r as HTMLElement).dataset.venue,
+          cls: r.className, btn: r.querySelector('button')?.textContent ?? '', enabled: !(r.querySelector('button') as HTMLButtonElement | null)?.disabled })) };
+    },
     /** Test mutator (E22): set station levels / hire counts / earned cash of the current venue (goals are re-checked next tick). */
     venuePatch(p: { stationLevels?: Record<string, number>; hires?: Partial<Record<'chef' | 'runner' | 'cashier', number>>; earned?: number }) {
       const v = app.world?.state.venue;
@@ -187,8 +202,8 @@ export function installHooks(app: AppRefs): void {
      * arrival interval (a crowded venue), tutorial done. Same setup as tests/bots/staffed.ts. Star goals the setup
      * already meets count as earned silently (no toast/review over staged screens) unless `stars` is true (E22).
      */
-    stage(s: { chefs: number; runners: number; cashiers: number; tables: number; intervalSec: number; stars?: boolean }) {
-      const w = app.world, base = w?.venueDef;
+    stage(s: { chefs: number; runners: number; cashiers: number; tables: number; intervalSec: number; stars?: boolean; venue?: VenueId }) {
+      const w = app.world, base = s.venue ? venueById(s.venue) : w?.venueDef;
       if (!w || !base) return false;
       const vs = newVenueSave();
       const tableIds = base.layout.tables.slice(0, s.tables).map((t) => t.id);
@@ -200,7 +215,8 @@ export function installHooks(app: AppRefs): void {
       const def = { ...base, spawn: { ...base.spawn, baseIntervalSec: s.intervalSec } };
       w.loadVenue(def, venueStateFromSave(def, vs));
       w.state.tutorial.done = true;
-      if (!s.stars) { const gs = w.state.goldenStars; stepStars(w.state, def, () => {}); w.state.goldenStars = gs; }
+      // stars the setup meets count silently; Golden Stars follow the staged venue's stars (as on a load)
+      if (!s.stars) { stepStars(w.state, def, () => {}); w.state.goldenStars = goldenStarsFrom([w.state.venue?.stars ?? 0]); }
       const p = w.state.player;
       if (p) { p.x = 1.5; p.y = 10.5; w.prev.x = p.x; w.prev.y = p.y; }
       return true;

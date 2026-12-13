@@ -1,6 +1,7 @@
 // Vector placeholder art for venues (ARCHITECTURE §5, OPEN Q4 fallback: everything drawn in code until the atlas
 // lands). All functions draw in world logical pixels (1 tile = 64). 2.5D: objects have a top face and a darker
 // front face; their sort key is the tile row they stand on.
+import { drawMenuIcon } from './menuArt';
 import { t } from '../data/locales';
 import type { DecorKind, PadDef, VenueDef } from '../data/types';
 import { formatCash } from './format';
@@ -205,7 +206,11 @@ export function drawStation(c: CanvasRenderingContext2D, icon: string, level: nu
       c.lineCap = 'butt';
       break;
     default:
-      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(px + 32, py + 14, 10, 0, Math.PI * 2); c.fill();
+      // venues 2–5 (T17): a lit work top with three of the dish on it
+      c.fillStyle = shade(accent, 0.55); c.fillRect(px + 10, py + 4, T - 20, 22);
+      for (const [ox, s] of [[20, 0.6], [44, 0.6], [32, 0.8]] as const) {
+        c.save(); c.translate(px + ox, py + 15); c.scale(s, s); drawMenuIcon(c, icon, 0, 0); c.restore();
+      }
   }
   if (tier > 0) drawStationTier(c, px, py, tier);
 }

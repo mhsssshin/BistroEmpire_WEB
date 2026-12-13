@@ -2,7 +2,7 @@
 
 - **Milestone:** M3
 - **Depends on:** T16
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Open the franchise: four more venues with their own menus, palettes and layouts, plus royalty from past venues.
@@ -16,9 +16,9 @@ Open the franchise: four more venues with their own menus, palettes and layouts,
 - `reportGameCompletedPercentage` and `setGameContext` via adapter
 
 ## Acceptance criteria
-- [ ] Opening a venue resets cash to seedCash, keeps gems/cards/GS/Michelin, starts royalty from the previous venue
-- [ ] Revisiting a past venue is view-only and does not change progress
-- [ ] Progress percent: 20% per venue completed + stars×4% inside the current venue, monotonic
+- [x] Opening a venue resets cash to seedCash, keeps gems/cards/GS/Michelin, starts royalty from the previous venue
+- [x] Revisiting a past venue is view-only and does not change progress
+- [x] Progress percent: 20% per venue completed + stars×4% inside the current venue, monotonic
 
 ## Tests to add or update
 - tests/venue-transition.test.ts

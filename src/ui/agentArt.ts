@@ -2,6 +2,9 @@
 // World logical pixels, 1 tile = 64. (wx, wy) is the agent's feet-centre anchor at the middle of its tile.
 import { FONT, rr, shadow } from './venueArt';
 import { formatCash } from './format';
+import { drawMenuIcon } from './menuArt';
+
+export { drawMenuIcon };
 
 /** Outfit variants: shirt, trousers, hair. */
 const LOOKS: [string, string, string][] = [
@@ -59,35 +62,6 @@ export function drawStaff(c: CanvasRenderingContext2D, wx: number, wy: number, r
     c.fillRect(wx + face * 2 - 2 + face * 4, y - 22, 10 * face, 3);
   } else {
     c.fillStyle = '#3b2414'; c.beginPath(); c.arc(wx, y - 19, 9.5, Math.PI * 1.05, Math.PI * 1.95); c.fill();
-  }
-}
-
-/** Small dish icon for order bubbles (matches the station art). */
-export function drawMenuIcon(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number): void {
-  switch (icon) {
-    case 'skewers':
-      c.strokeStyle = '#e8d3a8'; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(cx - 10, cy + 8); c.lineTo(cx + 10, cy - 8); c.stroke();
-      c.fillStyle = '#9c4a1c';
-      for (const k of [-5, 0, 5]) { c.beginPath(); c.arc(cx + k, cy - k * 0.8, 4, 0, Math.PI * 2); c.fill(); }
-      return;
-    case 'tacos':
-      c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(cx, cy + 5, 11, Math.PI, 0); c.fill();
-      c.fillStyle = '#5aa846'; c.fillRect(cx - 8, cy - 1, 16, 3);
-      c.fillStyle = '#c0392b'; c.fillRect(cx - 4, cy - 3, 3, 3); c.fillRect(cx + 2, cy - 3, 3, 3);
-      return;
-    case 'lemonade':
-      c.fillStyle = 'rgba(255, 236, 110, 0.95)'; rr(c, cx - 7, cy - 10, 14, 20, 3); c.fill();
-      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; rr(c, cx - 7, cy - 10, 14, 20, 3); c.stroke();
-      c.strokeStyle = '#e84f6b'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 2, cy - 8); c.lineTo(cx + 7, cy - 15); c.stroke();
-      return;
-    case 'churros':
-      c.strokeStyle = '#8a4f1d'; c.lineWidth = 5; c.lineCap = 'round';
-      for (const k of [-5, 1, 7]) { c.beginPath(); c.moveTo(cx + k - 3, cy + 9); c.lineTo(cx + k + 2, cy - 9); c.stroke(); }
-      c.lineCap = 'butt';
-      return;
-    default:
-      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
   }
 }
 

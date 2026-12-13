@@ -100,8 +100,10 @@ function validateLayout(v: VenueDef): void {
   // tutorial: fixed steps 1..3 (grill, table, cash) then pad steps continue the sequence up to arrowSteps
   const steps = L.pads.filter((p) => p.tutorialStep !== undefined).map((p) => p.tutorialStep as number).sort((a, b) => a - b);
   const want = Array.from({ length: balance.tutorial.arrowSteps - balance.tutorial.fixedSteps }, (_, i) => balance.tutorial.fixedSteps + 1 + i);
-  eq(steps.join(','), want.join(','), 'tutorialStep sequence');
-  const first = L.pads.find((p) => p.tutorialStep === balance.tutorial.fixedSteps + 1)!;
+  // onboarding arrows run in the first venue only (PRD §2.2); later venues have no tutorial pads (T17)
+  eq(steps.join(','), v.index === 1 ? want.join(',') : '', 'tutorialStep sequence');
+  // the first pad of every venue is the $30 table (× costMult): no requirements
+  const first = v.index === 1 ? L.pads.find((p) => p.tutorialStep === balance.tutorial.fixedSteps + 1)! : L.pads[0]!;
   eq(first.requires.length, 0, 'first tutorial pad has requirements');
   eq(first.cost, 30, 'PRD §2.2: table 2 pad $30');
 }

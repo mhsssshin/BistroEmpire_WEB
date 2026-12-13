@@ -86,6 +86,7 @@ export class Progress {
     // Golden Stars are never trusted from the save: recomputed from the venues' stars (T16)
     world.state.goldenStars = goldenStarsFrom(Object.values(s.venues).map((x) => x?.stars ?? 0));
     world.state.playBaseSec = s.playSec;
+    world.state.royaltyPerSec = s.royaltyPerSec;
     const vs = s.venues[def.id];
     world.loadVenue(def, vs ? venueStateFromSave(def, vs) : undefined);   // a first visit adds the seed cash
     return def;
@@ -102,9 +103,10 @@ export class Progress {
     s.tutorial = { done: w.tutorial.done, step: w.tutorial.step };
     s.stats.served = this.base.served + w.stats.served;
     s.stats.customersLeft = this.base.left + w.stats.leftSad;
-    s.autoIncomePerSec = world.autoIncomePerSec();
+    if (!world.viewOnly) s.autoIncomePerSec = world.autoIncomePerSec();
     s.goldenStars = w.goldenStars;
-    if (v && def) {
+    // a past venue being visited (T17) is view-only: neither it nor the current venue is written from the world
+    if (v && def && !world.viewOnly) {
       s.currentVenue = v.id;
       const prev: VenueSave = s.venues[v.id] ?? newVenueSave();
       s.venues[v.id] = {

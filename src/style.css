@@ -136,6 +136,21 @@ html, body {
   padding: 0.15em 0.4em; line-height: 1.15; background: #f2b632; }
 .upg-buy .m { font-size: 0.85em; }
 .upg-buy .c { font-weight: 900; white-space: nowrap; }
+.venue-swatch { width: 2.6em; height: 2.6em; flex: none; border-radius: 10px; color: #fff; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.venue-row.locked .venue-swatch { filter: saturate(0.6); }
+.venue-row.shown { outline: 3px solid #f2b632; }
+.venue-opening { align-items: stretch; text-align: center; max-width: min(92vw, 30em); overflow: hidden; }
+.vo-band { height: 0.6em; margin: -1.1em -1.4em 0.3em; }
+.vo-kicker { font-weight: 800; color: #8a4b12; }
+.vo-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3em; }
+.vo-dish { background: #f6e5c4; border-radius: 999px; padding: 0.1em 0.6em; font-weight: 700; }
+.visit-bar { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  top: calc(var(--safe-area-inset-top, 0px) + max(118px, calc(168px * var(--ui-scale, 1))));
+  display: flex; align-items: center; gap: 0.6em; padding: 0.2em 0.3em 0.2em 0.9em; border-radius: 999px;
+  background: rgba(30, 18, 8, 0.85); color: #fff; font-weight: 800; white-space: nowrap;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: max(18px, calc(22px * var(--ui-scale, 1))); }
+.visit-bar.hidden { display: none; }
 .staff-badge { width: 2.6em; height: 2.6em; flex: none; border-radius: 50%; color: #fff; font-weight: 900;
   display: flex; align-items: center; justify-content: center; font-size: 0.9em; }
 .staff-row .upg-buy { min-width: 4.2em; }

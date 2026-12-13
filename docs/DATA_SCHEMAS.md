@@ -104,6 +104,12 @@ export interface StarGoal { conds: readonly StarCond[] }
 Venue 1 (PRD v1.1 §3.2 G1): ★1 2 dishes · ★2 2 staff · ★3 4 dishes + 1 Runner · ★4 all dishes Lv 10 · ★5 all dishes
 Lv 25 + $250K banked here (the cash target is tuned with the venue length in T22).
 
+Venues 2–5 (T17, `src/data/venuesLater.ts`): built from a per-venue spec (station slot x, register x, door x, six
+tables, queue direction, decor) on venue 1's frame (shop front rows 0–1, counter row 2, lane row 3, door on the
+bottom edge, so the static art fits). The unlock chain and goals are venue 1's in venue-1 money (pads × costMult,
+★5 cash × priceMult). Hire pads sit at (1,4), (18,4), (18,8). Onboarding pads (`tutorialStep`) exist in venue 1
+only. Dish icons for all 20 menus: `ui/menuArt.ts`.
+
 ## 3. Stations and menu
 
 ```ts

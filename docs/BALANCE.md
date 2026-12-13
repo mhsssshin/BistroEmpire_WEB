@@ -55,8 +55,8 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 | Daily gems (rewarded) | +25◆, 5/day | PRD |
 | Crate | free every 4 h, ad every 2 h, 30◆ any time; 70/25/5 | PRD v1.1 |
 | Michelin | +10% global per level, 100/200/400/800/1600◆ | (tune) |
-| Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | (tune) |
-| Venue seed cash | 3 × first pad cost of the new venue × costMult | (tune) |
+| Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | T17: `100,000 × priceMult of the venue left`: V2 100K, V3 400K, V4 1.6M, V5 6.5M (tune, T22) |
+| Venue seed cash | 3 × first pad cost of the new venue × costMult | T17: V2 $360, V3 $1,440, V4 $5,850, V5 $22.5K |
 
 ### Venue 1 starting values (tune)
 A quick greedy model of the PRD formulas showed that with `baseCost ≈ 2 × basePrice` the bot buys something every ~9 s,

@@ -67,6 +67,8 @@ export interface WorldState {
   goldenStars: number;
   /** Total play seconds before this session (from the save): star times are playBaseSec + tick / 60. */
   playBaseSec: number;
+  /** Franchise royalty from past venues (T17): 5% of their staff income at leave, paid every tick. */
+  royaltyPerSec: number;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -86,6 +88,8 @@ export class World {
   venueDef: VenueDef | null = null;
   /** Walkable grid of the loaded venue (derived from venueDef + state, not hashed). */
   grid: Grid | null = null;
+  /** Visiting a past venue (T17): only the owner walks; no customers, purchases, stars or royalty — progress is untouched. */
+  viewOnly = false;
   /** Events since the last drain (UI/audio consume them once per frame). */
   private events: SimEvent[] = [];
 
@@ -97,7 +101,7 @@ export class World {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
-      rush: freshRush(), goldenStars: 0, playBaseSec: 0,
+      rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0,
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -158,6 +162,7 @@ export class World {
    */
   execute(cmd: Command): CommandResult {
     if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
+    if (this.viewOnly) return { ok: false };
     const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return { ok: false };
     return runCommand(cmd, { state: this.state, venue: v, def, emit: (e) => this.emit(e), hire: (r) => this.hire(r) });
@@ -271,12 +276,15 @@ export class World {
   tick(intent: MoveIntent = NO_INTENT): void {
     autoIncomeTick(this.state.autoIncome, this.state.tick);
     const rush = this.state.rush;
-    stepRush(rush, this.state.tick, this.state.tutorial.done && !!this.venueDef, this.rngs.rush, (e) => this.emit(e));
+    const rushOn = this.state.tutorial.done && !!this.venueDef && !this.viewOnly;
+    stepRush(rush, this.state.tick, rushOn, this.rngs.rush, (e) => this.emit(e));
     const p = this.state.player;
     if (p && this.grid) {
       this.prev.x = p.x; this.prev.y = p.y;
       stepPlayer(p, intent, this.grid, 1 / balance.fixedHz);
     }
+    if (this.viewOnly) { this.state.tick++; return; }
+    if (this.state.royaltyPerSec > 0) this.state.cash += this.state.royaltyPerSec / balance.fixedHz;
     const ctx = this.ctx();
     if (ctx && this.venueDef && p) this.interact(p, ctx);
     const sctx = ctx ? this.staffCtx(ctx) : null;

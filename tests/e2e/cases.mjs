@@ -912,6 +912,81 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `toast "${'Star 1'}", review for ★2 (break, P blocked, CONTINUE resumes), ★3 waits for the panel; reload keeps 3★ / 3 GS`];
   },
+  async E23(env) { // T17: five stars + fee → OPEN venue 2 (Venue Opening break, happytime, cash reset, GS/gems kept, royalty); visit venue 1 view-only; reload
+    const bad = [];
+    const p = await open(env, { query: 'seed=7', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const ve = () => be(p, () => window.__be.venues());
+    await p.evaluate(() => window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 3 }));
+    await p.evaluate(() => window.__be.step(1800));                     // staff income for the royalty snapshot
+    const ids = (await ve()).stations;
+    await p.evaluate((ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 25])), earned: 300000 }), ids);
+    await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(120);
+    const st = await be(p, () => window.__be.stars());
+    if (st.stars !== 5 || !st.review || !/Star 5 of 5/.test(st.review) || !/All 5 stars earned/.test(st.review)) bad.push('five stars ' + JSON.stringify(st));
+    if (st.review) { await p.click('#star-review .star-continue'); await p.waitForTimeout(60); }
+    await p.evaluate(() => window.__be.grantCash(50000));
+    await p.keyboard.press('Digit5'); await p.waitForTimeout(80);
+    let v = await ve();
+    const row = (id) => v.rows.find((r) => r.id === id);
+    if (!row('corner-diner') || row('corner-diner').enabled || !/OPEN/.test(row('corner-diner').btn)) bad.push('OPEN must wait for the fee ' + JSON.stringify(v.rows));
+    await p.evaluate(() => window.__be.grantCash(100000)); await p.waitForTimeout(80);
+    v = await ve();
+    if (!row('corner-diner')?.enabled) bad.push('OPEN not enabled with 5★ + fee ' + JSON.stringify(row('corner-diner')));
+    if (!/past|current/.test(row('street-cart')?.cls ?? '') || !/locked/.test(row('skyline-bistro')?.cls ?? '')) bad.push('rows ' + JSON.stringify(v.rows.map((r) => r.cls)));
+    await p.screenshot({ path: 'docs/screens/t17_venues_panel_821x462.png' });
+    const before = await ve();
+    const callsBefore = (await calls(p)).length;
+    await p.click('#panel-venues .venue-row[data-venue="corner-diner"] .venue-btn'); await p.waitForTimeout(150);
+    v = await ve();
+    const newCalls = (await calls(p)).slice(callsBefore);
+    if (v.shown !== 'corner-diner' || v.current !== 'corner-diner' || !v.opening || !/Cozy Corner Diner/.test(v.opening)) bad.push('opening ' + JSON.stringify(v));
+    if (Math.abs(v.cash - 360) > 1e-6 || v.gems !== before.gems || v.goldenStars !== before.goldenStars || !(v.royaltyPerSec > 0) || v.stars !== 0)
+      bad.push(`carry-over cash ${v.cash} gems ${before.gems}→${v.gems} GS ${before.goldenStars}→${v.goldenStars} royalty ${v.royaltyPerSec}`);
+    if (!newCalls.includes('happytime')) bad.push('no happytime: ' + newCalls.join(','));
+    if (lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStop') bad.push('opening is not a break');
+    // 5★ in venue 1 already reported 20% (= venue 1 done); the adapter only reports increases; context on open
+    if (!(await calls(p)).includes('progress:20') || !newCalls.includes('context')) bad.push('progress/context: ' + newCalls.join(','));
+    await p.screenshot({ path: 'docs/screens/t17_opening_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t17_opening_1920x1080.png' });
+    await p.click('#venue-opening .vo-continue'); await p.waitForTimeout(80);
+    if (lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStart') bad.push('CONTINUE did not resume');
+    await p.evaluate(() => window.__be.step(1200)); await p.waitForTimeout(120);
+    await p.screenshot({ path: 'docs/screens/t17_venue2_1920x1080.png' });
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t17_venue2_821x462.png' });
+    // visit venue 1: view-only, nothing changes, RETURN restores
+    const pre = await ve();
+    const saveBefore = await p.evaluate(() => { window.__be.save(true); return JSON.parse(window.__be.readSave()); });
+    await p.keyboard.press('Digit5'); await p.waitForTimeout(80);
+    await p.click('#panel-venues .venue-row[data-venue="street-cart"] .venue-btn'); await p.waitForTimeout(120);
+    v = await ve();
+    if (!v.viewOnly || v.shown !== 'street-cart' || v.current !== 'corner-diner' || !/view only/.test(v.visitBar ?? '')) bad.push('visit ' + JSON.stringify(v));
+    await p.evaluate(() => window.__be.step(1200)); await p.waitForTimeout(80);
+    await p.screenshot({ path: 'docs/screens/t17_visit_821x462.png' });
+    const mid = await ve();
+    if (Math.abs(mid.cash - pre.cash) > 1e-6) bad.push(`cash changed while visiting ${pre.cash} → ${mid.cash}`);
+    const saveMid = await p.evaluate(() => { window.__be.save(true); return JSON.parse(window.__be.readSave()); });
+    if (JSON.stringify(saveMid.venues) !== JSON.stringify(saveBefore.venues) || saveMid.currentVenue !== 'corner-diner') bad.push('visit changed the save');
+    await p.click('#visit-bar button'); await p.waitForTimeout(80);
+    v = await ve();
+    if (v.viewOnly || v.shown !== 'corner-diner' || v.visitBar) bad.push('RETURN ' + JSON.stringify(v));
+    // reload: still in venue 2 with royalty and Golden Stars
+    await p.evaluate(() => window.__be.save(true));
+    await p.reload(); await waitPlaying(p); await p.waitForTimeout(100);
+    v = await ve();
+    if (v.current !== 'corner-diner' || v.shown !== 'corner-diner' || v.goldenStars !== 5 || !(v.royaltyPerSec > 0)) bad.push('reload ' + JSON.stringify(v));
+    // look of venues 3–5 (test staging only)
+    for (const id of ['night-market', 'harbor-sushi', 'skyline-bistro']) {
+      await p.evaluate((id) => window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 3, venue: id }), id);
+      await p.evaluate(() => window.__be.step(900)); await p.waitForTimeout(120);
+      await p.screenshot({ path: `docs/screens/t17_${id}_821x462.png` });
+    }
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `5★ + fee → OPEN; diner opens with $360, GS ${before.goldenStars}, royalty ${pre.royaltyPerSec.toFixed(2)}/s, happytime; visit V1 view-only, save unchanged; reload in V2`];
+  },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];
     const p = await open(env, { query: 'muteAudio=true', viewport: { width: 821, height: 462 } });

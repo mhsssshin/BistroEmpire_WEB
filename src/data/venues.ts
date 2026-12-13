@@ -1,5 +1,6 @@
-// Venues (DATA_SCHEMAS §2, PRD §3.2). Venue 1 is complete; 2–5 are identity stubs (id, palette, menu) until T17.
+// Venues (DATA_SCHEMAS §2, PRD §3.2). Venue 1 is hand-made here; venues 2–5 are built in venuesLater.ts (T17).
 import { stationIdFor } from './stations';
+import { laterVenues } from './venuesLater';
 import type { VenueBase, VenueDef, VenueId } from './types';
 
 const stationsOf = (id: VenueId): VenueBase['stations'] =>
@@ -50,7 +51,7 @@ export const VENUE_1: VenueDef = {
     { conds: [{ kind: 'levels', level: 10 }] },
     { conds: [{ kind: 'levels', level: 25 }, { kind: 'earned', amount: 250_000 }] },
   ],
-  franchiseFee: 0, // TODO(T17): ≈ 6–10 min of venue 1 five-star income (BALANCE §2), set with the venue 2 layout
+  franchiseFee: 0, // the first venue is free; venue n's fee is paid from venue n−1 (venuesLater.ts)
   layout: {
     version: 1,
     size: { w: 20, h: 12 },
@@ -99,7 +100,7 @@ export const VENUE_1: VenueDef = {
   },
 };
 
-/** Venues 2–5: identity only (T17 adds layouts, seed cash and franchise fees). */
+/** Venues 2–5: identity (palette, menu, multipliers); venuesLater.ts adds layouts, seed cash, fees and goals. */
 export const VENUE_STUBS: readonly VenueBase[] = [
   { id: 'corner-diner', index: 2, nameKey: 'venue.corner-diner', priceMult: 4, costMult: 4, stations: stationsOf('corner-diner'),
     palette: { floor: '#f3e6cf', wall: '#7d1f2a', accent: '#d7263d', accent2: '#2e86ab', text: '#2a1416' } },
@@ -111,6 +112,6 @@ export const VENUE_STUBS: readonly VenueBase[] = [
     palette: { floor: '#ece8e1', wall: '#3b3a3f', accent: '#d4af37', accent2: '#8c6d3f', text: '#1d1c20' } },
 ];
 
-export const VENUES: readonly VenueDef[] = [VENUE_1];
+export const VENUES: readonly VenueDef[] = [VENUE_1, ...laterVenues(VENUE_STUBS)];
 export const ALL_VENUE_BASES: readonly VenueBase[] = [VENUE_1, ...VENUE_STUBS];
 export const venueById = (id: VenueId): VenueDef | undefined => VENUES.find((v) => v.id === id);

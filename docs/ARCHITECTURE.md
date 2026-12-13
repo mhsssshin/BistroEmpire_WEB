@@ -245,6 +245,15 @@ Stars == 5 && cash >= franchiseFee -> VENUES tab shows OPEN button
 OPEN -> confirm -> save (royalty snapshot for current venue) -> VenueOpening modal (preview, happytime())
 CONTINUE -> [midgame per 4.7] -> World.loadVenue(next, seedCash) -> save -> reportGameCompletedPercentage -> Playing
 ```
+T17 implementation (`app/venueFlow.ts`, DOM-free): OPEN (VENUES tab, `5`) captures the save, snapshots
+`autoIncomeAtLeave` of the venue left, sets `royaltyPerSec = 5% × Σ autoIncomeAtLeave` (paid by the World every tick
+and from the save on load), sets cash to 0 and loads the next venue fresh (which adds its seed cash), then opens the
+Venue Opening break (`ui/VenueOpening.ts`) and sends `happytime()`. The venue is loaded behind the modal so the card
+can show it. Gems, cards, Golden Stars and Michelin are World/save-wide and carry over. VISIT shows a past venue with
+`World.viewOnly` (only the owner walks: no customers, purchases, stars, rush or royalty; `execute` refuses);
+`Progress.capture` writes nothing of the venues while visiting; RETURN (visit bar or the VENUES tab) reloads the
+current venue from the save. `reportGameCompletedPercentage` = 20% × venues done + 4% × stars (boot, every star,
+open; the adapter keeps it monotonic); `setGameContext({venue, stars, cashLog10})` at the same moments.
 
 ## 5. Rendering
 - Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
