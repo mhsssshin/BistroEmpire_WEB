@@ -2,7 +2,7 @@
 
 - **Milestone:** M0
 - **Depends on:** T02
-- **Status:** todo
+- **Status:** done (5091944)
 
 ## Goal
 Wrap the CrazyGames SDK v3 behind one adapter with a stub for local/QA, add debug hooks and the release zip checker.
@@ -19,11 +19,11 @@ Wrap the CrazyGames SDK v3 behind one adapter with a stub for local/QA, add debu
 - `scripts/zip_release.mjs`: zip `dist/` with index.html at root → `release/bistro-empire-web-v<version>.zip`; fail on absolute asset paths, > 1,500 files, > 20 MB; print sizes
 
 ## Acceptance criteria
-- [ ] Real SDK script served locally (`environment=local`) initializes and the call log shows `init:local, loadingStart, loadingStop, gameplayStart`
-- [ ] On a foreign host or with the script blocked, the game still boots (stub, env `disabled`) within the 9 s guard
-- [ ] `requestAd` resolves exactly once for finished, every error code, a thrown exception, and a 60 s silent SDK
-- [ ] `data` uses SDK.data in crazygames/local and localStorage otherwise; `dataModuleDisabled` falls back with one warning
-- [ ] `npm run release` produces the zip and passes limits
+- [x] Real SDK script served locally (`environment=local`) initializes and the call log shows `init:local, loadingStart, loadingStop, gameplayStart`
+- [x] On a foreign host or with the script blocked, the game still boots (stub, env `disabled`) within the 9 s guard
+- [x] `requestAd` resolves exactly once for finished, every error code, a thrown exception, and a 60 s silent SDK
+- [x] `data` uses SDK.data in crazygames/local and localStorage otherwise; `dataModuleDisabled` falls back with one warning
+- [x] `npm run release` produces the zip and passes limits
 
 ## Tests to add or update
 - tests/adapter.test.ts (fake SDK objects for each env and ad outcome)

@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M0 Foundation in progress** (T01, T02 done). Last plan update: 2026-12-13.
+Status: **M0 Foundation done** (T01–T03; exit criteria green: blank venue `gameplayStart` ≈ 50 ms, `npm test`, `test:e2e` E00–E20, `release`). Next: M1 / T04. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -18,7 +18,7 @@ Status: **M0 Foundation in progress** (T01, T02 done). Last plan update: 2026-12
 ## M0 Foundation
 - [x] [T01 Project scaffold and guard rails](tasks/T01-scaffold.md) (404ccb3)
 - [x] [T02 Engine loop, fixed stepper, clock, RNG, stage](tasks/T02-engine-loop.md) (e381bcb)
-- [ ] [T03 CrazyGames adapter, stub, flags, test hooks, release zip](tasks/T03-sdk-adapter.md)
+- [x] [T03 CrazyGames adapter, stub, flags, test hooks, release zip](tasks/T03-sdk-adapter.md) (5091944)
 
 ## M1 Active Kitchen Core
 - [ ] [T04 Venue data model, Venue 1 layout, grid and renderer](tasks/T04-venue-world.md)
