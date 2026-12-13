@@ -28,7 +28,7 @@ export const balance = {
   input: { joystickRadius: 60, deadZone: 0.1 },
   /** Staff formulas (BALANCE §2, tune): cook time -5%/chef cook level, speed +6%/level, carry 1→5, upgrade cost ×1.6. */
   staff: {
-    cookPerLevel: 0.05, speedPerLevel: 0.06, carryMax: 5, upgradeGrowth: 1.6, runnerSpeed: 3.2, cashierSpeed: 3.0,
+    cookPerLevel: 0.05, speedPerLevel: 0.06, carryMax: 5, upgradeGrowth: 1.6, runnerSpeed: 2.6, cashierSpeed: 3.0,
     /** Cashier: seconds to settle a table (clear + carry the cash to the register pile) ÷ (1 + 0.08·lv) (T11, tune). */
     settleSec: 1.2, settlePerLevel: 0.08,
     /** Runner: ticks to pick up / hand over one dish (T11, tune). */

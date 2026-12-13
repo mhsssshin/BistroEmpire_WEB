@@ -80,7 +80,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ⬜ |
 | D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ⬜ |
 | D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ⬜ |
-| D9 | Balance targets B1–B16 | balance-report.json | ⬜ |
+| D9 | Balance targets B1–B16 | balance-report.json | ⬜ T15: V1 B1–B5, B13–B16 ✅ (40 seeds, `tests/balance-report.json`); B6 ❌ (T22); B7–B12 pending |
 | D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ✅ save.test (late-game fixture, corrupt raws), E17 |
 | D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ⬜ |
 | D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | ⬜ |

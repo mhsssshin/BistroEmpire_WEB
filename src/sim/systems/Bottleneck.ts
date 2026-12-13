@@ -2,8 +2,9 @@
 // stuck right now and names the worst stage, so the label can never change more than once per 2 s:
 //   kitchen — orders nobody has started cooking (demand not covered by pans, counters or hands)   → STAFF (chef)
 //   food    — dishes ready on the counter while their customers wait                            → STAFF (runner)
-//   tables  — CashStacks on tables (dirty tables) while customers queue or cash piles up          → STAFF (cashier)
-//   seats   — customers queueing and no table free or about to free up                           → new table pads
+//   tables  — CashStacks on tables (dirty tables), plus the queue when no table is free          → STAFF (cashier)
+//   seats   — customers queueing and no table free or about to free up, the seated guests mostly eating → table pads
+//             (mostly still waiting for food: the queue counts for the kitchen / food stage instead)
 // A stage is shown only when at least HINT_MIN customers/dishes/tables are stuck in it; ties go to the earlier stage
 // in the pipeline (seats, kitchen, food, tables). Observed state rather than the throughput model: it is what the
 // player can see, and it needs no averaging window.
@@ -61,10 +62,23 @@ export function evaluateBottleneck(v: BottleneckView): Hint | null {
     best.tables.target = dirty[0]!.id;
   }
   const free = v.tables.some((t) => t.unlocked && t.clean && t.cash === 0 && t.occupant === null);
+  // a queue in front of full tables, half or more of which only need clearing, waits for the clearing (T15)
+  const open = v.tables.filter((t) => t.unlocked).length;
+  if (queueing > 0 && !free && dirty.length > 0 && dirty.length * 2 >= open) best.tables.score += queueing;
   if (queueing > 0 && !free && dirty.length === 0) {
-    best.seats.score = queueing;
-    const pad = v.def.layout.pads.find((p) => p.effect.kind === 'unlock-table' && v.availablePads.includes(p.id));
-    best.seats.target = pad ? pad.id : 'door';
+    // Full tables whose guests mostly still wait for food are blocked by the kitchen or the delivery, not by seats:
+    // the queue then adds to the stage holding those guests (T15: the plain rule said "seats" almost always early on).
+    const seated = v.customers.filter((c) => c.table !== null && c.phase !== 'queueing' && c.phase !== 'leaving');
+    const hungry = seated.filter((c) => c.phase === 'ordering' || c.phase === 'waiting');
+    if (hungry.length * 2 > seated.length) {
+      const k: HintKind = best.food.score > best.kitchen.score ? 'food' : 'kitchen';
+      best[k].score += queueing;
+      if (!best[k].target) best[k].target = hungry.find((c) => c.order)?.order ?? v.def.stations[0] ?? '';
+    } else {
+      best.seats.score = queueing;
+      const pad = v.def.layout.pads.find((p) => p.effect.kind === 'unlock-table' && v.availablePads.includes(p.id));
+      best.seats.target = pad ? pad.id : 'door';
+    }
   }
   let pick: HintKind | null = null;
   for (const k of ORDER) if (best[k].score >= HINT_MIN && (pick === null || best[k].score > best[pick].score)) pick = k;

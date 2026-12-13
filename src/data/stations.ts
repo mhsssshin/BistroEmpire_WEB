@@ -4,10 +4,12 @@ import type { StationDef, VenueId } from './types';
 
 interface SlotNumbers { basePrice: number; baseCost: number; cookSec: number; eatSec: number; orderWeight: number }
 
-/** Venue 1 starting values (BALANCE §2, tune). eatSec and orderWeight are (tune). */
+/** Venue 1 starting values (BALANCE §2, tune; T15 balance bots: Skewers price 8 and cook 2.5 s, Tacos cost 160
+ * and cook 3.5 s). eatSec and orderWeight
+ * are (tune). */
 const SLOTS: [SlotNumbers, SlotNumbers, SlotNumbers, SlotNumbers] = [
-  { basePrice: 4, baseCost: 32, cookSec: 3.0, eatSec: 4, orderWeight: 1 },
-  { basePrice: 22, baseCost: 240, cookSec: 4.0, eatSec: 5, orderWeight: 1 },
+  { basePrice: 8, baseCost: 32, cookSec: 2.5, eatSec: 4, orderWeight: 1 },
+  { basePrice: 22, baseCost: 160, cookSec: 3.5, eatSec: 5, orderWeight: 1 },
   { basePrice: 180, baseCost: 2800, cookSec: 4.5, eatSec: 3, orderWeight: 1 },
   { basePrice: 1500, baseCost: 32000, cookSec: 5.0, eatSec: 4, orderWeight: 1 },
 ];

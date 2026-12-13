@@ -38,7 +38,7 @@ goldenStarPer_eff = 0.10 + franchiseMogul card points / 100
 | Station level cost | `baseCost × costMult × 1.15^Lv` | growth 1.15 (PRD) |
 | Dish price | `basePrice × priceMult × (1 + 0.25·Lv) × 2^m`, m = milestones reached among 10/25/50/100 | PRD |
 | Cook time | `cookSec / (1 + 0.05·chefCookLv) × (1 − sharpKnives)` | +5%/lv (tune) |
-| Staff speed | `baseSpeed × (1 + 0.06·speedLv) × (1 + quickFeet)` | tiles/s: player 4.0, runner 3.2, cashier 3.0 (tune) |
+| Staff speed | `baseSpeed × (1 + 0.06·speedLv) × (1 + quickFeet)` | tiles/s: player 4.0, runner 2.6 (T15), cashier 3.0 (tune) |
 | Runner carry | `1 + carryLv` (max 5) `+ bigTrays` | PRD 1→5 |
 | Staff upgrade cost | `baseCost × costMult × 1.6^lv` | growth 1.6 (tune) |
 | Hire cost n-th | table per role × costMult | (tune) |
@@ -60,15 +60,16 @@ far faster than the 20–40 s target; with base costs about 4× higher the caden
 
 | Station | Unlock pad | basePrice | baseCost | cookSec |
 |---|---|---|---|---|
-| Skewers | free (start) | 4 | 32 | 3.0 |
-| Tacos | 1,000 | 22 | 240 | 4.0 |
-| Lemonade | 12,000 | 180 | 2,800 | 4.5 |
-| Churros | 120,000 | 1,500 | 32,000 | 5.0 |
+| Skewers | free (start) | 8 | 32 | 2.5 |
+| Tacos | 600 | 22 | 160 | 3.5 |
+| Lemonade | 6,000 | 180 | 2,800 | 4.5 |
+| Churros | 60,000 | 1,500 | 32,000 | 5.0 |
 
 Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune).
 Venue 1 pad order and costs as implemented in T04 (`src/data/venues.ts`, all tune except `$30`):
-table 2 `$30` → table 3 `$150` / Chef `$400` → table 4 `$600` → Tacos `$1,000` → Runner `$2,500` → table 5 `$3,000`
-→ Cashier `$6,000` → Lemonade `$12,000` → table 6 `$15,000` → Churros `$120,000`.
+table 2 `$30` → table 3 `$150` / Chef `$150` → table 4 `$400` → Tacos `$600` → Runner `$800` → table 5 `$1,500`
+→ Cashier `$2,500` → Lemonade `$6,000` → table 6 `$8,000` → Churros `$60,000` (T15 balance bots; T04 values were
+400 / 600 / 1,000 / 2,500 / 3,000 / 6,000 / 12,000 / 15,000 / 120,000).
 Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second,
 body half-size 0.3 tiles for wall collision. Drag / joystick (T05): full speed at 60 logical px from the press point,
 dead zone 10% (speed ramps from 0 just outside it).
@@ -82,10 +83,10 @@ tuned with the balance bots in T15.
 Station purchases (T10): ×1 and ×10 buy exactly 1 / 10 levels (fewer only within 10 of the max level) or nothing;
 MAX buys as many as the wallet affords. Costs are summed level by level (`stationBulkCost`), so a bulk buy costs the
 same as single buys. Staff formulas live in `balance.staff` (cook −5%/lv, speed +6%/lv, carry max 5, upgrade ×1.6,
-runner 3.2 and cashier 3.0 tiles/s; tune). The expected tip in income/s is `tipChance × 25% × tipMult` of the price
+runner 2.6 (T15) and cashier 3.0 tiles/s; tune). The expected tip in income/s is `tipChance × 25% × tipMult` of the price
 (the `(1 + tipChance × tipMult)` in §1 is shorthand for this).
-Staff (T11, tune; before costMult): hires chef 400 / 1,500 / 15,000 / 150,000 (the first is the Chef pad), runner
-2,500 / 8,000 / 25,000 / 80,000 / 250,000 / 800,000, cashier 6,000 / 40,000 / 250,000. Upgrades: chef cook (10 lv,
+Staff (T11, tune; before costMult): hires chef 150 / 1,500 / 15,000 / 150,000 (the first is the Chef pad), runner
+800 / 8,000 / 25,000 / 80,000 / 250,000 / 800,000, cashier 2,500 / 40,000 / 250,000 (first hires = pad prices, T15). Upgrades: chef cook (10 lv,
 300 × 1.6^lv, −5% cook time/lv), runner speed (10 lv, 250 × 1.6^lv, +6%/lv) and carry (4 lv, 900 × 2.5^lv, +1 dish/lv),
 cashier speed (10 lv, 400 × 1.6^lv) and clear (10 lv, 400 × 1.6^lv, settle 1.2 s ÷ (1 + 0.08·lv)). Hand-over 0.15 s per
 dish. Chefs cook only for demand. Staff-only income (`autoIncomePerSec`): cash banked by cashiers from runner-served
@@ -94,8 +95,8 @@ Rush (T13, tune, `src/data/events.ts`): every 180 s, first at 240 s of session, 
 VIP Critic: 60 s window from arrival, sure tip (25% × 2), star bonus 1 (counted by T16).
 Cash stack tiers (T07, tune): 1–5 bundles at ≥ 0 / 15 / 60 / 250 / 1,000 × priceMult on the table.
 First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the first cash at ≈ 9.2 s (target ≤ 10 s).
-Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner
-≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
+Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad `$150`, first Runner
+`$800`, first Cashier `$2,500` (T15) so the first hire lands at 1:30–2:30 (good bot p10–p90 117–141 s).
 
 Venues 2–5 reuse the same relative structure × `priceMult = costMult` (4/16/65/250). Real acceleration between venues
 comes from Golden Stars (+50% after venue 1), cards and Michelin; venue length grows because star goals ask for more.
@@ -151,6 +152,18 @@ BOTS=good,admax VENUES=1,2 SEEDS=10 npm run balance   # subset (sandbox 2-min li
 - Output per row: percentiles for each target metric, pass/fail per ID, top bottleneck shares, purchase-gap histogram,
   venue time distribution, gem in/out, ads accepted.
 - The report is committed. `docs/QA_CHECKLIST.md` links the latest run (date, commit).
+
+T15 harness (`tests/balance/`): `bots.ts` (casual / good; admax and noad play as good until ads, gems and boosts exist),
+`estimate.ts` (the good bot's income model for "best income per cost"), `play.ts` (one session, metrics), `run.ts`
+(rows, report). Env `BOTS`, `VENUES`, `SEEDS` (40), `FROM`, `MINUTES` (30), `REPORT`. How rows are judged:
+B1/B2 p95 of the first serve / first table pad; B3 p10 ≥ 90 s and p90 ≤ 150 s; B4 median of per-seed median gaps
+(first 30 min, from the start of the session) and p95 of per-seed max gaps; B5 p10 of per-seed shares of 10-s samples
+where cash now + income banked in the next 40 s covers the cheapest next thing; B13 max gap over all seeds; B14 shares
+of the Bottleneck Hint over all shown hints (kitchen = cooking, food = delivery, tables = checkout); B15 sad leaves /
+arrivals. Rows that need later cards print as pending with the card. T15 result (40 seeds, V1): B1–B5, B13–B15 pass
+for every bot; **B6 fails** (the good bot has 8 of 11 Venue 1 pads at 30 min, Churros and the last table still far):
+Venue 1 length is tuned in T22 with stars (T16) and the venue flow (T17). The T15 hint fixes (full tables whose
+guests still wait count for kitchen/food; a queue in front of mostly dirty tables counts for tables) came from this run.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.

@@ -87,8 +87,8 @@ test('customers: paying puts a CashStack on the table and marks it Dirty; nobody
   const eat = ticks(stationById('v1-skewers')!.eatSec);
   for (let i = 0; i < eat; i++) w.tick();
   const tb = table(w, 'v1-t1');
-  const price = dishPrice(4, 1, 1, [10, 25, 50, 100]);
-  eq(price, 5, 'skewers Lv1 = 4 × 1.25');
+  const price = dishPrice(8, 1, 1, [10, 25, 50, 100]);
+  eq(price, 10, 'skewers Lv1 = 8 × 1.25 (T15 tuning)');
   assert(tb.cash === price || tb.cash === price * (1 + balance.tip.share), `cash ${tb.cash}`);
   eq(tb.clean, false, 'dirty');
   eq(tb.occupant, null);

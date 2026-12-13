@@ -12,7 +12,7 @@
     "build": "npm run typecheck && npm run check:purity && vite build",
     "test": "node tests/run.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
-    "balance": "node scripts/not_yet.mjs balance T15",
+    "balance": "node scripts/balance.mjs",
     "bench": "node scripts/not_yet.mjs bench T25",
     "release": "npm run build && node scripts/zip_release.mjs",
     "covers": "node scripts/not_yet.mjs covers T29",

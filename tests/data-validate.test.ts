@@ -33,7 +33,7 @@ test('data: stations — 20 unique ids, positive numbers, milestones, menu keys,
     assert(hasKey(s.menuKey), `${s.menuKey} missing in en`);
   }
   const v1 = STATIONS.filter((s) => s.venue === 'street-cart');
-  eq(v1.map((s) => `${s.basePrice}/${s.baseCost}/${s.cookSec}`).join(' '), '4/32/3 22/240/4 180/2800/4.5 1500/32000/5', 'BALANCE §2 V1 values');
+  eq(v1.map((s) => `${s.basePrice}/${s.baseCost}/${s.cookSec}`).join(' '), '8/32/2.5 22/160/3.5 180/2800/4.5 1500/32000/5', 'BALANCE §2 V1 values (T15)');
 });
 
 function validateLayout(v: VenueDef): void {

@@ -18,7 +18,7 @@ import { staffModel } from '../src/ui/staffModel';
 const SK = 'v1-skewers';
 
 test('chef: cooks only while there is demand, at cookSec / (1 + 0.05·cookLv); the player does not assist', () => {
-  eq(cookTicks(SK), 180); eq(cookTicks(SK, 10), 120); eq(cookTicks(SK, 4), 150);
+  eq(cookTicks(SK), 150); eq(cookTicks(SK, 10), 100); eq(cookTicks(SK, 4), 125);   // 2.5 s (T15)
   const w = staffedWorld(1, { chefs: 1, runners: 0, cashiers: 0, tables: 1, stations: 1 });
   w.state.spawner.nextIn = 1e9;                            // no customers: no demand
   for (let t = 0; t < 600; t++) w.tick(NO_INTENT);
@@ -202,7 +202,7 @@ test('staff panel model: first hire points at its pad, chefs wait for their stat
   w.state.cash = 5000;
   let rows = staffModel(w);
   deepEq(rows.map((r) => [r.role, r.count, r.cap, r.hire.reason]), [['chef', 0, 4, 'pad'], ['runner', 0, 6, 'pad'], ['cashier', 0, 3, 'pad']]);
-  deepEq(rows[1]!.pad, { id: 'v1-pad-runner-1', cost: 2500 });
+  deepEq(rows[1]!.pad, { id: 'v1-pad-runner-1', cost: 800 });
   w.state.venue!.hires = { chef: 1, runner: 1, cashier: 0 };
   w.state.cash = 9000;
   rows = staffModel(w);

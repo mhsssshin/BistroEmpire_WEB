@@ -6,10 +6,16 @@ import type { World } from '../../src/sim/World';
 
 const GRILL_SPOT = { x: 4.5, y: 3.3 };
 
+/** Walk toward (tx, ty): along the grid path to its tile (around tables), then straight to the exact spot. */
 export function steer(w: World, tx: number, ty: number, stopAt = 0.15): MoveIntent {
   const p = w.state.player!;
-  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-  return d <= stopAt ? makeIntent(0, 0) : makeIntent(dx / d, dy / d);
+  const from = { x: Math.floor(p.x), y: Math.floor(p.y) }, to = { x: Math.floor(tx), y: Math.floor(ty) };
+  const path = w.grid && (from.x !== to.x || from.y !== to.y) ? w.grid.findPath(from, to) : null;
+  let gx = tx, gy = ty;
+  if (path && path.length > 1) { const n = path[1]!; gx = n.x + 0.5; gy = n.y + 0.5; }
+  const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy);
+  if (gx === tx && gy === ty && d <= stopAt) return makeIntent(0, 0);
+  return d < 1e-6 ? makeIntent(0, 0) : makeIntent(dx / d, dy / d);
 }
 
 /**

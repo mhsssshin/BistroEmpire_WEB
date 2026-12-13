@@ -147,7 +147,7 @@ test('upgrades: a higher level raises the price customers pay at once', () => {
   w.state.cash = 1e5;
   w.execute({ kind: 'buyStation', station: 'v1-skewers', mode: 'x10' });
   eq(w.state.venue!.stationLevels['v1-skewers'], 11);
-  eq(dishPrice(st.basePrice, 11, VENUE_1.priceMult, st.milestones), 4 * 3.75 * 2);
+  eq(dishPrice(st.basePrice, 11, VENUE_1.priceMult, st.milestones), 8 * 3.75 * 2);
 });
 
 test('upgrades panel model: rows per station, prices, milestone progress, locked stations point at their pad', () => {
@@ -157,11 +157,11 @@ test('upgrades panel model: rows per station, prices, milestone progress, locked
   const rows = upgradesModel(w);
   deepEq(rows.map((r) => r.id), ['v1-skewers', 'v1-tacos', 'v1-lemonade', 'v1-churros']);
   const sk = rows[0]!;
-  eq(sk.locked, false); eq(sk.tier, 1); eq(sk.price, 4 * 5.25 * 2); eq(sk.nextPrice, 4 * 5.5 * 2);
+  eq(sk.locked, false); eq(sk.tier, 1); eq(sk.price, 8 * 5.25 * 2); eq(sk.nextPrice, 8 * 5.5 * 2);
   deepEq(sk.milestone, { at: 25, from: 10, frac: 7 / 15 });
   eq(sk.buy.x1.count, 0, '$100 < Lv17 cost'); close(sk.buy.x1.cost, 32 * 1.15 ** 17);
   const tacos = rows[1]!;
-  eq(tacos.locked, true); deepEq(tacos.unlockPad, { id: 'v1-pad-tacos', cost: 1000 });
+  eq(tacos.locked, true); deepEq(tacos.unlockPad, { id: 'v1-pad-tacos', cost: 600 });
   eq(tacos.buy.max.count, 0);
   w.state.venue!.stationLevels['v1-skewers'] = 100;
   const top = upgradesModel(w)[0]!;
