@@ -18,6 +18,9 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 |---|---|
 | purity.test.ts | forbidden imports/globals in sim/data (bad fixture fails) |
 | stepper.test.ts, rng.test.ts | tick counts across frame patterns; PRNG sequence and fork |
+| engine.test.ts | blur/hidden suspend, pause reasons, manual mode, FakeClock, EventBus |
+| adrunner.test.ts | AdBlocking: spinner/pause/gameplayStop on request, always released on adError/finish, busy |
+| release.test.ts | zip writer round trip, release hygiene checks (root index.html, SDK first, relative paths, limits) |
 | grid.test.ts | walkability, A*, path cache invalidation |
 | data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
 | customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
@@ -54,6 +57,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E00 | Smoke: canvas present, no console errors |
 | E00b | Resize 821×462 → 1920×1080 → 800×450 keeps 16:9 letterbox, static cache rebuilt |
 | E00c | SDK script blocked (route abort) → boots with stub within 10 s |
+| E08a | (M0) `?adfail=1`, `?adblock=1`, `?adsdisabled=1`, script blocked: `__be.requestAd` shows the spinner, pauses the sim and blocks the canvas; after `adError` the spinner is gone, ticks advance, clicks reach the canvas, `gameplayStop/Start` pair sent |
 | E01 | Boot → interactive (venue visible, input accepted) ≤ 5 s; `loadingStart, loadingStop, gameplayStart` in order; 0 clicks |
 | E02 | Scripted first loop: first serve ≤ 10 s, cash banked |
 | E02b | Onboarding arrows: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after |

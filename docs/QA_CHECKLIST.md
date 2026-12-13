@@ -19,8 +19,8 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## A. Technical
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ⬜ |
-| A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ⬜ |
+| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release (v0.1.0: 3 files, 20 KB) · E19 later |
+| A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
 | A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ⬜ / ⏳ |
 | A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ⬜ / ⏳ |
 | A5 | Mouse, keyboard and touch supported | E03, E13 | ⬜ |
@@ -45,7 +45,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | B7 | No custom fullscreen button | E19 | ⬜ |
 | B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
 | B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
-| B10 | Lands in gameplay immediately (0 clicks) | E01 | ⬜ |
+| B10 | Lands in gameplay immediately (0 clicks) | E01 | ✅ E01 (blank venue, gameplayStart ≈ 50 ms) |
 | B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ |
 | B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ⬜ |
 
@@ -55,8 +55,8 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | C1 | Only SDK ads | E19 + review | ⬜ |
 | C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ⬜ |
 | C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ⬜ |
-| C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ⬜ |
-| C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ⬜ |
+| C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ mechanism (E08a, E20, adrunner.test) · offers in T23 |
+| C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ✅ mechanism (E08a, adapter.test) · offers in T23 |
 | C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ⬜ |
 | C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ⬜ |
 | C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ⬜ |

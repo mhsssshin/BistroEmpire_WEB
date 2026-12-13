@@ -32,7 +32,7 @@ Prerequisites: Node ≥ 20, then `npm install` and `npx playwright install chrom
 | `npm run build` | typecheck + purity + `vite build` → `dist/` (relative paths) |
 | `npm test` | Node unit/sim tests (`tests/**/*.test.ts`, bundled with esbuild); `ONLY=<regex>` filters |
 | `npm run test:e2e` | Playwright Chromium against `dist/` (`ONLY=<regex>`, `REPORT=<path>` for chunked runs) |
-| `npm run release` | build + `scripts/zip_release.mjs` → `release/bistro-empire-web-v<version>.zip` |
+| `npm run release` | build + `scripts/zip_release.mjs` → `release/bistro-empire-web-v<version>.zip` (index.html at the zip root = the CrazyGames HTML5 upload; fails on absolute URLs, > 1,500 files, > 20 MB) |
 | `npm run balance` / `bench` / `covers` / `preview:record` | placeholders until their task cards (T15, T25, T29) |
 
 ## Doc map / 문서 지도

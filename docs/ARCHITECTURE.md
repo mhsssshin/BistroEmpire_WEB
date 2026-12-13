@@ -22,6 +22,7 @@ src/
   sdk/
     CrazyGamesAdapter.ts   the only code touching window.CrazyGames (§8)
     SdkStub.ts             stub with QA flags (?adfail, ?adblock, ?adsdisabled, ?adfast, ?muteAudio)
+    types.ts               the SDK v3 surface we use (RawSdk), AdKind/AdResult/AdErrorCode, SdkEnv
   sim/                     PURE (no DOM, no wall clock, no Math.random)
     World.ts               owns state, rng, tick(); composes systems below
     state.ts               SimState type (serializable subset -> save)
@@ -50,10 +51,13 @@ src/
     locales/en.ts ko.ts    string tables
   app/
     AppStateMachine.ts     top-level states (§4.1)
+    AdRunner.ts            AdBlocking state (M0): spinner + pause + gameplayStop around requestAd, always released
     AdFlow.ts              rewarded/midgame orchestration (§4.7), pacing rules
     Progression.ts         venue transition, Star Review, reportGameCompletedPercentage, setGameContext
     Daily.ts               daily reset, login calendar, daily ad cap, free crate timer (wall clock)
   ui/
+    BlankVenue.ts          M0 placeholder floor (replaced by Renderer in T04)
+    Blocker.ts             #blocker spinner toggle
     Renderer.ts            layers: static (cached) floor/walls/furniture; dynamic agents/food/cash; FX; world labels
     Camera.ts              follow player with dead zone; clamp to venue bounds
     Hud.ts                 DOM HUD (cash, gems, $/s, star bar + next goal, mission badge, investor badge, mute, pause)
@@ -250,6 +254,12 @@ interface CrazyGamesAdapter {
   readonly calls: string[];                   // call log for tests (window.__be.sdk.calls)
 }
 ```
+Implementation: `src/sdk/CrazyGamesAdapter.ts`. Browser globals come in through an `AdapterHost` (SDK getter, storage,
+timers) so the adapter runs in Node tests with fake SDKs and fake timers (`tests/adapter.test.ts`). SDK docs re-checked
+2026-12-13: `disabled` env resolves `init()` after ~7 s (inside our 9 s guard); `adError` codes `unfilled`, `adblock`,
+`adCooldown`, `adsDisabled`, `other` (unknown codes map to `other`); `SDK.data` is synchronous and throws
+`dataModuleDisabled` when the portal toggle is off; `reportGameCompletedPercentage`, `setGameContext`, `isOfflineMode`
+live on `SDK.game`.
 Rules: every method wraps the SDK in try/catch; `data` uses `SDK.data` in `crazygames`/`local`, localStorage otherwise
 (and as fallback when `SDK.data` throws `dataModuleDisabled`, logging a warning once). The stub honours the QA flags.
 

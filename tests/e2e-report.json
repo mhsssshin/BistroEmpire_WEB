@@ -2,13 +2,43 @@
  "E00": {
   "pass": true,
   "detail": "canvas 1280x720 errors=0",
-  "ms": 752,
-  "at": "2026-12-13T12:51:56.839Z"
+  "ms": 774,
+  "at": "2026-12-13T13:00:34.908Z"
  },
  "E00b": {
   "pass": true,
   "detail": "ok: 821x462, 1920x1080, 800x450, 1000x700, 1400x500 @1; 907x510, 1216x684 @2/@3",
-  "ms": 2745,
-  "at": "2026-12-13T12:51:59.584Z"
+  "ms": 2790,
+  "at": "2026-12-13T13:00:37.699Z"
+ },
+ "E00c": {
+  "pass": true,
+  "detail": "ready 46 ms env=disabled adsAvailable=false errors=0",
+  "ms": 223,
+  "at": "2026-12-13T13:00:37.923Z"
+ },
+ "E01": {
+  "pass": true,
+  "detail": "gameplayStart at 45 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 111,76,49; errors=0",
+  "ms": 738,
+  "at": "2026-12-13T13:00:38.662Z"
+ },
+ "E08a": {
+  "pass": true,
+  "detail": "nosdk=1&adfail=1→unfilled; nosdk=1&adblock=1→adblock; nosdk=1&adsdisabled=1→adsDisabled; sdk-blocked→adsDisabled",
+  "ms": 3234,
+  "at": "2026-12-13T13:00:41.896Z"
+ },
+ "E18": {
+  "pass": true,
+  "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +18; lifecycle unchanged true",
+  "ms": 1996,
+  "at": "2026-12-13T13:00:43.893Z"
+ },
+ "E20": {
+  "pass": true,
+  "detail": "boot init:local,loadingStart,data.getItem,loadingStop,gameplayStart | ad {\"ok\":true} gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart | env local data sdk | errors=0",
+  "ms": 5634,
+  "at": "2026-12-13T13:00:49.528Z"
  }
 }

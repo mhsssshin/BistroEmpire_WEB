@@ -1,0 +1,59 @@
+// window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
+import type { Clock } from '../core/Clock';
+import { FakeClock } from '../core/Clock';
+import type { Engine } from '../core/Engine';
+import type { SaveManager, SaveV1 } from '../core/SaveManager';
+import type { AdRunner } from '../app/AdRunner';
+import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
+import type { AdKind, AdResult } from '../sdk/types';
+import type { World } from '../sim/World';
+import type { Flags } from './flags';
+
+/** Filled in as boot progresses; hooks read it lazily so they work at every boot stage. */
+export interface AppRefs {
+  flags: Flags;
+  sdk: CrazyGamesAdapter;
+  phase: 'init' | 'loading' | 'playing';
+  bootMs: number | null;
+  /** performance.now() (ms since navigation start) when gameplayStart was sent. */
+  readyAt: number | null;
+  engine?: Engine;
+  world?: World;
+  clock?: Clock;
+  saves?: SaveManager;
+  save?: SaveV1;
+  ads?: AdRunner;
+}
+
+export function installHooks(app: AppRefs): void {
+  const api = {
+    flags: app.flags,
+    get sdk() {
+      const s = app.sdk;
+      return { calls: s.calls, env: s.env, adsAvailable: s.adsAvailable, adblock: s.adblock, dataBackend: s.dataBackend,
+        playing: s.isPlaying, locale: s.locale, deviceType: s.deviceType, muteAudio: s.muteAudio };
+    },
+    state() {
+      const e = app.engine, w = app.world;
+      return {
+        phase: app.phase, bootMs: app.bootMs, readyAt: app.readyAt,
+        tick: w ? w.tickCount : 0, hash: w ? w.hash() : '', frames: e ? e.frames : 0,
+        paused: e ? e.paused : false, suspended: e ? e.suspended : false, live: e ? e.live : false,
+        blocking: app.ads ? app.ads.blocking : false,
+        seed: w ? w.seed : null, now: app.clock ? app.clock.now() : null,
+      };
+    },
+    step(n: number) { app.engine?.step(Math.max(0, Math.floor(n))); return app.world?.tickCount ?? 0; },
+    setClock(ms: number) {
+      if (app.clock instanceof FakeClock) { app.clock.set(ms); return true; }
+      console.warn('__be.setClock needs ?clock=<epoch ms>');
+      return false;
+    },
+    requestAd(kind: AdKind): Promise<AdResult> {
+      return app.ads ? app.ads.run(kind) : Promise.resolve({ ok: false, code: 'other' });
+    },
+    save(force = true) { return app.saves && app.save ? app.saves.save(app.save, force) : false; },
+    readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
+  };
+  (window as unknown as { __be: typeof api }).__be = api;
+}
