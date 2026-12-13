@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M2 Automation & Economy done** (M0, M1, M2 done). Next: T16 (M3). Last plan update: 2026-12-13.
+Status: M3 in progress (M0–M2 done). Next: T17. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -37,7 +37,7 @@ Status: **M2 Automation & Economy done** (M0, M1, M2 done). Next: T16 (M3). Last
 - [x] [T15 Balance bot harness v1](tasks/T15-balance-v1.md) (db72db5)
 
 ## M3 Progression & Retention
-- [ ] [T16 Stars, Golden Stars, Star Review, next goal](tasks/T16-stars.md)
+- [x] [T16 Stars, Golden Stars, Star Review, next goal](tasks/T16-stars.md) (bac35ea)
 - [ ] [T17 Venues 2–5, transition, royalty, VENUES tab](tasks/T17-venues.md)
 - [ ] [T18 Offline earnings](tasks/T18-offline.md)
 - [ ] [T19 Cards and crates](tasks/T19-cards.md)
