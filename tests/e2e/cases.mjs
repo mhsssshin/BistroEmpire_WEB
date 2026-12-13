@@ -531,4 +531,83 @@ export const cases = {
     await q.ctx.close();
     return [bad.length === 0, bad.join('; ') || `pause: ticks +${frozen} while open, Escape inert, resume +${resumed}; lifecycle ${l.join(',')}; mute saved; SDK mute locked`];
   },
+  async E17(env) { // T09: save/reload restores progress; corrupt save → backup + fresh start, no crash
+    const bad = [];
+    const p = await open(env, { query: 'seed=4' });
+    await waitPlaying(p);
+    const unlock = async (pad, x, y, ticks) => {
+      await p.evaluate(([px, py]) => window.__be.teleport(px, py), [x, y]);
+      for (let t = 0; t < ticks; t += 10) {
+        await p.evaluate(() => window.__be.step(10));
+        const pr = await be(p, () => window.__be.progress());
+        if (pad && pr.padsDone.includes(pad)) return t;
+      }
+      return -1;
+    };
+    await p.evaluate(() => window.__be.grantCash(200));
+    const callsBefore = (await calls(p)).length;
+    const t1 = await unlock('v1-pad-table-2', 8.5, 6.5, 600);
+    await p.waitForTimeout(150);                               // a render frame drains PadUnlocked → save
+    const afterUnlock = (await calls(p)).slice(callsBefore);
+    if (t1 < 0) bad.push('pad not unlocked');
+    if (!afterUnlock.includes('data.setItem')) bad.push('no data.setItem after the unlock: ' + afterUnlock.join());
+    await unlock(null, 12.5, 6.5, 30);                         // part-pay the $150 table pad
+    await p.evaluate(() => window.__be.teleport(10.5, 8.5));
+    await p.evaluate(() => window.__be.step(2));
+    await p.keyboard.press('KeyM');
+    await p.waitForTimeout(80);
+    const before = await be(p, () => window.__be.progress());
+    await p.evaluate(() => window.__be.save(true));
+    const info = await be(p, () => window.__be.saveInfo());
+    // leave the page normally (pagehide writes) and come back
+    await p.reload();
+    await waitPlaying(p);
+    await p.waitForTimeout(100);
+    const after = await be(p, () => window.__be.progress());
+    const pick = (o) => JSON.stringify({ cash: +o.cash.toFixed(6), gems: o.gems, padsDone: o.padsDone, padPaid: o.padPaid,
+      hires: o.hires, tables: o.tables, step: o.tutorial.step, done: o.tutorial.done, muted: o.muted });
+    if (pick(before) !== pick(after)) bad.push(`restore\n  before ${pick(before)}\n  after  ${pick(after)}`);
+    if (!(before.padPaid['v1-pad-table-3'] > 0)) bad.push('no partial payment to check');
+    // corrupt the stored save: the game must start fresh and keep the raw string as a backup
+    // (written by an init script of a new page, after this page's own pagehide save)
+    bad.push(...p.errs);
+    const url = p.url();
+    await p.close();
+    await p.ctx.addInitScript(() => { localStorage.setItem('bistro_empire_save_v1', '{"v":1,"wallet":{"cash":12'); });
+    const q = await p.ctx.newPage();
+    const qerrs = [];
+    q.on('pageerror', (e) => qerrs.push('pageerror: ' + e.message));
+    await q.goto(url);
+    const ok2 = await waitPlaying(q);
+    const fresh = await be(q, () => window.__be.progress());
+    const backup = await q.evaluate(() => localStorage.getItem('bistro_empire_save_backup'));
+    if (ok2 === null) bad.push('did not start after a corrupt save');
+    if (fresh.padsDone.length !== 0 || fresh.cash !== 20) bad.push(`not a fresh save: ${JSON.stringify(fresh.padsDone)} $${fresh.cash}`);
+    if (backup !== '{"v":1,"wallet":{"cash":12') bad.push('backup missing: ' + backup);
+    bad.push(...qerrs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `unlock → data.setItem; reload restored ${pick(after)}; save ${info.size} B; corrupt → backup + fresh`];
+  },
+
+  async E17b(env) { // T09: real SDK v3 in local mode (needs network): data.setItem in the call log after an unlock
+    const p = await open(env, { defaults: false, sdk: 'real', query: 'test=1&manual=1&seed=4' });
+    const ready = await waitPlaying(p, 15000);
+    if (ready === null) { await p.ctx.close(); return [false, 'did not reach gameplayStart (no network?) errors=' + p.errs.join(' | ')]; }
+    const s = await be(p, () => window.__be.sdk);
+    await p.waitForTimeout(1100);                              // past the 1 s write window of any boot-time write
+    const n0 = (await calls(p)).length;
+    await p.evaluate(() => { window.__be.grantCash(100); window.__be.teleport(8.5, 6.5); });
+    let done = false;
+    for (let t = 0; t < 400 && !done; t += 10) {
+      await p.evaluate(() => window.__be.step(10));
+      done = (await be(p, () => window.__be.progress())).padsDone.includes('v1-pad-table-2');
+    }
+    await p.waitForTimeout(200);
+    const tail = (await calls(p)).slice(n0);
+    const stored = await p.evaluate(() => window.__be.readSave());
+    const ok = done && s.env === 'local' && s.dataBackend === 'sdk' && tail.includes('data.setItem')
+      && !!stored && JSON.parse(stored).venues['street-cart'].padsDone.includes('v1-pad-table-2') && p.errs.length === 0;
+    await p.ctx.close();
+    return [ok, `env ${s.env} data ${s.dataBackend}; unlocked ${done}; calls after: ${tail.join(',')}; errors=${p.errs.join(' | ') || 0}`];
+  },
 };

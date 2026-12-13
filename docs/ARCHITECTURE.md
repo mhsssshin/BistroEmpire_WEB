@@ -252,6 +252,11 @@ CONTINUE -> [midgame per 4.7] -> World.loadVenue(next, seedCash) -> save -> repo
   also debounces).
 - `lastSavedAt` and `autoIncomePerSec` are written on every save (used by offline calc).
 - Never store derived values that can be recomputed (income/s for display, star progress) except the two above.
+- Implementation (T09): `core/SaveManager.ts` (load/migrate/sanitize/backup, ≤ 1 write/s, 30 KB budget warning),
+  `app/progress.ts` (`Progress.apply/capture` maps the save onto a fresh World and back; `Autosave` runs the policy:
+  sim-time 15 s period so pauses and ads do not count, `request()` on `SAVE_EVENTS`/settings, `flushNow()` on
+  pagehide/hidden). Lifetime counters are the saved base plus this session's World stats. A visit always restarts
+  with an empty venue: customers, pans and uncollected table cash are not saved; tables come back from their pads.
 
 ## 8. SDK adapter contract
 

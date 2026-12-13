@@ -1,0 +1,11 @@
+{"v":1,"createdAt":1765500000000,"lastSavedAt":1765580000000,"seed":9,"playSec":60,
+ "settings":{"userMute":false,"locale":"fr"},"tutorial":{"done":false,"step":2},
+ "wallet":{"cash":10,"gems":0,"lifetimeCash":10,"lifetimeGems":0},
+ "currentVenue":"moon-base",
+ "venues":{"moon-base":{"stars":5},"street-cart":{"padsDone":["v1-pad-table-2","v9-pad-rocket","v1-pad-table-2"],
+   "padPaid":{"v1-pad-table-2":30,"ghost-pad":5},"stationLevels":{"v1-skewers":3,"v2-fries":9,"__proto__x":1},
+   "staff":{"chef":{"v1-skewers":{"speed":1,"cook":2},"v5-lobster":{"speed":9,"cook":9}},"runner":[],"cashier":[]},"earned":10}},
+ "cards":{"Bad Id!":{"level":1,"dupes":0},"ok-card":{"level":3,"dupes":1}},
+ "achievements":{"../x":{"progress":1,"claimed":true}},
+ "daily":{"date":"2026-12-13","adGemsUsed":0,"missions":[{"id":"serve-30","progress":1,"claimed":false},{"id":42}],"loginDay":1,"lastLoginDate":"2026-12-13"},
+ "season":{"index":1,"mult":1.5},"junk":{"a":1}}

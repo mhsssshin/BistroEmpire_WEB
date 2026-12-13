@@ -1,0 +1,11 @@
+{"v":1,"createdAt":1765500000000,"lastSavedAt":1765580000000,"seed":1e999,"playSec":-1e999,
+ "settings":{"userMute":1,"locale":null},
+ "tutorial":{"done":"true","step":"NaN"},
+ "wallet":{"cash":1e999,"gems":-5,"lifetimeCash":"NaN","lifetimeGems":null},
+ "currentVenue":"street-cart",
+ "venues":{"street-cart":{"stars":1e999,"starClaimedAt":["x",-3],"padsDone":"all","padPaid":{"v1-pad-runner-1":1e999,"v1-pad-tacos":-4},
+   "stationLevels":{"v1-skewers":1e999,"v1-tacos":-2,"v1-lemonade":2.7},"staff":{"chef":"none","runner":[{"speed":"fast"}],"cashier":null},"earned":-1e999}},
+ "goldenStars":1e999,"michelinLevel":-1,"cards":{"lucky-ladle":{"level":-1e999,"dupes":"x"}},
+ "crates":{"freeReadyAt":1e999,"adReadyAt":-1,"opened":0.5},"boost":{"remainingTicks":-1e999},"investor":null,
+ "daily":{"date":"tomorrow","adGemsUsed":1e999,"missions":"none","loginDay":null,"lastLoginDate":5},
+ "achievements":[1,2],"autoIncomePerSec":1e999,"royaltyPerSec":-1,"stats":{"served":-1,"customersLeft":1e999}}

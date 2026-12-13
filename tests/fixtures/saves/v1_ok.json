@@ -1,1 +1,16 @@
-{"v":1,"createdAt":1765500000000,"lastSavedAt":1765580000000,"seed":12345,"playSec":321.5,"settings":{"userMute":true,"locale":"ko"}}
+{"v":1,"createdAt":1765500000000,"lastSavedAt":1765580000000,"seed":12345,"playSec":321.5,
+ "settings":{"userMute":true,"locale":"ko"},
+ "tutorial":{"done":true,"step":5},
+ "wallet":{"cash":87.5,"gems":12,"lifetimeCash":640.25,"lifetimeGems":12},
+ "currentVenue":"street-cart",
+ "venues":{"street-cart":{"stars":1,"starClaimedAt":[250],"padsDone":["v1-pad-table-2","v1-pad-tacos"],
+   "padPaid":{"v1-pad-runner-1":120},"stationLevels":{"v1-skewers":7,"v1-tacos":2,"v1-lemonade":0,"v1-churros":0},
+   "staff":{"chef":{},"runner":[],"cashier":[]},"earned":640.25}},
+ "goldenStars":1,"michelinLevel":0,
+ "cards":{"lucky-ladle":{"level":2,"dupes":3}},
+ "crates":{"freeReadyAt":1765590000000,"adReadyAt":0,"opened":2},
+ "boost":{"remainingTicks":1800},"investor":{"readyAt":1765581000000},
+ "daily":{"date":"2026-12-13","adGemsUsed":1,"missions":[{"id":"serve-30","progress":12,"claimed":false}],"loginDay":2,"lastLoginDate":"2026-12-13"},
+ "achievements":{"first-table":{"progress":1,"claimed":true}},
+ "autoIncomePerSec":0,"royaltyPerSec":0,
+ "stats":{"served":118,"customersLeft":3,"adsWatched":1,"rushes":0}}

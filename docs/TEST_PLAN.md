@@ -39,7 +39,7 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | offline.test.ts | FakeClock: <5 min, 2 h, 30 h cap, backwards clock, card bonuses |
 | cards.test.ts | odds (100k rolls ±0.5%), merge costs, overflow gems, passives |
 | missions.test.ts, daily.test.ts | draw rules, progress, local-midnight reset, clock tamper |
-| save.test.ts | round trip, migrations, sanitize fixtures, ≤ 30 KB |
+| save.test.ts | round trip, migrations, sanitize fixtures (NaN/Infinity, future timestamps, unknown ids, corrupt raws → backup), world reload restores cash/gems/pads/paid/levels/staff/settings/tutorial, lifetime counters across sessions, autosave policy (15 s sim time, request coalesced ≤ 1/s, forced on leave), unlock → write, same save ⇒ same hash, late-game save ≤ 30 KB |
 | adapter.test.ts | env selection, init timeout, ad outcome matrix (finished, unfilled, adblock, adCooldown, adsDisabled, other, throw, silent 60 s), data fallback |
 | adflow.test.ts | offer enablement rules (tutorial, cooldowns, caps, boost ≤ 10 min, unavailable), reward only on finish, midgame pacing (session < 180 s, tutorial, 30 s after rewarded) |
 | audio-mute.test.ts | effectiveMute truth table incl. SDK change listener |
@@ -52,7 +52,8 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 - Replay with frame patterns: fixed 30, 60, 144, 165, 240 Hz; random 50–200 Hz jitter (seeded); one 0.3 s hitch.
 - Pass: per-tick `hash(state)` identical to the 60 Hz baseline for every pattern; boost timer, rush timer, cook
   progress, spawn times identical.
-- Also: save at tick N, load, continue ⇒ same hash as an uninterrupted run (save/load determinism).
+- Also: save/load determinism. A visit restarts with an empty venue by design (customers and pans are not saved), so
+  the check is: the same save loaded twice + the same inputs ⇒ the same hash (save.test, T09).
 
 ## 3. Balance
 Defined in `docs/BALANCE.md` §3 (B1–B16). The report includes the commit SHA and date; QA_CHECKLIST links it.
@@ -84,7 +85,8 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E14 | 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |
 | E15 | Inside a CrazyGames-style iframe (907×510) resized after load: no errors, layout correct |
 | E16 | (T08) Pause menu via `P` and ‖: ticks frozen, Escape does nothing, Resume/✕ resume; lifecycle `gameplayStop, gameplayStart` ×2; `M` and the HUD button mute, saved; `?muteAudio=true` cannot be overridden; screenshot `t08_pause_1280x720.png` |
-| E17 | Save/reload: pads, levels, staff, cash, gems, settings restored |
+| E17 | (T09) Save/reload: pad unlock → `data.setItem`; reload restores cash, pads, partial pad payment, tables, tutorial, mute; corrupt stored save → raw kept under the backup key, fresh start, no errors |
+| E17b | (T09) Real SDK v3 in local mode (network): `data.setItem` in the call log after a pad unlock, stored save contains the pad |
 | E18 | Window blur / visibility hidden freezes sim (tick counter) without SDK calls; focus resumes |
 | E19 | Hygiene: no absolute URLs except the SDK, no `<a>` tags, no fullscreen API use, file count, size |
 | E20 | Real SDK v3 in local mode: call log `init:local, loadingStart, data.getItem, loadingStop, gameplayStart, …, requestAd:rewarded, adStarted, adFinished, gameplayStart`, `data.setItem` after unlock, zero page errors |

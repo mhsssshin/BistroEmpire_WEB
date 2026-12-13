@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T08
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Persist progress through the Data module with a versioned, migratable, crash-proof save.
@@ -17,10 +17,10 @@ Persist progress through the Data module with a versioned, migratable, crash-pro
 - `tests/fixtures/saves/` (valid v1, corrupt JSON, NaN fields, future lastSavedAt, unknown ids)
 
 ## Acceptance criteria
-- [ ] Reload restores cash, gems, pads, levels, staff, settings, tutorial state
-- [ ] Corrupt saves never crash; raw string kept under the backup key; a fresh save starts
-- [ ] Serialized size of a late-game save ≤ 30 KB
-- [ ] With the real SDK in local mode, `data.setItem` appears in the call log after an unlock
+- [x] Reload restores cash, gems, pads, levels, staff, settings, tutorial state
+- [x] Corrupt saves never crash; raw string kept under the backup key; a fresh save starts
+- [x] Serialized size of a late-game save ≤ 30 KB
+- [x] With the real SDK in local mode, `data.setItem` appears in the call log after an unlock
 
 ## Tests to add or update
 - tests/save.test.ts (round-trip, migration chain, sanitize cases, size)

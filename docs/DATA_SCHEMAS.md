@@ -257,7 +257,8 @@ export interface VenueSave {
   stars: number;                         // 0..5
   starClaimedAt: number[];               // playSec when each star was earned (for Star Review stats)
   padsDone: PadId[];
-  stationLevels: Record<StationId, number>;   // 0 = locked
+  padPaid: Record<PadId, number>;        // (T08) cash already paid into unfinished pads, ≤ pad price
+  stationLevels: Record<StationId, number>;   // 0 = locked; the venue's first station is always ≥ 1 on load
   staff: { chef: Record<StationId, { speed: number; cook: number }>;
            runner: { speed: number; carry: number }[];
            cashier: { speed: number; settle: number }[] };
@@ -265,6 +266,12 @@ export interface VenueSave {
   autoIncomeAtLeave?: number;            // snapshot for royalty
 }
 ```
-Size target ≤ 30 KB. Migration chain lives in `src/core/SaveManager.ts` (`migrations: Record<number, (o) => o>`).
+Staff: a hire pad adds one entry (`runner`/`cashier` arrays; chefs fill the venue's stations in menu order, one per
+station) with every upgrade level 0; T11 adds the levels. Table unlocks are not stored: they follow `padsDone`.
+Size target ≤ 30 KB (a late-game save with 5 full venues, 60 cards and 60 achievements is checked in save.test). Migration chain lives in `src/core/SaveManager.ts` (`migrations: Record<number, (o) => o>`).
 Sanitize rules: clamp levels to ranges, drop unknown ids, non-finite numbers → defaults, `lastSavedAt` in the future →
-now. Unit-tested with fixtures in `tests/fixtures/saves/`.
+now. Details (T09): unknown venues/pads/stations are dropped against the data tables; cards, missions and achievements
+(data from T19–T20) keep ids matching `^[a-z0-9][a-z0-9-]{0,47}$`, ≤ 256 entries; `createdAt` ≤ now; crate timers ≤ now
++ 7 days, investor ≤ now + 1 day; pad payments above the price are clamped, on done pads dropped; duplicates in
+`padsDone` removed; unknown keys dropped. Fixtures: `v1_ok`, `v1_m0` (settings-only M0 save), `v1_dirty`, `v1_nan`,
+`v1_future`, `v1_unknown_ids`, `corrupt` (raw strings that must be backed up). Unit-tested with fixtures in `tests/fixtures/saves/`.

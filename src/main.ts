@@ -3,6 +3,7 @@
 import './style.css';
 import { AdRunner } from './app/AdRunner';
 import { MuteSetting, PauseController } from './app/PauseController';
+import { Autosave, Progress, SAVE_EVENTS } from './app/progress';
 import { FakeClock, SystemClock } from './core/Clock';
 import { Engine, bindLifecycle } from './core/Engine';
 import { InputManager } from './core/InputManager';
@@ -14,7 +15,6 @@ import { CrazyGamesAdapter, browserHost } from './sdk/CrazyGamesAdapter';
 import { InputLog } from './sim/input';
 import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
-import { VENUE_1 } from './data/venues';
 import { RateMeter, nextGoal } from './ui/guide';
 import { Hud } from './ui/Hud';
 import { Joystick } from './ui/Joystick';
@@ -40,7 +40,9 @@ async function boot(): Promise<void> {
   const saves = new SaveManager(sdk.data, clock, (...a) => console.warn(...a));
   const { save } = saves.load(flags.seed ?? undefined);   // migrate + sanitize; fresh save if none/corrupt
   const world = new World(flags.seed ?? save.seed);
-  world.loadVenue(VENUE_1);                                // T17: current venue from the save
+  const progress = new Progress(save);
+  progress.apply(world);                                   // wallet, tutorial, current venue (pads, levels, staff)
+  const autosave = new Autosave(saves, () => progress.capture(world));
   const renderer = new Renderer(stage);
   const dev = sdk.deviceType;                              // mobile UI from the SDK, never touch detection (AGENTS §5.9)
   const input = new InputManager(window, $<HTMLCanvasElement>('stage'), dev === 'mobile' || dev === 'tablet');
@@ -62,7 +64,10 @@ async function boot(): Promise<void> {
         rate.sample(world.tickCount, world.state.stats.cashCollected);
         hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: 0, goal: nextGoal(world),
           muted: mute.muted, muteLocked: mute.locked });
-        renderer.consume(world.drainEvents());             // FX now; HUD (T08) and audio (T14) join later
+        const events = world.drainEvents();
+        if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
+        autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
+        renderer.consume(events);                          // FX now; audio (T14) joins later
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
       },
@@ -71,7 +76,7 @@ async function boot(): Promise<void> {
   );
   const ads = new AdRunner(sdk, engine, new Blocker($('blocker')));
   // HUD, mute and pause (T08). Audio itself arrives with T14; the setting is already saved and obeys the SDK mute.
-  const mute = new MuteSetting(sdk, () => save.settings.userMute, (v) => { save.settings.userMute = v; saves.save(save); });
+  const mute = new MuteSetting(sdk, () => save.settings.userMute, (v) => { save.settings.userMute = v; autosave.request(); });
   const rate = new RateMeter();
   let pause: PauseController | null = null;
   const pauseMenu = new PauseMenu($('modals'), {
@@ -87,11 +92,11 @@ async function boot(): Promise<void> {
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
   pauseMenu.setMute(mute.muted, mute.locked);
-  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute });
+  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
-  // Persist on the way out (full autosave policy: T09). Never write before the first read (AGENTS §5.8).
-  const persist = () => { saves.save(save, true); };
+  // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.
+  const persist = () => { autosave.flushNow(); };
   addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 

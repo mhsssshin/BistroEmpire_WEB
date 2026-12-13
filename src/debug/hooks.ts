@@ -6,6 +6,7 @@ import type { InputManager } from '../core/InputManager';
 import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
 import type { MuteSetting, PauseController } from '../app/PauseController';
+import type { Autosave } from '../app/progress';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
 import type { InputLog } from '../sim/input';
@@ -32,6 +33,7 @@ export interface AppRefs {
   inputLog?: InputLog | null;
   pause?: PauseController;
   mute?: MuteSetting;
+  autosave?: Autosave;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -115,7 +117,22 @@ export function installHooks(app: AppRefs): void {
       return n;
     },
     path(fx: number, fy: number, tx: number, ty: number) { return app.world?.grid?.findPath({ x: fx, y: fy }, { x: tx, y: ty }) ?? null; },
-    save(force = true) { return app.saves && app.save ? app.saves.save(app.save, force) : false; },
+    /** Capture the world into the save and write it (force skips the 1 s coalescing window). */
+    save(force = true) {
+      if (!app.autosave || !app.saves) return false;
+      if (force) { app.autosave.flushNow(); return true; }
+      app.autosave.request();
+      return false;
+    },
+    saveInfo() { return app.saves ? { writes: app.saves.writes, size: app.saves.lastSize } : null; },
+    /** Test mutators (E17): give cash, move the owner to a tile centre. */
+    grantCash(n: number) { const w = app.world; if (w) w.state.cash += n; return w ? w.state.cash : 0; },
+    teleport(x: number, y: number) {
+      const p = app.world?.state.player, w = app.world;
+      if (!p || !w) return false;
+      p.x = x; p.y = y; w.prev.x = x; w.prev.y = y;
+      return true;
+    },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
   };
   (window as unknown as { __be: typeof api }).__be = api;

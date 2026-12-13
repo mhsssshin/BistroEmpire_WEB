@@ -2,85 +2,97 @@
  "E00": {
   "pass": true,
   "detail": "canvas 1280x720 errors=0",
-  "ms": 798,
-  "at": "2026-12-13T15:02:45.105Z"
+  "ms": 870,
+  "at": "2026-12-13T15:25:09.223Z"
  },
  "E00b": {
   "pass": true,
   "detail": "ok: 821x462, 1920x1080, 800x450, 1000x700, 1400x500 @1; 907x510, 1216x684 @2/@3",
-  "ms": 2906,
-  "at": "2026-12-13T15:02:48.012Z"
+  "ms": 2938,
+  "at": "2026-12-13T15:25:12.161Z"
  },
  "E00c": {
   "pass": true,
   "detail": "ready 51 ms env=disabled adsAvailable=false errors=0",
-  "ms": 257,
-  "at": "2026-12-13T15:02:48.270Z"
+  "ms": 260,
+  "at": "2026-12-13T15:25:12.421Z"
  },
  "E01": {
   "pass": true,
-  "detail": "gameplayStart at 45 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +26/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
-  "ms": 788,
-  "at": "2026-12-13T15:02:49.058Z"
+  "detail": "gameplayStart at 48 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
+  "ms": 800,
+  "at": "2026-12-13T15:25:13.221Z"
  },
  "E08a": {
   "pass": true,
   "detail": "nosdk=1&adfail=1→unfilled; nosdk=1&adblock=1→adblock; nosdk=1&adsdisabled=1→adsDisabled; sdk-blocked→adsDisabled",
-  "ms": 3437,
-  "at": "2026-12-13T15:02:52.495Z"
+  "ms": 3501,
+  "at": "2026-12-13T15:25:16.723Z"
  },
  "E18": {
   "pass": true,
-  "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +17; lifecycle unchanged true",
-  "ms": 2056,
-  "at": "2026-12-13T15:02:54.551Z"
+  "detail": "ticks running +20, blurred +0, focused +18, hidden +0, visible +18; lifecycle unchanged true",
+  "ms": 2079,
+  "at": "2026-12-13T15:25:18.802Z"
  },
  "E20": {
   "pass": true,
   "detail": "boot init:local,loadingStart,data.getItem,loadingStop,gameplayStart | ad {\"ok\":true} gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart | env local data sdk | errors=0",
-  "ms": 8412,
-  "at": "2026-12-13T15:03:02.963Z"
+  "ms": 5617,
+  "at": "2026-12-13T15:25:24.419Z"
  },
  "E04": {
   "pass": true,
   "detail": "builds 821→1920: 1→2; DPR2 resize 1→2, DPR→1 3; door→lane 9 tiles",
-  "ms": 2039,
-  "at": "2026-12-13T15:03:05.003Z"
+  "ms": 1959,
+  "at": "2026-12-13T15:25:26.378Z"
  },
  "E03": {
   "pass": true,
   "detail": "no scroll, 6 keys prevented; D +4.00 tiles/60 ticks; AZERTY ZQSD ok; Escape inert; drag ok; camera.y 48.0",
-  "ms": 1362,
-  "at": "2026-12-13T15:03:06.366Z"
+  "ms": 1350,
+  "at": "2026-12-13T15:25:27.729Z"
  },
  "E13": {
   "pass": true,
   "detail": "mobile: drag +2.00 tiles, joystick at 200,300 ⌀75px; desktop: off → on after touch",
-  "ms": 1129,
-  "at": "2026-12-13T15:03:07.496Z"
+  "ms": 1130,
+  "at": "2026-12-13T15:25:28.859Z"
  },
  "E04c": {
   "pass": true,
   "detail": "paid 1, table1 $6.25 dirty; queue 6; spawned 7",
-  "ms": 966,
-  "at": "2026-12-13T15:03:08.464Z"
+  "ms": 969,
+  "at": "2026-12-13T15:25:29.829Z"
  },
  "E02": {
   "pass": true,
   "detail": "first serve 4.73 s, cash banked 9.20 s ($25), cooked 2",
-  "ms": 2053,
-  "at": "2026-12-13T15:03:10.518Z"
+  "ms": 2035,
+  "at": "2026-12-13T15:25:31.864Z"
  },
  "E02b": {
   "pass": true,
   "detail": "steps 1→2→3→4→5; $30 pad at 20.2 s; arrow gone; 821: cash 22px goal 18px, 800: cash 22px goal 18px, 1920: cash 51px goal 33px",
-  "ms": 3217,
-  "at": "2026-12-13T15:03:13.736Z"
+  "ms": 3167,
+  "at": "2026-12-13T15:25:35.031Z"
  },
  "E16": {
   "pass": true,
   "detail": "pause: ticks +0 while open, Escape inert, resume +19; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
-  "ms": 2175,
-  "at": "2026-12-13T15:03:15.911Z"
+  "ms": 2153,
+  "at": "2026-12-13T15:25:37.184Z"
+ },
+ "E17": {
+  "pass": true,
+  "detail": "unlock → data.setItem; reload restored {\"cash\":145,\"gems\":0,\"padsDone\":[\"v1-pad-table-2\"],\"padPaid\":{\"v1-pad-table-3\":45},\"hires\":{\"chef\":0,\"runner\":0,\"cashier\":0},\"tables\":[\"v1-t1\",\"v1-t2\"],\"step\":1,\"done\":false,\"muted\":true}; save 863 B; corrupt → backup + fresh",
+  "ms": 1051,
+  "at": "2026-12-13T15:25:38.235Z"
+ },
+ "E17b": {
+  "pass": true,
+  "detail": "env local data sdk; unlocked true; calls after: data.setItem; errors=0",
+  "ms": 1951,
+  "at": "2026-12-13T15:25:40.186Z"
  }
 }

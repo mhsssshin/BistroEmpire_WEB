@@ -30,7 +30,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A9 | iOS AudioContext resumed on `touchend`/click | code review; device | ⬜ / ⏳ |
 | A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
 | A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ partial: E01, E20, E16 (pause), E08a (ads); panels E21/E27 later |
-| A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ⬜ / ⏳ |
+| A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ✅ E17, E17b (real SDK local: data.setItem after unlock), E20 / ⏳ portal |
 | A13 | No extra personal data collected (no privacy notice needed) | review | ⬜ |
 
 ## B. Gameplay & quality
@@ -81,7 +81,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ⬜ |
 | D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ⬜ |
 | D9 | Balance targets B1–B16 | balance-report.json | ⬜ |
-| D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ⬜ |
+| D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ✅ save.test (late-game fixture, corrupt raws), E17 |
 | D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ⬜ |
 | D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | ⬜ |
 
