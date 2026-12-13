@@ -59,7 +59,12 @@ far faster than the 20–40 s target; with base costs about 4× higher the caden
 | Lemonade | 12,000 | 180 | 2,800 | 4.5 |
 | Churros | 120,000 | 1,500 | 32,000 | 5.0 |
 
-Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune). First Chef pad ≈ `$400`, first Runner
+Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune).
+Venue 1 pad order and costs as implemented in T04 (`src/data/venues.ts`, all tune except `$30`):
+table 2 `$30` → table 3 `$150` / Chef `$400` → table 4 `$600` → Tacos `$1,000` → Runner `$2,500` → table 5 `$3,000`
+→ Cashier `$6,000` → Lemonade `$12,000` → table 6 `$15,000` → Churros `$120,000`.
+Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second.
+Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner
 ≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
 
 Venues 2–5 reuse the same relative structure × `priceMult = costMult` (4/16/65/250). Real acceleration between venues

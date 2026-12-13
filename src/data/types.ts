@@ -1,0 +1,79 @@
+// Content data types (DATA_SCHEMAS §1–§3). Fields owned by later cards are added by those cards:
+// starGoals (T16), spawn (T06), bgm (T14).
+export type VenueId = 'street-cart' | 'corner-diner' | 'night-market' | 'harbor-sushi' | 'skyline-bistro';
+export type StationId = string;
+export type PadId = string;
+export type StaffRole = 'chef' | 'runner' | 'cashier';
+export type LocaleKey = string;
+/** Tile coordinates (1 tile = 64 logical px). */
+export interface Vec2 { x: number; y: number }
+
+export interface VenuePalette { floor: string; wall: string; accent: string; accent2: string; text: string }
+
+/** Identity shared by every venue, complete or not yet built. */
+export interface VenueBase {
+  id: VenueId;
+  index: 1 | 2 | 3 | 4 | 5;
+  nameKey: LocaleKey;
+  palette: VenuePalette;
+  priceMult: number;
+  costMult: number;
+  stations: [StationId, StationId, StationId, StationId];
+}
+
+export interface VenueDef extends VenueBase {
+  seedCash: number;
+  franchiseFee: number;
+  layout: VenueLayout;
+}
+
+/**
+ * Tile map legend: '#' wall, '.' floor, 'D' door (walkable, on the edge), 'R' register, 'C' counter,
+ * 'S' station slot. Everything except '.' and 'D' blocks movement. Tables and pads live in `tables` / `pads`.
+ */
+export interface VenueLayout {
+  version: number;
+  size: { w: number; h: number };
+  map: string[];
+  playerSpawn: Vec2;
+  door: Vec2;
+  register: Vec2;
+  stationSlots: Record<StationId, { pos: Vec2; outputSlots: number }>;
+  tables: TableDef[];
+  pads: PadDef[];
+  decor: { kind: DecorKind; pos: Vec2; tierFromStar?: number }[];
+}
+
+export type DecorKind = 'plant' | 'lamp' | 'menu-board' | 'crate' | 'umbrella' | 'bench';
+
+export interface TableDef { id: string; pos: Vec2; seats: 1 | 2 | 4; initiallyUnlocked: boolean }
+
+export type PadEffect =
+  | { kind: 'unlock-table'; tableId: string }
+  | { kind: 'unlock-station'; stationId: StationId }
+  | { kind: 'hire'; role: StaffRole }
+  | { kind: 'decor'; decorIndex: number };
+
+export interface PadDef {
+  id: PadId;
+  pos: Vec2;
+  cost: number;
+  effect: PadEffect;
+  requires: PadId[];
+  tutorialStep?: number;
+}
+
+export interface StationDef {
+  id: StationId;
+  venue: VenueId;
+  menuKey: LocaleKey;
+  icon: string;
+  basePrice: number;
+  baseCost: number;
+  cookSec: number;
+  eatSec: number;
+  orderWeight: number;
+  maxLevel: 100;
+  milestones: [10, 25, 50, 100];
+  tierVisuals: [string, string, string, string, string];
+}

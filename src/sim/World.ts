@@ -1,13 +1,25 @@
-// World stub for M0 (T02): a tick counter and one rng-driven dummy entity, enough to prove the loop, interpolation
-// and determinism plumbing. Venue, agents and systems replace the dummy from T04 on (ARCHITECTURE §1).
+// The simulation root (ARCHITECTURE §1). T04: venue loading (grid, tables, stations, pads). The rng-driven dummy from
+// T02 stays as a determinism probe until real agents (T05+) exist; it is drawn only with ?debug.
 import { Rng } from '../core/Rng';
+import type { PadDef, VenueDef, VenueId } from '../data/types';
+import { Grid } from './grid';
 import { hashState } from './hash';
 
 export const LOGICAL_W = 1280;
 export const LOGICAL_H = 720;
 
 export interface DummyEntity { x: number; y: number; vx: number; vy: number; turnIn: number }
-export interface WorldState { tick: number; rngState: number; dummy: DummyEntity }
+export interface TableState { id: string; unlocked: boolean }
+/** Saved/hashed per-venue state (subset of DATA_SCHEMAS VenueSave; T09 maps it to the save). */
+export interface VenueState {
+  id: VenueId;
+  layoutVersion: number;
+  tables: TableState[];
+  padsDone: string[];
+  /** 0 = locked; the first station starts at level 1. */
+  stationLevels: Record<string, number>;
+}
+export interface WorldState { tick: number; rngState: number; dummy: DummyEntity; venue: VenueState | null }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
 
@@ -16,15 +28,48 @@ export class World {
   private rng: Rng;
   state: WorldState;
   prev: Prev;
+  /** Definition of the loaded venue (static data, not hashed). */
+  venueDef: VenueDef | null = null;
+  /** Walkable grid of the loaded venue (derived from venueDef + state, not hashed). */
+  grid: Grid | null = null;
 
   constructor(seed: number) {
     this.seed = seed >>> 0;
     this.rng = new Rng(this.seed).fork('dummy');
-    this.state = { tick: 0, rngState: this.rng.state, dummy: { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, turnIn: 0 } };
+    this.state = { tick: 0, rngState: this.rng.state, dummy: { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, turnIn: 0 }, venue: null };
     this.prev = { x: this.state.dummy.x, y: this.state.dummy.y };
   }
 
   get tickCount(): number { return this.state.tick; }
+
+  /**
+   * Enter a venue. With `saved` the venue resumes (T09/T17); otherwise it starts fresh: initial tables, the first
+   * station at level 1, no pads done. Builds the walkable grid; unlocked tables block their tile.
+   */
+  loadVenue(def: VenueDef, saved?: VenueState): void {
+    const fresh: VenueState = {
+      id: def.id,
+      layoutVersion: def.layout.version,
+      tables: def.layout.tables.map((t) => ({ id: t.id, unlocked: t.initiallyUnlocked })),
+      padsDone: [],
+      stationLevels: Object.fromEntries(def.stations.map((id, i) => [id, i === 0 ? 1 : 0])),
+    };
+    this.state.venue = saved ? { ...fresh, ...saved, layoutVersion: def.layout.version } : fresh;
+    this.venueDef = def;
+    const grid = Grid.fromLayout(def.layout);
+    for (const t of def.layout.tables) {
+      if (this.state.venue.tables.find((s) => s.id === t.id)?.unlocked) grid.setBlocked(t.pos.x, t.pos.y, true);
+    }
+    this.grid = grid;
+  }
+
+  /** Pads that are not done and whose requirements are all done (shown in the world). */
+  availablePads(): PadDef[] {
+    const v = this.state.venue, def = this.venueDef;
+    if (!v || !def) return [];
+    const done = new Set(v.padsDone);
+    return def.layout.pads.filter((p) => !done.has(p.id) && p.requires.every((r) => done.has(r)));
+  }
 
   /** Advance exactly one fixed step (1/60 s). The only mutator. */
   tick(): void {

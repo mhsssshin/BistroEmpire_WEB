@@ -46,9 +46,10 @@ src/
     offline.ts             offline earnings computation (pure, takes clock values)
     hash.ts                stable state hash for determinism tests
   data/
+    types.ts               content types (DATA_SCHEMAS §1–§3; fields owned by later cards are added by them)
     balance.ts             every tunable (single object, typed)
     venues.ts stations.ts staff.ts cards.ts missions.ts achievements.ts loginCalendar.ts
-    locales/en.ts ko.ts    string tables
+    locales/en.ts ko.ts    string tables; locales/index.ts t(key, vars) with English fallback
   app/
     AppStateMachine.ts     top-level states (§4.1)
     AdRunner.ts            AdBlocking state (M0): spinner + pause + gameplayStop around requestAd, always released
@@ -59,7 +60,8 @@ src/
     BlankVenue.ts          M0 placeholder floor (replaced by Renderer in T04)
     Blocker.ts             #blocker spinner toggle
     Renderer.ts            layers: static (cached) floor/walls/furniture; dynamic agents/food/cash; FX; world labels
-    Camera.ts              follow player with dead zone; clamp to venue bounds
+    Camera.ts              follow player with dead zone; clamp to venue bounds (smaller worlds are centred)
+    venueArt.ts            vector placeholder art: static venue (floor, wall, awning, counter, decor), stations, tables, pads
     Hud.ts                 DOM HUD (cash, gems, $/s, star bar + next goal, mission badge, investor badge, mute, pause)
     Panels.ts              bottom tabs: UPGRADES, STAFF, CARDS, BOOST(+SHOP), VENUES
     Modals.ts              Offline, Investor, Star Review, Venue Opening, Pause/Settings, Crate result, Login calendar

@@ -173,4 +173,43 @@ export const cases = {
     const ok = okBoot && okAd && s.env === 'local' && s.dataBackend === 'sdk' && all.includes('data.setItem') && p.errs.length === 0;
     return [ok, `boot ${boot.join(',')} | ad ${JSON.stringify(res)} ${tail.join(',')} | env ${s.env} data ${s.dataBackend} | errors=${p.errs.join(' | ') || 0}`];
   },
+
+  async E04(env) { // T04: Venue 1 renders at 821×462 and 1920×1080; static layer rebuilt on resize and DPR change
+    const bad = [];
+    const p = await open(env, { viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await p.waitForTimeout(200);
+    const v0 = await be(p, () => window.__be.venue());
+    if (!v0 || v0.id !== 'street-cart') bad.push('venue not loaded');
+    if (v0 && v0.pads.join() !== 'v1-pad-table-2') bad.push('pads ' + (v0 && v0.pads));
+    await p.screenshot({ path: 'docs/screens/t04_v1_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 });
+    await p.waitForTimeout(200);
+    const v1 = await be(p, () => window.__be.venue());
+    if (!(v1.staticBuilds > v0.staticBuilds)) bad.push(`no rebuild on resize (${v0.staticBuilds}→${v1.staticBuilds})`);
+    await p.screenshot({ path: 'docs/screens/t04_v1_1920x1080.png' });
+    const path = await be(p, () => window.__be.path(9, 11, 4, 3));
+    if (!path || path.length < 5) bad.push('door→skewers lane path missing');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    const q = await open(env, { viewport: { width: 907, height: 510 }, dpr: 2 });
+    await waitPlaying(q);
+    await q.waitForTimeout(200);
+    const d0 = await be(q, () => window.__be.venue());
+    await q.setViewportSize({ width: 1216, height: 684 });
+    await q.waitForTimeout(200);
+    const d1 = await be(q, () => window.__be.venue());
+    if (!(d1.staticBuilds > d0.staticBuilds)) bad.push('no rebuild at DPR 2 resize');
+    // DPR change: emulate a monitor switch via CDP
+    const cdp = await q.ctx.newCDPSession(q);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1216, height: 684, deviceScaleFactor: 1, mobile: false });
+    await q.waitForTimeout(300);
+    const d2 = await be(q, () => window.__be.venue());
+    const back = await q.evaluate(() => { const c = document.getElementById('stage'); return [c.width, c.getBoundingClientRect().width]; });
+    if (!(d2.staticBuilds > d1.staticBuilds)) bad.push('no rebuild on DPR change');
+    if (Math.abs(back[0] - back[1]) > 1) bad.push(`backing ${back} after DPR→1`);
+    bad.push(...q.errs);
+    await q.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `builds 821→1920: ${v0.staticBuilds}→${v1.staticBuilds}; DPR2 resize ${d0.staticBuilds}→${d1.staticBuilds}, DPR→1 ${d2.staticBuilds}; door→lane ${path.length} tiles`];
+  },
 };

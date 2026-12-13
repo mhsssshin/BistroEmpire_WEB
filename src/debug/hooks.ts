@@ -7,6 +7,7 @@ import type { AdRunner } from '../app/AdRunner';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
 import type { World } from '../sim/World';
+import type { Renderer } from '../ui/Renderer';
 import type { Flags } from './flags';
 
 /** Filled in as boot progresses; hooks read it lazily so they work at every boot stage. */
@@ -23,6 +24,7 @@ export interface AppRefs {
   saves?: SaveManager;
   save?: SaveV1;
   ads?: AdRunner;
+  renderer?: Renderer;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -52,6 +54,18 @@ export function installHooks(app: AppRefs): void {
     requestAd(kind: AdKind): Promise<AdResult> {
       return app.ads ? app.ads.run(kind) : Promise.resolve({ ok: false, code: 'other' });
     },
+    /** Venue / grid / renderer facts for layout tests (T04). */
+    venue() {
+      const w = app.world, r = app.renderer;
+      if (!w || !w.venueDef || !w.grid || !w.state.venue) return null;
+      return {
+        id: w.venueDef.id, size: w.venueDef.layout.size, gridVersion: w.grid.version,
+        tables: w.state.venue.tables, stationLevels: w.state.venue.stationLevels,
+        pads: w.availablePads().map((p) => p.id),
+        staticBuilds: r ? r.staticBuilds : 0, camera: r ? { x: r.camera.x, y: r.camera.y } : null,
+      };
+    },
+    path(fx: number, fy: number, tx: number, ty: number) { return app.world?.grid?.findPath({ x: fx, y: fy }, { x: tx, y: ty }) ?? null; },
     save(force = true) { return app.saves && app.save ? app.saves.save(app.save, force) : false; },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
   };
