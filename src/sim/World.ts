@@ -4,12 +4,15 @@
 // so adding draws to one system never shifts another.
 import { Rng } from '../core/Rng';
 import { balance } from '../data/balance';
-import type { PadDef, StaffRole, VenueDef, VenueId } from '../data/types';
+import type { PadDef, StaffRole, VenueDef } from '../data/types';
 import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
 import { chooseInteraction, type Interaction } from './agents/Interact';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
 import type { Command, CommandResult } from './commands';
 import { runCommand } from './execute';
+import { buildVenueState, type VenueState } from './venueState';
+import { globalMult } from './economy';
+import { stepStars } from './systems/Stars';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
@@ -18,10 +21,10 @@ import { availablePads, drainAmount, nudgeOff, padCost, roundMoney } from './sys
 import { freshTutorial, onTutorialEvent, skipTutorial, type TutorialState } from './systems/Tutorial';
 import { freshStations, stepStation, type DishStats, type StationRun } from './systems/Stations';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
-import { collectTable, freshTable, type TableState } from './systems/Tables';
+import { collectTable } from './systems/Tables';
 import {
-  autoIncomeAdd, autoIncomeRate, autoIncomeTick, chefStations, freshStaff, freshStaffLevels, runnerCarried, spawnCashier, spawnRunner,
-  staffCap, stepCashier, stepRunner, type StaffCtx, type StaffLevels, type StaffState,
+  autoIncomeAdd, autoIncomeRate, autoIncomeTick, chefStations, freshStaff, runnerCarried, spawnCashier, spawnRunner,
+  staffCap, stepCashier, stepRunner, type StaffCtx, type StaffState,
 } from './systems/Staff';
 import { demand } from './systems/Stations';
 import { evaluateBottleneck, HINT_EVERY_TICKS, type Hint } from './systems/Bottleneck';
@@ -29,21 +32,7 @@ import { freshRush, rushTipMult, spawnMult, stepRush, type RushState } from './s
 
 export type { TableState } from './systems/Tables';
 
-/** Saved/hashed per-venue state (subset of DATA_SCHEMAS VenueSave; T09 maps it to the save). */
-export interface VenueState {
-  id: VenueId;
-  layoutVersion: number;
-  tables: TableState[];
-  padsDone: string[];
-  /** Cash already paid into unfinished pads (partial progress is kept). */
-  padPaid: Record<string, number>;
-  /** Staff hired through pads (T11 spawns them). */
-  hires: Record<StaffRole, number>;
-  /** 0 = locked; the first station starts at level 1. */
-  stationLevels: Record<string, number>;
-  /** Staff upgrade levels per role (T11). */
-  staffLv: StaffLevels;
-}
+export type { VenueState } from './venueState';
 export interface RngStates { spawn: number; order: number; tip: number; look: number; rush: number }
 export interface WorldState {
   tick: number;
@@ -74,6 +63,10 @@ export interface WorldState {
   hint: Hint | null;
   /** Lunch Rush / VIP Critic scheduler (T13); session-wide, survives venue changes. */
   rush: RushState;
+  /** Golden Stars (T16): one per venue star, all venues, capped; recomputed from the stars on load. */
+  goldenStars: number;
+  /** Total play seconds before this session (from the save): star times are playBaseSec + tick / 60. */
+  playBaseSec: number;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -104,7 +97,7 @@ export class World {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
-      rush: freshRush(),
+      rush: freshRush(), goldenStars: 0, playBaseSec: 0,
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -122,32 +115,8 @@ export class World {
    * spawner always restart (a visit begins with an empty venue).
    */
   loadVenue(def: VenueDef, saved?: VenueState): void {
-    const fresh: VenueState = {
-      id: def.id,
-      layoutVersion: def.layout.version,
-      tables: def.layout.tables.map(freshTable),
-      padsDone: [],
-      padPaid: {},
-      hires: { chef: 0, runner: 0, cashier: 0 },
-      stationLevels: Object.fromEntries(def.stations.map((id, i) => [id, i === 0 ? 1 : 0])),
-      staffLv: freshStaffLevels(),
-    };
-    const v: VenueState = saved
-      ? { ...fresh, ...saved, padPaid: { ...(saved.padPaid ?? {}) }, hires: { ...fresh.hires, ...(saved.hires ?? {}) },
-        staffLv: saved.staffLv ? JSON.parse(JSON.stringify(saved.staffLv)) as StaffLevels : fresh.staffLv,
-        layoutVersion: def.layout.version }
-      : fresh;
-    for (const r of ['chef', 'runner', 'cashier'] as const) v.hires[r] = Math.min(v.hires[r], staffCap(r, def));
+    const v = buildVenueState(def, saved);
     if (!saved) this.state.cash += def.seedCash;
-    if (saved) {
-      // tables follow the layout; saved flags and cash carry over, occupants never do
-      v.tables = def.layout.tables.map((td) => {
-        const s = saved.tables.find((x) => x.id === td.id);
-        const t = freshTable(td);
-        if (s) { t.unlocked = s.unlocked; t.clean = s.clean ?? true; t.cash = s.cash ?? 0; }
-        return t;
-      });
-    }
     this.state.venue = v;
     this.venueDef = def;
     const grid = Grid.fromLayout(def.layout);
@@ -279,7 +248,7 @@ export class World {
       },
       bank: (t, amount, auto) => {
         this.state.cash = roundMoney(this.state.cash + amount);
-        this.state.stats.cashCollected += amount;
+        this.state.stats.cashCollected += amount; v.earned += amount;
         if (auto) autoIncomeAdd(this.state.autoIncome, this.state.tick, amount);
         const td = def.layout.tables.find((x) => x.id === t.id);
         if (td) this.emit({ type: 'CashBanked', table: t.id, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
@@ -293,7 +262,7 @@ export class World {
     if (!v || !def || !grid) return null;
     return {
       grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
-      priceMult: def.priceMult, rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
+      priceMult: def.priceMult * globalMult(this.state.goldenStars, 0), rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
       tipMult: rushTipMult(this.state.rush), emit: (e) => this.emit(e),
     };
   }
@@ -333,6 +302,7 @@ export class World {
       }
     }
     if (this.state.tick % HINT_EVERY_TICKS === 0) this.updateHint();
+    if (this.venueDef) stepStars(this.state, this.venueDef, (e) => this.emit(e));
     this.state.tick++;
     this.state.rng = this.rngStates();
   }
@@ -350,7 +320,7 @@ export class World {
       const t = v.tables.find((x) => x.id === a.table), td = def.layout.tables.find((x) => x.id === a.table);
       const amount = t ? collectTable(t) : 0;
       this.state.cash += amount;
-      this.state.stats.cashCollected += amount;
+      this.state.stats.cashCollected += amount; v.earned += amount;
       if (td) ctx.emit({ type: 'CashCollected', table: a.table, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
     } else if (a?.kind === 'pickup') {
       const run = this.state.stations.find((r) => r.id === a.station);

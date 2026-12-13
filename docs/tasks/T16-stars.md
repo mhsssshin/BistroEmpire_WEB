@@ -2,7 +2,7 @@
 
 - **Milestone:** M3
 - **Depends on:** T15
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Give each venue five clear goals, celebrate them, and turn them into permanent growth.
@@ -16,8 +16,8 @@ Give each venue five clear goals, celebrate them, and turn them into permanent g
 - Star Review modal (time taken, income, next goal, CONTINUE), shown for stars 2–5; star 1 is a toast
 
 ## Acceptance criteria
-- [ ] Goals evaluate from state only (no hidden counters) and are tested per kind
-- [ ] GS multiplier applied in economy; recomputed from stars on load
+- [x] Goals evaluate from state only (no hidden counters) and are tested per kind
+- [x] GS multiplier applied in economy; recomputed from stars on load
 
 ## Tests to add or update
 - tests/stars.test.ts

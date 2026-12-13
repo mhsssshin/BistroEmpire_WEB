@@ -40,7 +40,7 @@ src/
     systems/Pads.ts        build pads: drain cash while player stands on pad, unlock effects
     systems/Events.ts      Lunch Rush / VIP Critic scheduler (ticks)
     systems/Bottleneck.ts  every 120 ticks compute the limiting stage -> hint (World.state.hint + Bottleneck event)
-    systems/Stars.ts       evaluate StarGoals, award stars, Golden Stars
+    systems/Stars.ts       evaluate StarGoals, award stars, Golden Stars (T16; venueState.ts builds VenueState)
     systems/Boost.ts       remaining boost ticks, multiplier
     economy.ts             pure formulas (cost, price, income/s, investor reward, offline, royalty, number format input)
     missions.ts            daily mission progress (event-driven)
@@ -140,6 +140,11 @@ Panels (T10): `ui/UpgradesPanel.ts` behind the same `app/PauseController` as the
 at a time (the pause menu does not open over a panel and vice versa); opening a panel sends the `skipTutorial`
 command. The bottom tab bar holds the tabs whose cards are done (UPGRADES; STAFF T11, VENUES T17, CARDS T19,
 BOOST T23).
+Star Review (T16): `StarEarned{venue, star, goldenStars}` once per star (stars in order, all conditions). Star 1 is a
+toast (`#star-toast`, no break). Stars 2–5 queue a review that opens as its own break (`PauseController` 'review':
+engine paused, input off, gameplayStop) once no panel, pause menu or ad is open; CONTINUE closes it (gameplayStart;
+T24 adds the midgame ad there). While it is open P and panel keys do nothing. Saved at once (`SAVE_EVENTS`).
+
 Invariant tested in e2e: `gameplayStart`/`gameplayStop` alternate (adapter makes them idempotent) and the sim tick
 counter never advances in any state other than Playing.
 Implementation so far (T08): the Pause modal is `app/PauseController.ts` + `ui/PauseMenu.ts` (`P`, HUD ‖; closes with

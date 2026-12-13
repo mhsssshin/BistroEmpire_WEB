@@ -28,6 +28,8 @@ export type SimEvent =
   | { type: 'RushEnded'; kind: 'lunch-rush' | 'vip-critic' }
   /** VIP Critic served within the window: star progress bonus (T16 counts it). */
   | { type: 'StarBonus'; amount: number; reason: 'critic' }
+  /** A venue star (T16); goldenStars is the new total. */
+  | { type: 'StarEarned'; venue: string; star: number; goldenStars: number }
   /** Ran out of patience, or a critic whose window ran out (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' | 'critic' };
 

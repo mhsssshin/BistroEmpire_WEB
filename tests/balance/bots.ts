@@ -93,6 +93,8 @@ export class Bot {
       if (o.cost > cash) continue;
       if (wait > 45 || (o.cost <= 0.25 * top.cost && o.value >= 0.2 * top.value)) return o;
     }
+    // a far pad is paid in at the end, not dripped into: dripped cash could not buy the cheap items meanwhile
+    if (wait > 45 && sorted.some((o) => o.cost <= 0.25 * top.cost)) return null;
     return top.pad ? top : null;
   }
 

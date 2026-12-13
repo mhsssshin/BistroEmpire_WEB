@@ -701,12 +701,17 @@ export const cases = {
     const chain = [['v1-pad-table-2', 8.5, 6.5], ['v1-pad-chef-1', 2.5, 4.5], ['v1-pad-tacos', 7.5, 3.5],
       ['v1-pad-runner-1', 17.5, 4.5], ['v1-pad-cashier-1', 17.5, 8.5]];
     await p.evaluate(() => window.__be.grantCash(10000));
+    let reviews = 0;
     for (const [pad, x, y] of chain) {
       await p.evaluate(([px, py]) => window.__be.teleport(px, py), [x, y]);
       let done = false;
       for (let i = 0; i < 40 && !done; i++) { await p.waitForTimeout(60); done = (await prog()).padsDone.includes(pad); }
       if (!done) { bad.push('pad not done: ' + pad); break; }
+      // ★2 (2 staff) lands on the runner pad: the Star Review (T16) is a break; CONTINUE it like a player
+      await p.waitForTimeout(60);
+      if ((await be(p, () => window.__be.stars())).review) { reviews++; await p.click('#star-review .star-continue'); await p.waitForTimeout(60); }
     }
+    if (reviews !== 1) bad.push('expected one Star Review on the chain, got ' + reviews);
     await p.evaluate(() => window.__be.teleport(1.5, 10.5));
     const a = await prog();
     if (JSON.stringify(a.hires) !== '{"chef":1,"runner":1,"cashier":1}' || a.runners !== 1 || a.cashiers !== 1) bad.push('pads did not hire: ' + JSON.stringify(a.hires));
@@ -842,6 +847,70 @@ export const cases = {
     bad.push(...p.errs);
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `lunch banner "${a.text}" ${a.fs}px, pointer-events none; critic banner "${b.text}"; critic served in time`];
+  },
+  async E22(env) { // T16: star 1 toast (no break); stars 2+ Star Review break → CONTINUE; Golden Stars; HUD line; reload
+    const bad = [];
+    const p = await open(env, { query: 'seed=6', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const st = () => be(p, () => window.__be.stars());
+    await p.evaluate(() => window.__be.stage({ chefs: 0, runners: 0, cashiers: 0, tables: 3, intervalSec: 6, stars: true }));
+    await p.evaluate(() => window.__be.step(5)); await p.waitForTimeout(150);
+    let s = await st();
+    if (s.stars !== 1 || s.goldenStars !== 1 || s.hudOn !== 1) bad.push('star 1 (4 dishes built) ' + JSON.stringify(s));
+    if (!s.toast || !/Star 1/.test(s.toast) || s.review) bad.push('star 1 must be a toast, not a review ' + JSON.stringify(s));
+    if (!/^Next ★2: 2 staff \(0\/2\)$/.test(s.line)) bad.push('HUD star line ' + JSON.stringify(s.line));
+    const stops0 = lifecycle(await calls(p)).filter((c) => c === 'gameplayStop').length;
+    await p.screenshot({ path: 'docs/screens/t16_star_toast_821x462.png' });
+    await p.evaluate(() => window.__be.venuePatch({ hires: { chef: 2 } }));
+    await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(150);
+    s = await st();
+    const lc = lifecycle(await calls(p));
+    if (s.stars !== 2 || s.goldenStars !== 2) bad.push('star 2 ' + JSON.stringify(s));
+    if (!s.review || !/Star 2 of 5/.test(s.review) || !/Time: \d+:\d\d/.test(s.review) || !/Income: \$/.test(s.review)
+      || !/Golden Stars: 2 · all profit \+20%/.test(s.review) || !/Next: 4 dishes \+ 1 Runner \(0\/1\)/.test(s.review)) bad.push('review ' + JSON.stringify(s.review));
+    if (lc.filter((c) => c === 'gameplayStop').length !== stops0 + 1 || lc[lc.length - 1] !== 'gameplayStop') bad.push('review is not a break ' + lc.slice(-4));
+    if (!(await be(p, () => window.__be.state())).paused) bad.push('engine not paused under the review');
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(60);
+    if (await p.evaluate(() => !document.querySelector('#pause-menu').classList.contains('hidden'))) bad.push('pause opened over the review');
+    const info = await p.evaluate(() => {
+      const b = document.querySelector('#star-review .star-continue').getBoundingClientRect();
+      const c = document.querySelector('#star-review .modal-card').getBoundingClientRect();
+      return { bh: b.height, inside: c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth,
+        fs: parseFloat(getComputedStyle(document.querySelector('#star-review .sr-row')).fontSize) };
+    });
+    if (info.bh < 44 || !info.inside || info.fs < 18) bad.push('review layout ' + JSON.stringify(info));
+    await p.screenshot({ path: 'docs/screens/t16_star_review_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t16_star_review_1920x1080.png' });
+    await p.click('#star-review .star-continue'); await p.waitForTimeout(100);
+    s = await st();
+    const lc2 = lifecycle(await calls(p));
+    if (s.review || lc2[lc2.length - 1] !== 'gameplayStart') bad.push('CONTINUE did not resume ' + lc2.slice(-3));
+    if ((await be(p, () => window.__be.state())).paused) bad.push('engine still paused after CONTINUE');
+    await p.screenshot({ path: 'docs/screens/t16_hud_stars_1920x1080.png' });
+    // a star earned while a panel is open waits for the panel to close
+    await p.keyboard.press('KeyU'); await p.waitForTimeout(60);
+    await p.evaluate(() => window.__be.venuePatch({ hires: { runner: 1 } }));
+    await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(60);
+    s = await st();
+    if (s.stars !== 3 || s.review) bad.push('star 3 under a panel ' + JSON.stringify(s));
+    await p.keyboard.press('KeyU'); await p.waitForTimeout(60);
+    await p.evaluate(() => window.__be.step(1)); await p.waitForTimeout(60);
+    s = await st();
+    if (!s.review || !/Star 3 of 5/.test(s.review)) bad.push('star 3 review after the panel ' + JSON.stringify(s.review));
+    await p.click('#star-review .star-continue'); await p.waitForTimeout(60);
+    // reload: stars and times from the save, Golden Stars recomputed
+    await p.evaluate(() => window.__be.save(true));
+    const before = await st();
+    await p.reload();
+    await waitPlaying(p);
+    await p.waitForTimeout(100);
+    const after = await st();
+    if (after.stars !== 3 || after.goldenStars !== 3 || JSON.stringify(after.starAt) !== JSON.stringify(before.starAt) || after.review || after.toast)
+      bad.push(`reload ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `toast "${'Star 1'}", review for ★2 (break, P blocked, CONTINUE resumes), ★3 waits for the panel; reload keeps 3★ / 3 GS`];
   },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];

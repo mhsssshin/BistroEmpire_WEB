@@ -42,6 +42,14 @@ export const VENUE_1: VenueDef = {
   stations: stationsOf('street-cart'),
   seedCash: 20, // first-session start money so the $30 table pad lands ≤ 25 s (BALANCE B2; tune)
   spawn: { baseIntervalSec: 6, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
+  // PRD v1.1 §3.2 G1 example for venue 1; the ★5 cash target is tuned with the venue length in T22
+  starGoals: [
+    { conds: [{ kind: 'stations', n: 2 }] },
+    { conds: [{ kind: 'hires', n: 2 }] },
+    { conds: [{ kind: 'stations', n: 4 }, { kind: 'hires', n: 1, role: 'runner' }] },
+    { conds: [{ kind: 'levels', level: 10 }] },
+    { conds: [{ kind: 'levels', level: 25 }, { kind: 'earned', amount: 250_000 }] },
+  ],
   franchiseFee: 0, // TODO(T17): ≈ 6–10 min of venue 1 five-star income (BALANCE §2), set with the venue 2 layout
   layout: {
     version: 1,
@@ -76,7 +84,7 @@ export const VENUE_1: VenueDef = {
       { id: 'v1-pad-runner-1', pos: { x: 17, y: 4 }, cost: 800, effect: { kind: 'hire', role: 'runner' }, requires: ['v1-pad-tacos'] },
       { id: 'v1-pad-table-5', pos: { x: 6, y: 9 }, cost: 1500, effect: { kind: 'unlock-table', tableId: 'v1-t5' }, requires: ['v1-pad-table-4'] },
       { id: 'v1-pad-cashier-1', pos: { x: 17, y: 8 }, cost: 2500, effect: { kind: 'hire', role: 'cashier' }, requires: ['v1-pad-runner-1'] },
-      { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 6000, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-cashier-1'] },
+      { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 4500, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-cashier-1'] },
       { id: 'v1-pad-table-6', pos: { x: 13, y: 9 }, cost: 8000, effect: { kind: 'unlock-table', tableId: 'v1-t6' }, requires: ['v1-pad-table-5'] },
       { id: 'v1-pad-churros', pos: { x: 13, y: 3 }, cost: 60000, effect: { kind: 'unlock-station', stationId: 'v1-churros' }, requires: ['v1-pad-lemonade'] },
     ],

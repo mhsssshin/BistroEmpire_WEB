@@ -15,7 +15,11 @@ import { CrazyGamesAdapter, browserHost } from './sdk/CrazyGamesAdapter';
 import { InputLog } from './sim/input';
 import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
+import { t } from './data/locales';
 import { RateMeter, nextGoal } from './ui/guide';
+import { StarReview, StarToast } from './ui/StarReview';
+import { starGoalLine, starReviewModel } from './ui/starsModel';
+import type { SimEvent } from './sim/events';
 import { Hud } from './ui/Hud';
 import { Joystick } from './ui/Joystick';
 import { PauseMenu } from './ui/PauseMenu';
@@ -71,13 +75,15 @@ async function boot(): Promise<void> {
       render: (alpha, dt) => {
         renderTime += dt;
         rate.sample(world.tickCount, world.state.stats.cashCollected);
-        hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: 0, goal: nextGoal(world),
+        hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: world.state.venue?.stars ?? 0,
+          starGoal: world.state.tutorial.done ? starGoalLine(world) : '', goal: nextGoal(world),
           muted: mute.muted, muteLocked: mute.locked });
         const events = world.drainEvents();
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
         renderer.consume(events, world);                   // juice
         playEvents(audio, events, sfxState);               // SFX
+        onStars(events);
         if (world.venueDef) audio.setMood(world.venueDef.id);
         audio.setRush(world.state.rush.kind !== null);
         audio.update();                                    // BGM scheduler
@@ -136,10 +142,27 @@ async function boot(): Promise<void> {
     current = id;
     panel?.open();
   }
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open);
-  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open,
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open);
+  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open,
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
+  // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
+  const starToast = new StarToast($('hud'));
+  let pendingStar = 0;
+  const review = new StarReview($('modals'), () => reviewCtl.close());
+  const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
+    () => host.open || pauseMenu.open);
+  function onStars(events: readonly SimEvent[]): void {
+    for (const e of events) {
+      if (e.type !== 'StarEarned') continue;
+      if (e.star >= 2) pendingStar = e.star; else starToast.show(t('star.toast', { n: e.star }));
+    }
+    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !ads.blocking) {
+      review.set(starReviewModel(world, pendingStar, rate.perSec));
+      reviewCtl.open();
+      pendingStar = 0;
+    }
+  }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
   const rushBanner = new RushBanner($('hud'));
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
@@ -152,7 +175,7 @@ async function boot(): Promise<void> {
   });
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
-  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel });
+  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.

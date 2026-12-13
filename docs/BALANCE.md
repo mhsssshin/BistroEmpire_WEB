@@ -30,6 +30,10 @@ The economy formula (`sim/economy.ts`) stays the reference for the balance bots 
 globalMult = (1 + goldenStarPer_eff × goldenStars) × (1 + 0.10 × michelinLevel) × (1 + allProfitCard)
 goldenStarPer_eff = 0.10 + franchiseMogul card points / 100
 ```
+T16: one Golden Star per venue star (cap `goldenStarMax` 25), applied to every dish price the customer pays
+(World ctx `priceMult × globalMult(GS, 0)`; Michelin and cards join with their cards). The UPGRADES panel shows the
+same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemonade pad near 28 min (B4 max p95
+96 s), so the pad is `$4,500` (B4 p95 86 s).
 
 ## 2. Formulas
 
@@ -62,13 +66,13 @@ far faster than the 20–40 s target; with base costs about 4× higher the caden
 |---|---|---|---|---|
 | Skewers | free (start) | 8 | 32 | 2.5 |
 | Tacos | 600 | 22 | 160 | 3.5 |
-| Lemonade | 6,000 | 180 | 2,800 | 4.5 |
+| Lemonade | 4,500 | 180 | 2,800 | 4.5 |
 | Churros | 60,000 | 1,500 | 32,000 | 5.0 |
 
 Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune).
 Venue 1 pad order and costs as implemented in T04 (`src/data/venues.ts`, all tune except `$30`):
 table 2 `$30` → table 3 `$150` / Chef `$150` → table 4 `$400` → Tacos `$600` → Runner `$800` → table 5 `$1,500`
-→ Cashier `$2,500` → Lemonade `$6,000` → table 6 `$8,000` → Churros `$60,000` (T15 balance bots; T04 values were
+→ Cashier `$2,500` → Lemonade `$4,500` (T16; T15 `$6,000`) → table 6 `$8,000` → Churros `$60,000` (T15 balance bots; T04 values were
 400 / 600 / 1,000 / 2,500 / 3,000 / 6,000 / 12,000 / 15,000 / 120,000).
 Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second,
 body half-size 0.3 tiles for wall collision. Drag / joystick (T05): full speed at 60 logical px from the press point,

@@ -18,3 +18,11 @@ export function formatNumber(n: number): string {
 }
 
 export const formatCash = (n: number): string => '$' + formatNumber(n);
+
+/** Play time for the Star Review: 0:42, 12:05, 1:02:09. */
+export function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+  return (h > 0 ? `${h}:` : '') + `${mm}:${String(r).padStart(2, '0')}`;
+}

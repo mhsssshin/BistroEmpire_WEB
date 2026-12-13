@@ -45,6 +45,11 @@ export class Renderer {
       return tb ? { x: (tb.pos.x + 0.5) * T, y: (tb.pos.y + 0.5) * T } : null;
     });
     for (const e of events) {
+      if (e.type === 'StarEarned') {
+        const pl = world?.state.player;
+        if (pl) { this.fx.label(pl.x * T, pl.y * T - 80, t('fx.star', { n: e.star }), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 16); }
+        continue;
+      }
       if (e.type === 'StarBonus') {
         const pl = world?.state.player;
         if (pl) { this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 10); }

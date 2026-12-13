@@ -9,6 +9,7 @@ import { freshTable } from '../sim/systems/Tables';
 import { freshTutorial } from '../sim/systems/Tutorial';
 import type { StaffLevels } from '../sim/systems/Staff';
 import type { VenueState, World } from '../sim/World';
+import { goldenStarsFrom } from '../sim/systems/Stars';
 
 /** VenueState for `World.loadVenue` from a saved venue; tables follow the layout plus table pads already done. */
 export function venueStateFromSave(def: VenueDef, vs: VenueSave): VenueState {
@@ -31,6 +32,9 @@ export function venueStateFromSave(def: VenueDef, vs: VenueSave): VenueState {
     hires: { chef: Object.keys(vs.staff.chef).length, runner: vs.staff.runner.length, cashier: vs.staff.cashier.length },
     stationLevels,
     staffLv: staffLevelsFromSave(vs.staff),
+    earned: vs.earned,
+    stars: vs.stars,
+    starAt: vs.starClaimedAt.slice(0, vs.stars),
   };
 }
 
@@ -60,11 +64,10 @@ export function staffToSave(def: VenueDef, hires: Record<StaffRole, number>, lv:
 }
 
 export class Progress {
-  private base: { playSec: number; lifetimeCash: number; earned: number; served: number; left: number };
+  private base: { playSec: number; lifetimeCash: number; served: number; left: number };
 
   constructor(private save: SaveV1) {
-    const vs = save.venues[save.currentVenue];
-    this.base = { playSec: save.playSec, lifetimeCash: save.wallet.lifetimeCash, earned: vs?.earned ?? 0,
+    this.base = { playSec: save.playSec, lifetimeCash: save.wallet.lifetimeCash,
       served: save.stats.served, left: save.stats.customersLeft };
   }
 
@@ -80,6 +83,9 @@ export class Progress {
     tu.done = s.tutorial.done;
     tu.reached = Array.from({ length: Math.max(0, s.tutorial.step - 1) }, (_, i) => i + 1);
     world.state.tutorial = tu;
+    // Golden Stars are never trusted from the save: recomputed from the venues' stars (T16)
+    world.state.goldenStars = goldenStarsFrom(Object.values(s.venues).map((x) => x?.stars ?? 0));
+    world.state.playBaseSec = s.playSec;
     const vs = s.venues[def.id];
     world.loadVenue(def, vs ? venueStateFromSave(def, vs) : undefined);   // a first visit adds the seed cash
     return def;
@@ -97,6 +103,7 @@ export class Progress {
     s.stats.served = this.base.served + w.stats.served;
     s.stats.customersLeft = this.base.left + w.stats.leftSad;
     s.autoIncomePerSec = world.autoIncomePerSec();
+    s.goldenStars = w.goldenStars;
     if (v && def) {
       s.currentVenue = v.id;
       const prev: VenueSave = s.venues[v.id] ?? newVenueSave();
@@ -106,7 +113,9 @@ export class Progress {
         padPaid: { ...v.padPaid },
         stationLevels: { ...v.stationLevels },
         staff: staffToSave(def, v.hires, v.staffLv),
-        earned: this.base.earned + collected,
+        earned: v.earned,
+        stars: v.stars,
+        starClaimedAt: [...v.starAt],
       };
     }
     return s;
@@ -149,4 +158,4 @@ export class Autosave {
 }
 
 /** Events that make progress worth saving at once (pads/hires now; stars, venues, crates… with their cards). */
-export const SAVE_EVENTS = new Set<string>(['PadUnlocked', 'StationLeveled']);
+export const SAVE_EVENTS = new Set<string>(['PadUnlocked', 'StationLeveled', 'StarEarned']);

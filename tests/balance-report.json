@@ -1,5 +1,5 @@
 {
- "date": "2026-12-13T21:58:58.493Z",
+ "date": "2026-12-13T22:26:17.159Z",
  "seeds": 40,
  "from": 0,
  "minutes": 30,
@@ -12,7 +12,7 @@
  "venues": [
   1
  ],
- "wallMs": 108380,
+ "wallMs": 118971,
  "rows": [
   {
    "id": "B1",
@@ -27,7 +27,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "max gap ≤ 150 s (p95)",
-   "value": "median 32.5 s, max p95 72.5 s",
+   "value": "median 30 s, max p95 67.5 s",
    "pass": true
   },
   {
@@ -35,7 +35,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "no 4-min window without a purchase (all seeds)",
-   "value": "max gap 77.5 s",
+   "value": "max gap 70 s",
    "pass": true
   },
   {
@@ -43,7 +43,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "sad leaves < 15%",
-   "value": "1.6% of 9895",
+   "value": "1.4% of 10008",
    "pass": true
   },
   {
@@ -51,7 +51,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "cash finite and < 1e30",
-   "value": "max 1.45e+3",
+   "value": "max 2.06e+3",
    "pass": true
   },
   {
@@ -59,7 +59,7 @@
    "bot": "casual",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.4 s per 20 min",
+   "value": "0.5 s per 20 min",
    "pass": true
   },
   {
@@ -91,7 +91,7 @@
    "bot": "good",
    "venue": 1,
    "target": "gap median 20–40 s, max ≤ 90 s (p95)",
-   "value": "median 24 s, max p95 88 s",
+   "value": "median 22 s, max p95 85.8 s",
    "pass": true
   },
   {
@@ -99,7 +99,7 @@
    "bot": "good",
    "venue": 1,
    "target": "affordable within 40 s in ≥ 90% of samples (p10 seed)",
-   "value": "p10 98.3%, p50 99.4%",
+   "value": "p10 98.3%, p50 98.9%",
    "pass": true
   },
   {
@@ -115,7 +115,7 @@
    "bot": "good",
    "venue": 1,
    "target": "no 3-min window without a purchase (all seeds)",
-   "value": "max gap 117 s",
+   "value": "max gap 95.9 s",
    "pass": true
   },
   {
@@ -123,7 +123,7 @@
    "bot": "good",
    "venue": 1,
    "target": "kitchen, food, tables each ≥ 10% of shown hints",
-   "value": "kitchen 45.2%, food 12.2%, tables 12.6%, seats 29.9%",
+   "value": "kitchen 43.5%, food 11.7%, tables 15%, seats 29.8%",
    "pass": true
   },
   {
@@ -131,7 +131,7 @@
    "bot": "good",
    "venue": 1,
    "target": "sad leaves < 5%",
-   "value": "0.1% of 12834",
+   "value": "0% of 12868",
    "pass": true
   },
   {
@@ -139,7 +139,7 @@
    "bot": "good",
    "venue": 1,
    "target": "cash finite and < 1e30",
-   "value": "max 2.58e+3",
+   "value": "max 1.63e+3",
    "pass": true
   },
   {
@@ -147,7 +147,7 @@
    "bot": "good",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.4 s per 20 min",
+   "value": "0.5 s per 20 min",
    "pass": true
   },
   {
@@ -179,7 +179,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "gap median 20–40 s, max ≤ 90 s (p95)",
-   "value": "median 24 s, max p95 88 s",
+   "value": "median 22 s, max p95 85.8 s",
    "pass": true
   },
   {
@@ -187,7 +187,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "affordable within 40 s in ≥ 90% of samples (p10 seed)",
-   "value": "p10 98.3%, p50 99.4%",
+   "value": "p10 98.3%, p50 98.9%",
    "pass": true
   },
   {
@@ -203,7 +203,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "no 3-min window without a purchase (all seeds)",
-   "value": "max gap 117 s",
+   "value": "max gap 95.9 s",
    "pass": true
   },
   {
@@ -211,7 +211,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "kitchen, food, tables each ≥ 10% of shown hints",
-   "value": "kitchen 45.2%, food 12.2%, tables 12.6%, seats 29.9%",
+   "value": "kitchen 43.5%, food 11.7%, tables 15%, seats 29.8%",
    "pass": true
   },
   {
@@ -219,7 +219,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "sad leaves < 5%",
-   "value": "0.1% of 12834",
+   "value": "0% of 12868",
    "pass": true
   },
   {
@@ -227,7 +227,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "cash finite and < 1e30",
-   "value": "max 2.58e+3",
+   "value": "max 1.63e+3",
    "pass": true
   },
   {
@@ -235,7 +235,7 @@
    "bot": "admax",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.4 s per 20 min",
+   "value": "0.5 s per 20 min",
    "pass": true
   },
   {
@@ -275,7 +275,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "gap median 20–40 s, max ≤ 90 s (p95)",
-   "value": "median 24 s, max p95 88 s",
+   "value": "median 22 s, max p95 85.8 s",
    "pass": true
   },
   {
@@ -283,7 +283,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "affordable within 40 s in ≥ 90% of samples (p10 seed)",
-   "value": "p10 98.3%, p50 99.4%",
+   "value": "p10 98.3%, p50 98.9%",
    "pass": true
   },
   {
@@ -299,7 +299,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "no 3-min window without a purchase (all seeds)",
-   "value": "max gap 117 s",
+   "value": "max gap 95.9 s",
    "pass": true
   },
   {
@@ -307,7 +307,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "kitchen, food, tables each ≥ 10% of shown hints",
-   "value": "kitchen 45.2%, food 12.2%, tables 12.6%, seats 29.9%",
+   "value": "kitchen 43.5%, food 11.7%, tables 15%, seats 29.8%",
    "pass": true
   },
   {
@@ -315,7 +315,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "sad leaves < 5%",
-   "value": "0.1% of 12834",
+   "value": "0% of 12868",
    "pass": true
   },
   {
@@ -323,7 +323,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "cash finite and < 1e30",
-   "value": "max 2.58e+3",
+   "value": "max 1.63e+3",
    "pass": true
   },
   {
@@ -331,7 +331,7 @@
    "bot": "noad",
    "venue": 1,
    "target": "20-min V1 session < 10 s",
-   "value": "0.4 s per 20 min",
+   "value": "0.5 s per 20 min",
    "pass": true
   },
   {
@@ -398,480 +398,480 @@
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 54,
+    "purchases": 59,
     "venueDoneSec": null,
     "sad": 3,
-    "spawned": 242,
-    "incomePerSec": 39.6,
-    "ms": 1266
+    "spawned": 247,
+    "incomePerSec": 55.9,
+    "ms": 1429
    },
    {
     "seed": 1,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 7,
-    "spawned": 252,
-    "incomePerSec": 34.8,
-    "ms": 925
+    "sad": 5,
+    "spawned": 253,
+    "incomePerSec": 46.6,
+    "ms": 1004
    },
    {
     "seed": 2,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 384.6166666666667,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
     "sad": 2,
-    "spawned": 248,
-    "incomePerSec": 38,
-    "ms": 798
+    "spawned": 253,
+    "incomePerSec": 44.1,
+    "ms": 881
    },
    {
     "seed": 3,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 56,
+    "purchases": 62,
     "venueDoneSec": null,
-    "sad": 3,
-    "spawned": 250,
-    "incomePerSec": 34.5,
-    "ms": 742
+    "sad": 2,
+    "spawned": 252,
+    "incomePerSec": 64.7,
+    "ms": 796
    },
    {
     "seed": 4,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 53,
+    "purchases": 60,
     "venueDoneSec": null,
     "sad": 2,
-    "spawned": 241,
-    "incomePerSec": 29.9,
-    "ms": 740
+    "spawned": 249,
+    "incomePerSec": 50.5,
+    "ms": 790
    },
    {
     "seed": 5,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 53,
+    "purchases": 57,
     "venueDoneSec": null,
-    "sad": 7,
-    "spawned": 240,
-    "incomePerSec": 42.6,
-    "ms": 695
+    "sad": 6,
+    "spawned": 241,
+    "incomePerSec": 39.1,
+    "ms": 768
    },
    {
     "seed": 6,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 53,
+    "purchases": 57,
     "venueDoneSec": null,
-    "sad": 4,
-    "spawned": 241,
-    "incomePerSec": 30,
-    "ms": 722
+    "sad": 8,
+    "spawned": 245,
+    "incomePerSec": 45.3,
+    "ms": 747
    },
    {
     "seed": 7,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 58,
     "venueDoneSec": null,
-    "sad": 3,
-    "spawned": 246,
-    "incomePerSec": 25,
-    "ms": 711
+    "sad": 1,
+    "spawned": 244,
+    "incomePerSec": 28.1,
+    "ms": 740
    },
    {
     "seed": 8,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 5,
+    "sad": 2,
     "spawned": 251,
-    "incomePerSec": 34.6,
-    "ms": 701
+    "incomePerSec": 40.1,
+    "ms": 747
    },
    {
     "seed": 9,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 52,
+    "purchases": 58,
     "venueDoneSec": null,
     "sad": 4,
-    "spawned": 237,
-    "incomePerSec": 24.9,
-    "ms": 697
+    "spawned": 244,
+    "incomePerSec": 44.7,
+    "ms": 752
    },
    {
     "seed": 10,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 6,
-    "spawned": 257,
-    "incomePerSec": 35.6,
-    "ms": 691
+    "sad": 2,
+    "spawned": 258,
+    "incomePerSec": 50.5,
+    "ms": 743
    },
    {
     "seed": 11,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 55,
+    "purchases": 59,
     "venueDoneSec": null,
-    "sad": 3,
+    "sad": 5,
     "spawned": 250,
-    "incomePerSec": 33.8,
-    "ms": 693
+    "incomePerSec": 45.4,
+    "ms": 759
    },
    {
     "seed": 12,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 53,
+    "purchases": 59,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 240,
-    "incomePerSec": 34.1,
-    "ms": 715
+    "sad": 2,
+    "spawned": 249,
+    "incomePerSec": 44.4,
+    "ms": 744
    },
    {
     "seed": 13,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 5,
-    "spawned": 246,
-    "incomePerSec": 25.9,
-    "ms": 684
+    "sad": 3,
+    "spawned": 248,
+    "incomePerSec": 48.9,
+    "ms": 729
    },
    {
     "seed": 14,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 246,
-    "incomePerSec": 25.7,
-    "ms": 674
+    "sad": 4,
+    "spawned": 249,
+    "incomePerSec": 38.5,
+    "ms": 718
    },
    {
     "seed": 15,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
     "sad": 4,
-    "spawned": 246,
-    "incomePerSec": 47.9,
-    "ms": 676
+    "spawned": 251,
+    "incomePerSec": 46,
+    "ms": 710
    },
    {
     "seed": 16,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 56,
+    "purchases": 61,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 253,
-    "incomePerSec": 39.4,
-    "ms": 675
+    "sad": 1,
+    "spawned": 255,
+    "incomePerSec": 68.3,
+    "ms": 713
    },
    {
     "seed": 17,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 6,
-    "spawned": 251,
-    "incomePerSec": 30.9,
-    "ms": 676
+    "sad": 3,
+    "spawned": 248,
+    "incomePerSec": 40.1,
+    "ms": 722
    },
    {
     "seed": 18,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 4,
-    "spawned": 249,
-    "incomePerSec": 38.7,
-    "ms": 687
+    "sad": 3,
+    "spawned": 258,
+    "incomePerSec": 49.4,
+    "ms": 737
    },
    {
     "seed": 19,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 58,
     "venueDoneSec": null,
     "sad": 3,
-    "spawned": 248,
-    "incomePerSec": 35.7,
-    "ms": 675
+    "spawned": 246,
+    "incomePerSec": 46,
+    "ms": 713
    },
    {
     "seed": 20,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 384.6166666666667,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 4,
-    "spawned": 250,
-    "incomePerSec": 42.7,
-    "ms": 658
+    "sad": 3,
+    "spawned": 256,
+    "incomePerSec": 51,
+    "ms": 719
    },
    {
     "seed": 21,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 55,
+    "purchases": 58,
     "venueDoneSec": null,
-    "sad": 3,
-    "spawned": 246,
-    "incomePerSec": 42,
-    "ms": 670
+    "sad": 7,
+    "spawned": 248,
+    "incomePerSec": 44.3,
+    "ms": 709
    },
    {
     "seed": 22,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 55,
+    "purchases": 59,
     "venueDoneSec": null,
-    "sad": 6,
-    "spawned": 251,
-    "incomePerSec": 44.3,
-    "ms": 664
+    "sad": 3,
+    "spawned": 249,
+    "incomePerSec": 55.2,
+    "ms": 715
    },
    {
     "seed": 23,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 248,
-    "incomePerSec": 36,
-    "ms": 670
+    "sad": 3,
+    "spawned": 255,
+    "incomePerSec": 56.8,
+    "ms": 714
    },
    {
     "seed": 24,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 56,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 5,
-    "spawned": 252,
-    "incomePerSec": 36.1,
-    "ms": 668
+    "sad": 3,
+    "spawned": 249,
+    "incomePerSec": 45.2,
+    "ms": 722
    },
    {
     "seed": 25,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 252,
-    "incomePerSec": 30.5,
-    "ms": 658
+    "sad": 5,
+    "spawned": 257,
+    "incomePerSec": 38,
+    "ms": 707
    },
    {
     "seed": 26,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 56,
+    "purchases": 62,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 251,
-    "incomePerSec": 35,
-    "ms": 668
+    "sad": 3,
+    "spawned": 256,
+    "incomePerSec": 75.1,
+    "ms": 721
    },
    {
     "seed": 27,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 54,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 6,
-    "spawned": 246,
-    "incomePerSec": 33.1,
-    "ms": 665
+    "sad": 3,
+    "spawned": 254,
+    "incomePerSec": 50,
+    "ms": 714
    },
    {
     "seed": 28,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 56,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 248,
-    "incomePerSec": 35,
-    "ms": 673
+    "sad": 6,
+    "spawned": 255,
+    "incomePerSec": 50.5,
+    "ms": 723
    },
    {
     "seed": 29,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 369.6166666666667,
-    "purchases": 53,
+    "purchases": 57,
     "venueDoneSec": null,
     "sad": 7,
-    "spawned": 248,
-    "incomePerSec": 24.2,
-    "ms": 662
+    "spawned": 251,
+    "incomePerSec": 37.9,
+    "ms": 709
    },
    {
     "seed": 30,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 51,
+    "purchases": 55,
     "venueDoneSec": null,
     "sad": 4,
-    "spawned": 238,
-    "incomePerSec": 25.8,
-    "ms": 669
+    "spawned": 241,
+    "incomePerSec": 40,
+    "ms": 710
    },
    {
     "seed": 31,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 53,
+    "purchases": 58,
     "venueDoneSec": null,
     "sad": 7,
-    "spawned": 244,
-    "incomePerSec": 28.2,
-    "ms": 660
+    "spawned": 247,
+    "incomePerSec": 48,
+    "ms": 704
    },
    {
     "seed": 32,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 360.6,
-    "purchases": 54,
+    "purchases": 58,
     "venueDoneSec": null,
-    "sad": 4,
-    "spawned": 245,
-    "incomePerSec": 37.9,
-    "ms": 669
+    "sad": 2,
+    "spawned": 243,
+    "incomePerSec": 48,
+    "ms": 715
    },
    {
     "seed": 33,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 56,
+    "purchases": 61,
     "venueDoneSec": null,
-    "sad": 3,
-    "spawned": 251,
-    "incomePerSec": 49.9,
-    "ms": 667
+    "sad": 5,
+    "spawned": 254,
+    "incomePerSec": 67.8,
+    "ms": 715
    },
    {
     "seed": 34,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 54,
+    "purchases": 57,
     "venueDoneSec": null,
-    "sad": 3,
+    "sad": 2,
     "spawned": 245,
-    "incomePerSec": 35.5,
-    "ms": 659
+    "incomePerSec": 43,
+    "ms": 709
    },
    {
     "seed": 35,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 55,
+    "purchases": 60,
     "venueDoneSec": null,
-    "sad": 6,
-    "spawned": 248,
-    "incomePerSec": 40.1,
-    "ms": 668
+    "sad": 3,
+    "spawned": 249,
+    "incomePerSec": 51.6,
+    "ms": 709
    },
    {
     "seed": 36,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 378.1,
-    "purchases": 53,
+    "purchases": 59,
     "venueDoneSec": null,
-    "sad": 3,
-    "spawned": 244,
-    "incomePerSec": 32.9,
-    "ms": 666
+    "sad": 2,
+    "spawned": 246,
+    "incomePerSec": 48,
+    "ms": 713
    },
    {
     "seed": 37,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 380.6,
-    "purchases": 56,
+    "purchases": 62,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 249,
-    "incomePerSec": 40,
-    "ms": 665
+    "sad": 4,
+    "spawned": 255,
+    "incomePerSec": 69.4,
+    "ms": 716
    },
    {
     "seed": 38,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 56,
+    "purchases": 61,
     "venueDoneSec": null,
-    "sad": 9,
-    "spawned": 255,
-    "incomePerSec": 45.1,
-    "ms": 661
+    "sad": 3,
+    "spawned": 256,
+    "incomePerSec": 67.8,
+    "ms": 703
    },
    {
     "seed": 39,
     "firstServe": 5.483333333333333,
     "firstPad": 15.116666666666667,
     "firstHire": 390.6,
-    "purchases": 56,
+    "purchases": 58,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 250,
-    "incomePerSec": 43,
-    "ms": 667
+    "sad": 5,
+    "spawned": 251,
+    "incomePerSec": 45.4,
+    "ms": 710
    }
   ],
   "good-v1": [
@@ -880,480 +880,480 @@
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.6,
-    "ms": 772
+    "sad": 1,
+    "spawned": 321,
+    "incomePerSec": 56.2,
+    "ms": 854
    },
    {
     "seed": 1,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.11666666666667,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 322,
-    "incomePerSec": 49.3,
-    "ms": 727
+    "sad": 1,
+    "spawned": 324,
+    "incomePerSec": 52.8,
+    "ms": 790
    },
    {
     "seed": 2,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.16666666666666,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 332,
-    "incomePerSec": 45.8,
-    "ms": 702
+    "spawned": 334,
+    "incomePerSec": 56.8,
+    "ms": 760
    },
    {
     "seed": 3,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 667
+    "spawned": 318,
+    "incomePerSec": 51.1,
+    "ms": 745
    },
    {
     "seed": 4,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 327,
-    "incomePerSec": 51.6,
-    "ms": 656
+    "spawned": 323,
+    "incomePerSec": 57.1,
+    "ms": 713
    },
    {
     "seed": 5,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 140.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 317,
-    "incomePerSec": 50.9,
-    "ms": 657
+    "sad": 1,
+    "spawned": 318,
+    "incomePerSec": 54.7,
+    "ms": 729
    },
    {
     "seed": 6,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 115.08333333333333,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 44.8,
-    "ms": 672
+    "sad": 0,
+    "spawned": 317,
+    "incomePerSec": 46.4,
+    "ms": 726
    },
    {
     "seed": 7,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 147.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 313,
-    "incomePerSec": 46,
-    "ms": 690
+    "spawned": 318,
+    "incomePerSec": 53,
+    "ms": 745
    },
    {
     "seed": 8,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 690
+    "spawned": 326,
+    "incomePerSec": 46.6,
+    "ms": 743
    },
    {
     "seed": 9,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.16666666666666,
-    "purchases": 63,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 310,
-    "incomePerSec": 41.4,
-    "ms": 675
+    "spawned": 319,
+    "incomePerSec": 44,
+    "ms": 752
    },
    {
     "seed": 10,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 67,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 46.1,
-    "ms": 644
+    "spawned": 323,
+    "incomePerSec": 48.5,
+    "ms": 696
    },
    {
     "seed": 11,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 141.16666666666666,
-    "purchases": 67,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 46.9,
-    "ms": 652
+    "incomePerSec": 52.3,
+    "ms": 725
    },
    {
     "seed": 12,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 61,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 44.5,
-    "ms": 646
+    "spawned": 322,
+    "incomePerSec": 55.3,
+    "ms": 723
    },
    {
     "seed": 13,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 46.1,
-    "ms": 675
+    "spawned": 325,
+    "incomePerSec": 46,
+    "ms": 731
    },
    {
     "seed": 14,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 45.7,
-    "ms": 654
+    "spawned": 318,
+    "incomePerSec": 62.2,
+    "ms": 725
    },
    {
     "seed": 15,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 67,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.4,
-    "ms": 651
+    "spawned": 323,
+    "incomePerSec": 47.3,
+    "ms": 722
    },
    {
     "seed": 16,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 126.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 44.7,
-    "ms": 681
+    "spawned": 323,
+    "incomePerSec": 54.2,
+    "ms": 744
    },
    {
     "seed": 17,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.16666666666666,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 324,
-    "incomePerSec": 54.7,
-    "ms": 666
+    "incomePerSec": 57.9,
+    "ms": 748
    },
    {
     "seed": 18,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 42.5,
-    "ms": 684
+    "spawned": 318,
+    "incomePerSec": 47.7,
+    "ms": 758
    },
    {
     "seed": 19,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 66,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 40.1,
-    "ms": 690
+    "spawned": 332,
+    "incomePerSec": 62.7,
+    "ms": 741
    },
    {
     "seed": 20,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.8,
-    "ms": 697
+    "spawned": 326,
+    "incomePerSec": 48.9,
+    "ms": 782
    },
    {
     "seed": 21,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 1,
+    "sad": 0,
     "spawned": 324,
-    "incomePerSec": 45.9,
-    "ms": 651
+    "incomePerSec": 58.8,
+    "ms": 719
    },
    {
     "seed": 22,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 142.16666666666666,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 42.5,
-    "ms": 649
+    "spawned": 318,
+    "incomePerSec": 51.3,
+    "ms": 720
    },
    {
     "seed": 23,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 51.2,
-    "ms": 635
+    "incomePerSec": 57.9,
+    "ms": 699
    },
    {
     "seed": 24,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 42.9,
-    "ms": 659
+    "spawned": 319,
+    "incomePerSec": 47.7,
+    "ms": 728
    },
    {
     "seed": 25,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 63,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 41.5,
-    "ms": 693
+    "spawned": 318,
+    "incomePerSec": 46.2,
+    "ms": 759
    },
    {
     "seed": 26,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.16666666666667,
-    "purchases": 67,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 316,
-    "incomePerSec": 53.5,
-    "ms": 616
+    "spawned": 314,
+    "incomePerSec": 63,
+    "ms": 689
    },
    {
     "seed": 27,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 327,
-    "incomePerSec": 58.1,
-    "ms": 665
+    "sad": 0,
+    "spawned": 324,
+    "incomePerSec": 56.6,
+    "ms": 746
    },
    {
     "seed": 28,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 69,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 40.1,
-    "ms": 671
+    "spawned": 329,
+    "incomePerSec": 51.5,
+    "ms": 718
    },
    {
     "seed": 29,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 135.1,
-    "purchases": 63,
+    "purchases": 71,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 318,
-    "incomePerSec": 53.3,
-    "ms": 668
+    "spawned": 314,
+    "incomePerSec": 53.9,
+    "ms": 752
    },
    {
     "seed": 30,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 129.1,
-    "purchases": 65,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 311,
-    "incomePerSec": 44.5,
-    "ms": 662
+    "spawned": 313,
+    "incomePerSec": 45.5,
+    "ms": 729
    },
    {
     "seed": 31,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 49.9,
-    "ms": 657
+    "spawned": 313,
+    "incomePerSec": 49.4,
+    "ms": 753
    },
    {
     "seed": 32,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 50.3,
-    "ms": 692
+    "sad": 0,
+    "spawned": 320,
+    "incomePerSec": 57.3,
+    "ms": 749
    },
    {
     "seed": 33,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 125.11666666666666,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 47,
-    "ms": 675
+    "spawned": 331,
+    "incomePerSec": 51.8,
+    "ms": 743
    },
    {
     "seed": 34,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 45.6,
-    "ms": 650
+    "spawned": 318,
+    "incomePerSec": 58.5,
+    "ms": 711
    },
    {
     "seed": 35,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.11666666666666,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 315,
-    "incomePerSec": 47,
-    "ms": 631
+    "incomePerSec": 52.6,
+    "ms": 698
    },
    {
     "seed": 36,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 679
+    "spawned": 325,
+    "incomePerSec": 51.1,
+    "ms": 739
    },
    {
     "seed": 37,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 652
+    "incomePerSec": 55.9,
+    "ms": 786
    },
    {
     "seed": 38,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 35.7,
-    "ms": 677
+    "sad": 0,
+    "spawned": 323,
+    "incomePerSec": 46.4,
+    "ms": 756
    },
    {
     "seed": 39,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 323,
-    "incomePerSec": 49.7,
-    "ms": 652
+    "spawned": 325,
+    "incomePerSec": 53.4,
+    "ms": 731
    }
   ],
   "admax-v1": [
@@ -1362,480 +1362,480 @@
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.6,
-    "ms": 690
+    "sad": 1,
+    "spawned": 321,
+    "incomePerSec": 56.2,
+    "ms": 771
    },
    {
     "seed": 1,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.11666666666667,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 322,
-    "incomePerSec": 49.3,
-    "ms": 666
+    "sad": 1,
+    "spawned": 324,
+    "incomePerSec": 52.8,
+    "ms": 725
    },
    {
     "seed": 2,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.16666666666666,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 332,
-    "incomePerSec": 45.8,
-    "ms": 677
+    "spawned": 334,
+    "incomePerSec": 56.8,
+    "ms": 759
    },
    {
     "seed": 3,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 661
+    "spawned": 318,
+    "incomePerSec": 51.1,
+    "ms": 750
    },
    {
     "seed": 4,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 327,
-    "incomePerSec": 51.6,
-    "ms": 654
+    "spawned": 323,
+    "incomePerSec": 57.1,
+    "ms": 750
    },
    {
     "seed": 5,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 140.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 317,
-    "incomePerSec": 50.9,
-    "ms": 652
+    "sad": 1,
+    "spawned": 318,
+    "incomePerSec": 54.7,
+    "ms": 756
    },
    {
     "seed": 6,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 115.08333333333333,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 44.8,
-    "ms": 670
+    "sad": 0,
+    "spawned": 317,
+    "incomePerSec": 46.4,
+    "ms": 799
    },
    {
     "seed": 7,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 147.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 313,
-    "incomePerSec": 46,
-    "ms": 689
+    "spawned": 318,
+    "incomePerSec": 53,
+    "ms": 766
    },
    {
     "seed": 8,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 688
+    "spawned": 326,
+    "incomePerSec": 46.6,
+    "ms": 744
    },
    {
     "seed": 9,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.16666666666666,
-    "purchases": 63,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 310,
-    "incomePerSec": 41.4,
-    "ms": 669
+    "spawned": 319,
+    "incomePerSec": 44,
+    "ms": 761
    },
    {
     "seed": 10,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 67,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 46.1,
-    "ms": 646
+    "spawned": 323,
+    "incomePerSec": 48.5,
+    "ms": 703
    },
    {
     "seed": 11,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 141.16666666666666,
-    "purchases": 67,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 46.9,
-    "ms": 651
+    "incomePerSec": 52.3,
+    "ms": 734
    },
    {
     "seed": 12,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 61,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 44.5,
-    "ms": 647
+    "spawned": 322,
+    "incomePerSec": 55.3,
+    "ms": 731
    },
    {
     "seed": 13,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 46.1,
-    "ms": 676
+    "spawned": 325,
+    "incomePerSec": 46,
+    "ms": 738
    },
    {
     "seed": 14,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 45.7,
-    "ms": 647
+    "spawned": 318,
+    "incomePerSec": 62.2,
+    "ms": 724
    },
    {
     "seed": 15,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 67,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.4,
-    "ms": 651
+    "spawned": 323,
+    "incomePerSec": 47.3,
+    "ms": 726
    },
    {
     "seed": 16,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 126.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 44.7,
-    "ms": 704
+    "spawned": 323,
+    "incomePerSec": 54.2,
+    "ms": 764
    },
    {
     "seed": 17,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.16666666666666,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 324,
-    "incomePerSec": 54.7,
-    "ms": 669
+    "incomePerSec": 57.9,
+    "ms": 758
    },
    {
     "seed": 18,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 42.5,
-    "ms": 682
+    "spawned": 318,
+    "incomePerSec": 47.7,
+    "ms": 762
    },
    {
     "seed": 19,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 66,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 40.1,
-    "ms": 690
+    "spawned": 332,
+    "incomePerSec": 62.7,
+    "ms": 745
    },
    {
     "seed": 20,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.8,
-    "ms": 699
+    "spawned": 326,
+    "incomePerSec": 48.9,
+    "ms": 757
    },
    {
     "seed": 21,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 1,
+    "sad": 0,
     "spawned": 324,
-    "incomePerSec": 45.9,
-    "ms": 649
+    "incomePerSec": 58.8,
+    "ms": 725
    },
    {
     "seed": 22,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 142.16666666666666,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 42.5,
-    "ms": 650
+    "spawned": 318,
+    "incomePerSec": 51.3,
+    "ms": 719
    },
    {
     "seed": 23,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 51.2,
-    "ms": 636
+    "incomePerSec": 57.9,
+    "ms": 706
    },
    {
     "seed": 24,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 42.9,
-    "ms": 655
+    "spawned": 319,
+    "incomePerSec": 47.7,
+    "ms": 735
    },
    {
     "seed": 25,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 63,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 41.5,
-    "ms": 688
+    "spawned": 318,
+    "incomePerSec": 46.2,
+    "ms": 765
    },
    {
     "seed": 26,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.16666666666667,
-    "purchases": 67,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 316,
-    "incomePerSec": 53.5,
-    "ms": 613
+    "spawned": 314,
+    "incomePerSec": 63,
+    "ms": 693
    },
    {
     "seed": 27,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 327,
-    "incomePerSec": 58.1,
-    "ms": 667
+    "sad": 0,
+    "spawned": 324,
+    "incomePerSec": 56.6,
+    "ms": 749
    },
    {
     "seed": 28,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 69,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 40.1,
-    "ms": 673
+    "spawned": 329,
+    "incomePerSec": 51.5,
+    "ms": 724
    },
    {
     "seed": 29,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 135.1,
-    "purchases": 63,
+    "purchases": 71,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 318,
-    "incomePerSec": 53.3,
-    "ms": 668
+    "spawned": 314,
+    "incomePerSec": 53.9,
+    "ms": 754
    },
    {
     "seed": 30,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 129.1,
-    "purchases": 65,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 311,
-    "incomePerSec": 44.5,
-    "ms": 661
+    "spawned": 313,
+    "incomePerSec": 45.5,
+    "ms": 737
    },
    {
     "seed": 31,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 49.9,
-    "ms": 659
+    "spawned": 313,
+    "incomePerSec": 49.4,
+    "ms": 757
    },
    {
     "seed": 32,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 50.3,
-    "ms": 693
+    "sad": 0,
+    "spawned": 320,
+    "incomePerSec": 57.3,
+    "ms": 757
    },
    {
     "seed": 33,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 125.11666666666666,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 47,
-    "ms": 673
+    "spawned": 331,
+    "incomePerSec": 51.8,
+    "ms": 747
    },
    {
     "seed": 34,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 45.6,
-    "ms": 651
+    "spawned": 318,
+    "incomePerSec": 58.5,
+    "ms": 716
    },
    {
     "seed": 35,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.11666666666666,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 315,
-    "incomePerSec": 47,
-    "ms": 627
+    "incomePerSec": 52.6,
+    "ms": 705
    },
    {
     "seed": 36,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 683
+    "spawned": 325,
+    "incomePerSec": 51.1,
+    "ms": 737
    },
    {
     "seed": 37,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 652
+    "incomePerSec": 55.9,
+    "ms": 743
    },
    {
     "seed": 38,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 35.7,
-    "ms": 676
+    "sad": 0,
+    "spawned": 323,
+    "incomePerSec": 46.4,
+    "ms": 746
    },
    {
     "seed": 39,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 323,
-    "incomePerSec": 49.7,
-    "ms": 650
+    "spawned": 325,
+    "incomePerSec": 53.4,
+    "ms": 726
    }
   ],
   "noad-v1": [
@@ -1844,480 +1844,480 @@
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.6,
-    "ms": 679
+    "sad": 1,
+    "spawned": 321,
+    "incomePerSec": 56.2,
+    "ms": 755
    },
    {
     "seed": 1,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.11666666666667,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 322,
-    "incomePerSec": 49.3,
-    "ms": 659
+    "sad": 1,
+    "spawned": 324,
+    "incomePerSec": 52.8,
+    "ms": 725
    },
    {
     "seed": 2,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 132.16666666666666,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 332,
-    "incomePerSec": 45.8,
-    "ms": 678
+    "spawned": 334,
+    "incomePerSec": 56.8,
+    "ms": 751
    },
    {
     "seed": 3,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 655
+    "spawned": 318,
+    "incomePerSec": 51.1,
+    "ms": 740
    },
    {
     "seed": 4,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 327,
-    "incomePerSec": 51.6,
-    "ms": 653
+    "spawned": 323,
+    "incomePerSec": 57.1,
+    "ms": 744
    },
    {
     "seed": 5,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 140.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
-    "sad": 2,
-    "spawned": 317,
-    "incomePerSec": 50.9,
-    "ms": 654
+    "sad": 1,
+    "spawned": 318,
+    "incomePerSec": 54.7,
+    "ms": 731
    },
    {
     "seed": 6,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 115.08333333333333,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 44.8,
-    "ms": 668
+    "sad": 0,
+    "spawned": 317,
+    "incomePerSec": 46.4,
+    "ms": 728
    },
    {
     "seed": 7,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 147.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 313,
-    "incomePerSec": 46,
-    "ms": 686
+    "spawned": 318,
+    "incomePerSec": 53,
+    "ms": 749
    },
    {
     "seed": 8,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 687
+    "spawned": 326,
+    "incomePerSec": 46.6,
+    "ms": 743
    },
    {
     "seed": 9,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.16666666666666,
-    "purchases": 63,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 310,
-    "incomePerSec": 41.4,
-    "ms": 670
+    "spawned": 319,
+    "incomePerSec": 44,
+    "ms": 759
    },
    {
     "seed": 10,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 67,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 46.1,
-    "ms": 647
+    "spawned": 323,
+    "incomePerSec": 48.5,
+    "ms": 701
    },
    {
     "seed": 11,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 141.16666666666666,
-    "purchases": 67,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 46.9,
-    "ms": 648
+    "incomePerSec": 52.3,
+    "ms": 728
    },
    {
     "seed": 12,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 61,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 44.5,
-    "ms": 645
+    "spawned": 322,
+    "incomePerSec": 55.3,
+    "ms": 730
    },
    {
     "seed": 13,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 324,
-    "incomePerSec": 46.1,
-    "ms": 672
+    "spawned": 325,
+    "incomePerSec": 46,
+    "ms": 735
    },
    {
     "seed": 14,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 45.7,
-    "ms": 651
+    "spawned": 318,
+    "incomePerSec": 62.2,
+    "ms": 726
    },
    {
     "seed": 15,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 67,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 44.4,
-    "ms": 649
+    "spawned": 323,
+    "incomePerSec": 47.3,
+    "ms": 724
    },
    {
     "seed": 16,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 126.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 44.7,
-    "ms": 677
+    "spawned": 323,
+    "incomePerSec": 54.2,
+    "ms": 757
    },
    {
     "seed": 17,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.16666666666666,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 324,
-    "incomePerSec": 54.7,
-    "ms": 663
+    "incomePerSec": 57.9,
+    "ms": 766
    },
    {
     "seed": 18,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 42.5,
-    "ms": 682
+    "spawned": 318,
+    "incomePerSec": 47.7,
+    "ms": 760
    },
    {
     "seed": 19,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 120.1,
-    "purchases": 66,
+    "purchases": 76,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 40.1,
-    "ms": 691
+    "spawned": 332,
+    "incomePerSec": 62.7,
+    "ms": 743
    },
    {
     "seed": 20,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 136.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 322,
-    "incomePerSec": 46.8,
-    "ms": 698
+    "spawned": 326,
+    "incomePerSec": 48.9,
+    "ms": 758
    },
    {
     "seed": 21,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 123.1,
-    "purchases": 68,
+    "purchases": 76,
     "venueDoneSec": null,
-    "sad": 1,
+    "sad": 0,
     "spawned": 324,
-    "incomePerSec": 45.9,
-    "ms": 647
+    "incomePerSec": 58.8,
+    "ms": 721
    },
    {
     "seed": 22,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 142.16666666666666,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 42.5,
-    "ms": 645
+    "spawned": 318,
+    "incomePerSec": 51.3,
+    "ms": 719
    },
    {
     "seed": 23,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 118.1,
-    "purchases": 66,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 326,
-    "incomePerSec": 51.2,
-    "ms": 631
+    "incomePerSec": 57.9,
+    "ms": 705
    },
    {
     "seed": 24,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 133.1,
-    "purchases": 69,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 321,
-    "incomePerSec": 42.9,
-    "ms": 651
+    "spawned": 319,
+    "incomePerSec": 47.7,
+    "ms": 733
    },
    {
     "seed": 25,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 137.1,
-    "purchases": 63,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 317,
-    "incomePerSec": 41.5,
-    "ms": 733
+    "spawned": 318,
+    "incomePerSec": 46.2,
+    "ms": 768
    },
    {
     "seed": 26,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.16666666666667,
-    "purchases": 67,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 316,
-    "incomePerSec": 53.5,
-    "ms": 731
+    "spawned": 314,
+    "incomePerSec": 63,
+    "ms": 691
    },
    {
     "seed": 27,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 134.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 327,
-    "incomePerSec": 58.1,
-    "ms": 680
+    "sad": 0,
+    "spawned": 324,
+    "incomePerSec": 56.6,
+    "ms": 747
    },
    {
     "seed": 28,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 117.1,
-    "purchases": 69,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 40.1,
-    "ms": 687
+    "spawned": 329,
+    "incomePerSec": 51.5,
+    "ms": 721
    },
    {
     "seed": 29,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 135.1,
-    "purchases": 63,
+    "purchases": 71,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 318,
-    "incomePerSec": 53.3,
-    "ms": 733
+    "spawned": 314,
+    "incomePerSec": 53.9,
+    "ms": 755
    },
    {
     "seed": 30,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 129.1,
-    "purchases": 65,
+    "purchases": 72,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 311,
-    "incomePerSec": 44.5,
-    "ms": 669
+    "spawned": 313,
+    "incomePerSec": 45.5,
+    "ms": 731
    },
    {
     "seed": 31,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 49.9,
-    "ms": 660
+    "spawned": 313,
+    "incomePerSec": 49.4,
+    "ms": 756
    },
    {
     "seed": 32,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 72,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 321,
-    "incomePerSec": 50.3,
-    "ms": 691
+    "sad": 0,
+    "spawned": 320,
+    "incomePerSec": 57.3,
+    "ms": 750
    },
    {
     "seed": 33,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 125.11666666666666,
-    "purchases": 68,
+    "purchases": 75,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 325,
-    "incomePerSec": 47,
-    "ms": 675
+    "spawned": 331,
+    "incomePerSec": 51.8,
+    "ms": 745
    },
    {
     "seed": 34,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 145.16666666666666,
-    "purchases": 65,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 315,
-    "incomePerSec": 45.6,
-    "ms": 647
+    "spawned": 318,
+    "incomePerSec": 58.5,
+    "ms": 713
    },
    {
     "seed": 35,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 109.11666666666666,
-    "purchases": 67,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 315,
-    "incomePerSec": 47,
-    "ms": 628
+    "incomePerSec": 52.6,
+    "ms": 702
    },
    {
     "seed": 36,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 119.1,
-    "purchases": 68,
+    "purchases": 74,
     "venueDoneSec": null,
     "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 40.3,
-    "ms": 682
+    "spawned": 325,
+    "incomePerSec": 51.1,
+    "ms": 738
    },
    {
     "seed": 37,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 139.1,
-    "purchases": 68,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
     "spawned": 321,
-    "incomePerSec": 44.7,
-    "ms": 652
+    "incomePerSec": 55.9,
+    "ms": 742
    },
    {
     "seed": 38,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 75,
     "venueDoneSec": null,
-    "sad": 1,
-    "spawned": 324,
-    "incomePerSec": 35.7,
-    "ms": 679
+    "sad": 0,
+    "spawned": 323,
+    "incomePerSec": 46.4,
+    "ms": 744
    },
    {
     "seed": 39,
     "firstServe": 5.483333333333333,
     "firstPad": 13.616666666666667,
     "firstHire": 121.1,
-    "purchases": 66,
+    "purchases": 73,
     "venueDoneSec": null,
     "sad": 0,
-    "spawned": 323,
-    "incomePerSec": 49.7,
-    "ms": 651
+    "spawned": 325,
+    "incomePerSec": 53.4,
+    "ms": 728
    }
   ]
  }

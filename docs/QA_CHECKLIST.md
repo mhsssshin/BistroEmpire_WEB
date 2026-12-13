@@ -75,7 +75,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D1 | First serve ≤ 10 s, first pad ≤ 25 s, first hire 1:30–2:30 | E02, E02b, B1–B3 | ⬜ |
 | D2 | Bottleneck hint shows the right stage | bottleneck.test, 👁 | ✅ bottleneck.test (4 crafted setups × 3 seeds, ≤ 1 change / 2 s) · 👁 E21c `t12_hint_*.png` |
 | D3 | Rush every 3 min, first after 4 min | events.test | ✅ events.test (240/420/600/780 s, same tick at 30/60/144/240 Hz) · 👁 E21d `t13_*.png` |
-| D4 | Stars, Golden Stars, Star Review, next-goal line | stars.test, E22 | ⬜ |
+| D4 | Stars, Golden Stars, Star Review, next-goal line | stars.test, E22 | ✅ stars.test (5) · E22 · 👁 `t16_star_review_821x462.png`, `t16_star_toast_821x462.png` |
 | D5 | 5 venues open in order; royalty; cash reset rules | venue-transition.test, E23 | ⬜ |
 | D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ⬜ |
 | D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ⬜ |

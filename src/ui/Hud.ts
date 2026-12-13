@@ -1,5 +1,5 @@
 // Core HUD (PRD §6): top-left Cash, Gems, $/s, star bar + one-line next goal; top-right mute and pause. DOM over the
-// canvas, sized in CSS with max(min px, logical px × --ui-scale) so text stays ≥ 18 px and currencies ≥ 22 px at every
+// canvas (T16: plus a "Next ★" line under the goal row), sized in CSS with max(min px, logical px × --ui-scale) so text stays ≥ 18 px and currencies ≥ 22 px at every
 // CrazyGames size (T08 acceptance). Only changed values touch the DOM. Missions/investor badges and bottom tabs come
 // with their cards (T10+, T20, T23).
 import { t } from '../data/locales';
@@ -9,8 +9,9 @@ export interface HudModel {
   cash: number;
   gems: number;
   perSec: number;
-  /** Venue stars earned (0..5; star goals arrive with T16). */
+  /** Venue stars earned (0..5) and the next star goal line (T16). */
   stars: number;
+  starGoal: string;
   goal: string;
   muted: boolean;
   /** SDK mute is on: the in-game button cannot un-mute (AGENTS §5.7). */
@@ -40,6 +41,7 @@ export class Hud {
   private rate: HTMLSpanElement;
   private stars: HTMLDivElement;
   private goal: HTMLDivElement;
+  private starGoal: HTMLDivElement;
   private mute: HTMLButtonElement;
   private pause: HTMLButtonElement;
   private last: Partial<Record<string, string>> = {};
@@ -58,6 +60,7 @@ export class Hud {
     const goalRow = el('div', 'hud-goalrow', left);
     this.stars = el('div', 'hud-stars', goalRow);
     this.goal = el('div', 'hud-goal', goalRow);
+    this.starGoal = el('div', 'hud-stargoal', left);
     const right = el('div', 'hud-right', this.root);
     this.mute = el('button', 'hud-btn hud-mute', right);
     this.pause = el('button', 'hud-btn hud-pause', right);
@@ -86,6 +89,7 @@ export class Hud {
       this.stars.setAttribute('aria-label', t('hud.stars', { n }));
     });
     this.set('goal', m.goal, (v) => { this.goal.textContent = v; });
+    this.set('starGoal', m.starGoal, (v) => { this.starGoal.textContent = v; });
     this.set('mute', `${m.muted}|${m.muteLocked}`, () => {
       this.mute.innerHTML = m.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
       this.mute.classList.toggle('off', m.muted);

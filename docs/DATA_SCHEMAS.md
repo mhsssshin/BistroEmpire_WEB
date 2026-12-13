@@ -42,7 +42,7 @@ export interface VenueDef {
   franchiseFee: number;                  // cash to open the NEXT venue (0 for venue 5)
   stations: [StationId, StationId, StationId, StationId];
   layout: VenueLayout;
-  starGoals: [StarGoal, StarGoal, StarGoal, StarGoal, StarGoal];
+  starGoals: [StarGoal, StarGoal, StarGoal, StarGoal, StarGoal];   // T16, see below
   spawn: { baseIntervalSec: number; maxCustomers: number; patienceSec: number };
   bgm: { key: 'C'|'D'|'Eb'|'F'|'G'; bpm: number; mood: 'sunny'|'diner'|'neon'|'harbor'|'grand' };
 }
@@ -89,6 +89,20 @@ pads: [
   // …
 ]
 ```
+
+StarGoal (T16, `src/data/types.ts`): all conditions must hold; every kind reads the venue state only (no hidden
+counters), so a save resumes them exactly.
+```ts
+export type StarCond =
+  | { kind: 'stations'; n: number }                   // stations unlocked (level ≥ 1)
+  | { kind: 'hires'; n: number; role?: StaffRole }    // staff hired, all roles or one
+  | { kind: 'tables'; n: number }                     // tables open
+  | { kind: 'levels'; level: number }                 // every station of the venue at ≥ level (locked = 0)
+  | { kind: 'earned'; amount: number };               // cash banked in this venue (VenueSave.earned)
+export interface StarGoal { conds: readonly StarCond[] }
+```
+Venue 1 (PRD v1.1 §3.2 G1): ★1 2 dishes · ★2 2 staff · ★3 4 dishes + 1 Runner · ★4 all dishes Lv 10 · ★5 all dishes
+Lv 25 + $250K banked here (the cash target is tuned with the venue length in T22).
 
 ## 3. Stations and menu
 
@@ -238,7 +252,7 @@ export interface SaveV1 {
   wallet: { cash: number; gems: number; lifetimeCash: number; lifetimeGems: number };
   currentVenue: VenueId;
   venues: Partial<Record<VenueId, VenueSave>>;
-  goldenStars: number;                   // 0..25 (derived but stored for migration safety; recomputed on load)
+  goldenStars: number;                   // 0..25 (derived; written on save, never read: recomputed from venues[].stars, T16)
   michelinLevel: number;                 // 0..5
   cards: Record<string, { level: number; dupes: number }>;
   crates: { freeReadyAt: number; adReadyAt: number; opened: number };
@@ -255,7 +269,7 @@ export interface SaveV1 {
 
 export interface VenueSave {
   stars: number;                         // 0..5
-  starClaimedAt: number[];               // playSec when each star was earned (for Star Review stats)
+  starClaimedAt: number[];               // playSec when each star was earned (Star Review time taken; T16)
   padsDone: PadId[];
   padPaid: Record<PadId, number>;        // (T08) cash already paid into unfinished pads, ≤ pad price
   stationLevels: Record<StationId, number>;   // 0 = locked; the venue's first station is always ≥ 1 on load

@@ -37,6 +37,8 @@ export const balance = {
     autoIncomeWindowSec: 60,
   },
   goldenStarPer: 0.10,
+  /** One Golden Star per venue star: 5 venues × 5 stars (PRD v1.1 §3.2 G3). */
+  goldenStarMax: 25,
   royaltyRate: 0.05,
   offline: { rate: 0.10, minSec: 300, capHours: 8 },
   boost: { mult: 2, minutesPerGrant: 5, capMinutes: 15, adAllowedWhenRemainingMinutesAtMost: 10, gemCost: 15 },

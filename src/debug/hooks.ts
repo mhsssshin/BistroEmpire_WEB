@@ -1,4 +1,5 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
+import { stepStars } from '../sim/systems/Stars';
 import type { Clock } from '../core/Clock';
 import { FakeClock } from '../core/Clock';
 import type { Engine } from '../core/Engine';
@@ -40,6 +41,7 @@ export interface AppRefs {
   mute?: MuteSetting;
   autosave?: Autosave;
   panel?: PauseController;
+  review?: PauseController;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -163,11 +165,29 @@ export function installHooks(app: AppRefs): void {
       r.kind = kind; r.endsAt = w.state.tick + 30 * 60; r.nextAt = w.state.tick + 180 * 60; r.criticDue = kind === 'vip-critic';
       return true;
     },
+    /** Stars (E22): venue stars and times, Golden Stars, the HUD star line, toast and Star Review state. */
+    stars() {
+      const w = app.world, v = w?.state.venue;
+      const txt = (sel: string) => document.querySelector(sel)?.textContent ?? '';
+      return { stars: v?.stars ?? 0, starAt: v ? [...v.starAt] : [], goldenStars: w?.state.goldenStars ?? 0, earned: v?.earned ?? 0,
+        line: txt('.hud-stargoal'), toast: document.querySelector('#star-toast:not(.hidden)') ? txt('#star-toast') : null,
+        review: app.review?.isOpen ? txt('#star-review .modal-card') : null, hudOn: document.querySelectorAll('.hud-stars .star.on').length };
+    },
+    /** Test mutator (E22): set station levels / hire counts / earned cash of the current venue (goals are re-checked next tick). */
+    venuePatch(p: { stationLevels?: Record<string, number>; hires?: Partial<Record<'chef' | 'runner' | 'cashier', number>>; earned?: number }) {
+      const v = app.world?.state.venue;
+      if (!v) return false;
+      Object.assign(v.stationLevels, p.stationLevels ?? {});
+      Object.assign(v.hires, p.hires ?? {});
+      if (p.earned !== undefined) v.earned = p.earned;
+      return true;
+    },
     /**
      * Test mutator (E21c): reload the current venue with every station built, `tables` tables, the given staff and an
-     * arrival interval (a crowded venue), tutorial done. Same setup as tests/bots/staffed.ts.
+     * arrival interval (a crowded venue), tutorial done. Same setup as tests/bots/staffed.ts. Star goals the setup
+     * already meets count as earned silently (no toast/review over staged screens) unless `stars` is true (E22).
      */
-    stage(s: { chefs: number; runners: number; cashiers: number; tables: number; intervalSec: number }) {
+    stage(s: { chefs: number; runners: number; cashiers: number; tables: number; intervalSec: number; stars?: boolean }) {
       const w = app.world, base = w?.venueDef;
       if (!w || !base) return false;
       const vs = newVenueSave();
@@ -180,6 +200,7 @@ export function installHooks(app: AppRefs): void {
       const def = { ...base, spawn: { ...base.spawn, baseIntervalSec: s.intervalSec } };
       w.loadVenue(def, venueStateFromSave(def, vs));
       w.state.tutorial.done = true;
+      if (!s.stars) { const gs = w.state.goldenStars; stepStars(w.state, def, () => {}); w.state.goldenStars = gs; }
       const p = w.state.player;
       if (p) { p.x = 1.5; p.y = 10.5; w.prev.x = p.x; w.prev.y = p.y; }
       return true;

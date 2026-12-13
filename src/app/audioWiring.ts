@@ -7,7 +7,7 @@ import type { SimEvent } from '../sim/events';
 const SFX: Partial<Record<SimEvent['type'], Sfx>> = {
   CashCollected: 'coin', CashBanked: 'coin', PadUnlocked: 'chime', DishCooked: 'sizzle', CustomerServed: 'pop',
   StationLeveled: 'pop', MilestoneReached: 'chime', StaffHired: 'hire', StaffUpgraded: 'pop', RushStarted: 'fanfare',
-  StarBonus: 'chime',
+  StarBonus: 'chime', StarEarned: 'fanfare',
 };
 
 /** Sounds for one frame's events. PadPaid fires every tick while draining: one tick sound per 8 payments. */

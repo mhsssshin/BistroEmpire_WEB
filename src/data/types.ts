@@ -21,7 +21,22 @@ export interface VenueBase {
   stations: [StationId, StationId, StationId, StationId];
 }
 
+/**
+ * One condition of a star goal (T16). Every kind reads the venue state only (no hidden counters): stations unlocked,
+ * staff hired (all roles or one), tables open, every station at ≥ level, cash banked in the venue.
+ */
+export type StarCond =
+  | { kind: 'stations'; n: number }
+  | { kind: 'hires'; n: number; role?: StaffRole }
+  | { kind: 'tables'; n: number }
+  | { kind: 'levels'; level: number }
+  | { kind: 'earned'; amount: number };
+/** A star is earned when all its conditions hold (PRD v1.1 §3.2 G1). */
+export interface StarGoal { conds: readonly StarCond[] }
+
 export interface VenueDef extends VenueBase {
+  /** Five goals in order; star n needs goal n (and the stars before it). */
+  starGoals: readonly [StarGoal, StarGoal, StarGoal, StarGoal, StarGoal];
   seedCash: number;
   franchiseFee: number;
   layout: VenueLayout;
