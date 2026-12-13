@@ -2,7 +2,7 @@
 
 - **Milestone:** M0
 - **Depends on:** —
-- **Status:** todo
+- **Status:** done (404ccb3)
 
 ## Goal
 Create the empty project so every later task has the same tooling: build, typecheck, purity check, test runners, release zip. No gameplay.
@@ -22,10 +22,10 @@ Create the empty project so every later task has the same tooling: build, typech
 - Empty folder skeleton from ARCHITECTURE §1 with one-line `README` comments where useful; `src/main.ts` that draws a solid background only
 
 ## Acceptance criteria
-- [ ] `npm install && npm run build` succeeds; `dist/index.html` uses only relative paths except the SDK script
-- [ ] `npm run check:purity` fails on a deliberately bad fixture (tested) and passes on the tree
-- [ ] `npm test` runs and reports 0 failures (one smoke test); `npm run test:e2e` runs one test that loads `dist/` with `?nosdk=1` and sees the canvas
-- [ ] No runtime dependencies in `package.json`
+- [x] `npm install && npm run build` succeeds; `dist/index.html` uses only relative paths except the SDK script
+- [x] `npm run check:purity` fails on a deliberately bad fixture (tested) and passes on the tree
+- [x] `npm test` runs and reports 0 failures (one smoke test); `npm run test:e2e` runs one test that loads `dist/` with `?nosdk=1` and sees the canvas
+- [x] No runtime dependencies in `package.json`
 
 ## Tests to add or update
 - tests/purity.test.ts (good + bad fixture)
