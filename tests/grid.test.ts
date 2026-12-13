@@ -100,5 +100,6 @@ test('world: loadVenue — first station level 1, initial tables, table tiles bl
   deepEq(w.availablePads().map((p) => p.id), ['v1-pad-table-3', 'v1-pad-chef-1']);
   const h1 = w.hash();
   const w2 = new World(3); w2.loadVenue(VENUE_1, { ...v, padsDone: [...v.padsDone] });
+  w2.state.cash = w.state.cash; // the wallet is saved apart from the venue (T09); seed cash only on a fresh visit
   eq(w2.hash(), h1, 'reload from venue state');
 });

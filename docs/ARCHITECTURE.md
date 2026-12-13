@@ -135,6 +135,15 @@ Playing ──window blur / hidden──> Suspended (sim paused, no SDK call) �
 ```
 Invariant tested in e2e: `gameplayStart`/`gameplayStop` alternate (adapter makes them idempotent) and the sim tick
 counter never advances in any state other than Playing.
+Implementation so far (T08): the Pause modal is `app/PauseController.ts` + `ui/PauseMenu.ts` (`P`, HUD ‖; closes with
+Resume, ✕, `P` or a click outside — never Escape); ignored while an ad blocks. The in-game mute is
+`save.settings.userMute`; the effective mute is SDK `muteAudio` OR the user mute (`MuteSetting`, `M` / HUD button).
+Pads (`sim/systems/Pads.ts`): the pad under the player's centre is interaction priority 2; drain = price ×
+`padDrainPerSec` per second, never more than the wallet; partial payment kept in `VenueState.padPaid`; a fully
+paid table pad completes once no customer stands on its tile, then the player is nudged off the new table; hires are
+counted in `VenueState.hires` for T11. Onboarding (`sim/systems/Tutorial.ts`): steps advance on the first
+DishPickedUp / CustomerServed / CashCollected / PadUnlocked(tutorialStep 4); `World.skipTutorial()` (panels, T10+)
+or 3 milestones out of order end it. The arrow and the HUD goal line are pure functions in `ui/guide.ts`.
 
 ### 4.2 Customer
 ```

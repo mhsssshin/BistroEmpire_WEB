@@ -8,9 +8,10 @@ import { balance } from '../data/balance';
 import type { SimEvent } from '../sim/events';
 import { progressOf } from '../sim/systems/Stations';
 import {
-  cashTier, drawCarry, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
+  cashTier, drawCarry, drawGuideArrow, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
 } from './agentArt';
 import { Fx } from './Fx';
+import { arrowTarget } from './guide';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -19,6 +20,8 @@ interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContex
 export class Renderer {
   readonly camera = new Camera();
   readonly fx = new Fx();
+  /** The onboarding arrow was drawn on the last frame (tests). */
+  arrowShown = false;
   private staticCanvas: HTMLCanvasElement | null = null;
   private staticKey = '';
   /** Number of static-layer rebuilds (tests check that resize/DPR changes rebuild it). */
@@ -85,6 +88,9 @@ export class Renderer {
     for (const it of items) it.draw(c);
     // world labels (order bubbles, emotes) above every body so a table in front never hides them
     for (const it of labels) it.draw(c);
+    const arrow = arrowTarget(world);
+    this.arrowShown = arrow !== null;
+    if (arrow) drawGuideArrow(c, arrow.x, arrow.y, px / T, py / T, timeSec);
     this.fx.draw(c, dt, px, py);
     c.restore();
   }

@@ -15,7 +15,7 @@ const SKEWERS = VENUE_1.stations[0];
 function view(): InteractView & { tables: ReturnType<typeof freshTable>[]; customers: CustomerState[] } {
   return {
     def: VENUE_1, tables: VENUE_1.layout.tables.map((t) => ({ ...freshTable(t), unlocked: true })),
-    stations: freshStations(VENUE_1), stationLevels: { [SKEWERS]: 1 }, customers: [],
+    stations: freshStations(VENUE_1), stationLevels: { [SKEWERS]: 1 }, customers: [], pads: [], cash: 0,
   };
 }
 const waiting = (id: number, x: number, y: number, table: string, order = SKEWERS) =>
@@ -66,11 +66,11 @@ test('first loop (good path): first serve and first cash banked within 10 s from
   for (let t = 0; t < 900 && banked < 0; t++) {
     w.tick(firstLoopIntent(w));
     if (served < 0 && w.state.dishes.served > 0) served = t + 1;
-    if (banked < 0 && w.state.cash > 0) banked = t + 1;
+    if (banked < 0 && w.state.stats.cashCollected > 0) banked = t + 1;
   }
   assert(served > 0 && served <= 600, `first serve at ${served} ticks`);
   assert(banked > 0 && banked <= 600, `cash banked at ${banked} ticks (${(banked / 60).toFixed(1)} s)`);
-  eq(w.state.cash, w.state.stats.cashCollected);
+  eq(w.state.cash, VENUE_1.seedCash + w.state.stats.cashCollected);
 });
 
 test('invariants: 5 sim-minutes of the bot — no dish or cash lost or duplicated, every tick, several seeds', () => {

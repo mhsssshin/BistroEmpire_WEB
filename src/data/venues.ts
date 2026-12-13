@@ -40,7 +40,7 @@ export const VENUE_1: VenueDef = {
   priceMult: 1,
   costMult: 1,
   stations: stationsOf('street-cart'),
-  seedCash: 0,
+  seedCash: 20, // first-session start money so the $30 table pad lands ≤ 25 s (BALANCE B2; tune)
   spawn: { baseIntervalSec: 6, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
   franchiseFee: 0, // TODO(T17): ≈ 6–10 min of venue 1 five-star income (BALANCE §2), set with the venue 2 layout
   layout: {

@@ -5,6 +5,7 @@ import type { Engine } from '../core/Engine';
 import type { InputManager } from '../core/InputManager';
 import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
+import type { MuteSetting, PauseController } from '../app/PauseController';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
 import type { InputLog } from '../sim/input';
@@ -29,6 +30,8 @@ export interface AppRefs {
   renderer?: Renderer;
   input?: InputManager;
   inputLog?: InputLog | null;
+  pause?: PauseController;
+  mute?: MuteSetting;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -93,6 +96,15 @@ export function installHooks(app: AppRefs): void {
       return { cash: w.state.cash, carry: [...w.state.player.carry], dishes: { ...w.state.dishes },
         stations: w.state.stations.map((r) => ({ ...r })), lastAction: w.state.lastAction,
         stats: { ...w.state.stats }, fx: app.renderer ? app.renderer.fx.live : 0 };
+    },
+    /** Pads, tutorial, wallet and pause/mute (T08). */
+    progress() {
+      const w = app.world, v = w?.state.venue;
+      if (!w || !v) return null;
+      return { cash: w.state.cash, gems: w.state.gems, padsDone: [...v.padsDone], padPaid: { ...v.padPaid },
+        hires: { ...v.hires }, tutorial: { ...w.state.tutorial }, arrow: app.renderer ? app.renderer.arrowShown : false,
+        paused: app.pause ? app.pause.isOpen : false, muted: app.mute ? app.mute.muted : false,
+        tables: v.tables.filter((t) => t.unlocked).map((t) => t.id) };
     },
     /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
     serveAll() {

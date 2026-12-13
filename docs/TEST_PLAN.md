@@ -27,6 +27,8 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | spawner.test.ts | (T06) order choice chi-square over 10k seeded picks (weights 1:2:3:4 and venue 1), only unlocked stations, interval jitter, first arrival, caps, flow determinism |
 | stations.test.ts | (T07) cookSec × 60 assisted ticks per dish, no progress unassisted, output cap, locked stations, derived demand, cooking ahead at the grill |
 | player-interact.test.ts | (T07) §4.6 priorities with crafted positions (cash > pickup > serve > cook, carry cap, nearest, radius), good-path first loop ≤ 10 s, 5-min dish/cash conservation every tick |
+| pads.test.ts | (T08) seed cash, drain rate and caps, partial progress kept, table unlock blocks the tile and nudges the player, requires gating, station/hire effects, never a table on a customer; tutorial order, ≤ 25 s, skip rules |
+| hud-guide.test.ts | (T08) next-goal line and arrow target through the tutorial, $/s meter window, pause controller (engine/input/SDK, ignored during ads), mute truth table |
 | player-determinism.test.ts | 2 s of W/D/diagonal = 120 ticks and identical position at 30–240 Hz; wall sliding; never inside a blocked tile; 20 s input-log replay with per-tick hashes at 30/144/165/240 Hz, jitter, hitch |
 | data-validate.test.ts | ids unique, references resolve, pads `requires` acyclic, tutorialStep sequence, 4 stations/venue, 5 star goals/venue, 12 cards, 20 missions, odds sum 100 |
 | customer-fsm, staff-fsm, stations, player-interact, pads | state machines and invariants (no lost/duplicated dish or cash; no agent stuck > 10 s) |
@@ -68,7 +70,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E04c | (T06) Venue 1 customers: seated customer with order bubble, scripted serve → cash on a dirty table, queue of 6 at the door; screenshots `t06_customers_*.png` |
 | E01 | Boot → interactive (venue visible, input accepted) ≤ 5 s; `loadingStart, loadingStop, gameplayStart` in order; 0 clicks |
 | E02 | Scripted first loop with real key presses (same plan as `tests/bots/firstLoop.ts`): first serve ≤ 10 s, cash banked ≤ 10 s, dish count consistent; screenshots `t07_cooking_1280x720.png`, `t07_cash_*.png` |
-| E02b | Onboarding arrows: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after |
+| E02b | Onboarding arrows with real keys: steps advance grill → table → cash → pad; pad `$30` unlock ≤ 25 s; arrows gone after; HUD at 821×462, 800×450, 1920×1080 (currencies ≥ 22 px, text ≥ 18 px, inside the viewport, buttons ≥ 44 px); screenshots `t08_arrow_pad_1280x720.png`, `t08_hud_*.png` |
 | E03 | Arrows/Space/Tab don't scroll the page (page made scrollable on purpose); WASD and physical ZQSD move (synthetic `code`/`key` pairs); Escape bound to nothing; mouse drag moves, no joystick; camera follows; screenshots `t05_move_*.png` |
 | E05 | Each of the 5 rewarded offers: ad button and alternative(s) equal bounding boxes (±1 px), video icon + "Ad" label, visible at first paint of the modal/drawer |
 | E06 | Cooldowns/caps: daily gems 5/5 then disabled with note; crate ad timer; boost ad disabled while > 10 min remaining; investor badge hidden during cooldown |
@@ -81,6 +83,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E13 | Mobile 800×450 with `device.type=mobile` (`?device=mobile`): joystick works via CDP touch (T05, `t05_joystick_800x450.png`); desktop gets it only after a real touch; tabs ≥ 44 px, nothing off-screen (T08/T27) |
 | E14 | 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |
 | E15 | Inside a CrazyGames-style iframe (907×510) resized after load: no errors, layout correct |
+| E16 | (T08) Pause menu via `P` and ‖: ticks frozen, Escape does nothing, Resume/✕ resume; lifecycle `gameplayStop, gameplayStart` ×2; `M` and the HUD button mute, saved; `?muteAudio=true` cannot be overridden; screenshot `t08_pause_1280x720.png` |
 | E17 | Save/reload: pads, levels, staff, cash, gems, settings restored |
 | E18 | Window blur / visibility hidden freezes sim (tick counter) without SDK calls; focus resumes |
 | E19 | Hygiene: no absolute URLs except the SDK, no `<a>` tags, no fullscreen API use, file count, size |

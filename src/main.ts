@@ -2,6 +2,7 @@
 // assets and the app state machine between "Engine.start" and "gameplayStart".
 import './style.css';
 import { AdRunner } from './app/AdRunner';
+import { MuteSetting, PauseController } from './app/PauseController';
 import { FakeClock, SystemClock } from './core/Clock';
 import { Engine, bindLifecycle } from './core/Engine';
 import { InputManager } from './core/InputManager';
@@ -14,7 +15,10 @@ import { InputLog } from './sim/input';
 import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
 import { VENUE_1 } from './data/venues';
+import { RateMeter, nextGoal } from './ui/guide';
+import { Hud } from './ui/Hud';
 import { Joystick } from './ui/Joystick';
+import { PauseMenu } from './ui/PauseMenu';
 import { Renderer } from './ui/Renderer';
 
 const CLEAR = '#120d0a';
@@ -39,7 +43,7 @@ async function boot(): Promise<void> {
   world.loadVenue(VENUE_1);                                // T17: current venue from the save
   const renderer = new Renderer(stage);
   const dev = sdk.deviceType;                              // mobile UI from the SDK, never touch detection (AGENTS §5.9)
-  const input = new InputManager(window, $('frame'), dev === 'mobile' || dev === 'tablet');
+  const input = new InputManager(window, $<HTMLCanvasElement>('stage'), dev === 'mobile' || dev === 'tablet');
   const joystick = new Joystick($('hud'));
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
@@ -55,6 +59,9 @@ async function boot(): Promise<void> {
       },
       render: (alpha, dt) => {
         renderTime += dt;
+        rate.sample(world.tickCount, world.state.stats.cashCollected);
+        hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: 0, goal: nextGoal(world),
+          muted: mute.muted, muteLocked: mute.locked });
         renderer.consume(world.drainEvents());             // FX now; HUD (T08) and audio (T14) join later
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
@@ -63,7 +70,24 @@ async function boot(): Promise<void> {
     flags.manual,
   );
   const ads = new AdRunner(sdk, engine, new Blocker($('blocker')));
-  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog });
+  // HUD, mute and pause (T08). Audio itself arrives with T14; the setting is already saved and obeys the SDK mute.
+  const mute = new MuteSetting(sdk, () => save.settings.userMute, (v) => { save.settings.userMute = v; saves.save(save); });
+  const rate = new RateMeter();
+  let pause: PauseController | null = null;
+  const pauseMenu = new PauseMenu($('modals'), {
+    onResume: () => pause?.close(),
+    onMute: () => { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); },
+  });
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking);
+  const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
+  // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
+  addEventListener('keydown', (e) => {
+    if (e.repeat || ads.blocking) return;
+    if (e.code === 'KeyP') { pause?.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
+    else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
+  });
+  pauseMenu.setMute(mute.muted, mute.locked);
+  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out (full autosave policy: T09). Never write before the first read (AGENTS §5.8).

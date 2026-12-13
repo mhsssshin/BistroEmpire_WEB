@@ -100,6 +100,37 @@ export function drawCarry(c: CanvasRenderingContext2D, wx: number, wy: number, i
   });
 }
 
+/**
+ * Onboarding arrow (PRD §2.2): a bouncing yellow arrow over the target with a pulsing floor ring, and chevrons on the
+ * floor leading from the owner toward it. Tile coordinates in, time in seconds for the bounce.
+ */
+export function drawGuideArrow(c: CanvasRenderingContext2D, tx: number, ty: number, fromX: number, fromY: number, time: number): void {
+  const x = tx * 64, y = ty * 64;
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+  c.strokeStyle = `rgba(255, 209, 102, ${0.55 + 0.35 * pulse})`; c.lineWidth = 4;
+  c.beginPath(); c.ellipse(x, y + 10, 22 + pulse * 6, 9 + pulse * 2.5, 0, 0, Math.PI * 2); c.stroke();
+  // floor chevrons from the owner toward the target (only when it is more than ~2 tiles away)
+  const dx = tx - fromX, dy = ty - fromY, d = Math.hypot(dx, dy);
+  if (d > 2) {
+    const ux = dx / d, uy = dy / d, ang = Math.atan2(uy, ux);
+    for (let k = 0; k < 3; k++) {
+      const along = 0.9 + k * 0.6 + ((time * 1.2) % 0.6);
+      if (along > d - 0.8) break;
+      c.save(); c.translate((fromX + ux * along) * 64, (fromY + uy * along) * 64 + 14); c.rotate(ang);
+      c.fillStyle = `rgba(255, 209, 102, ${0.85 - k * 0.2})`;
+      c.beginPath(); c.moveTo(9, 0); c.lineTo(-5, -9); c.lineTo(-1, 0); c.lineTo(-5, 9); c.closePath(); c.fill();
+      c.restore();
+    }
+  }
+  const by = y - 46 - Math.abs(Math.sin(time * 4)) * 12;
+  c.fillStyle = '#ffd166'; c.strokeStyle = '#7a4a10'; c.lineWidth = 3; c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(x, by + 22); c.lineTo(x - 16, by + 4); c.lineTo(x - 7, by + 4); c.lineTo(x - 7, by - 14);
+  c.lineTo(x + 7, by - 14); c.lineTo(x + 7, by + 4); c.lineTo(x + 16, by + 4); c.closePath();
+  c.fill(); c.stroke();
+  c.lineJoin = 'miter';
+}
+
 /** Patience bar over a queued customer, shown once half of the patience is gone. */
 export function drawPatienceBar(c: CanvasRenderingContext2D, wx: number, wy: number, frac: number): void {
   const f = Math.max(0, Math.min(1, frac)), w = 26, x = wx - w / 2, y = wy - 40;

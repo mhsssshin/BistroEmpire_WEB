@@ -1,4 +1,5 @@
-// Number formatting for cash/gems (PRD §3.1): 999, 1.23K, 45.6M, … Qi, then 1.23e21.
+// Number formatting for cash/gems (PRD §3.1, T08 card): 999, 1.23K, 1.00Qa, … Qi, then 1.00e21. Above 1,000 always
+// three significant digits (trailing zeros kept, so the HUD width stays steady); NaN/Infinity never reach the screen.
 const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
 
 export function formatNumber(n: number): string {
@@ -12,7 +13,7 @@ export function formatNumber(n: number): string {
   // 3 significant digits, truncated (never round up into the next unit: 999.99K stays 999K)
   const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
   const p = 10 ** digits;
-  const s = (Math.floor(v * p) / p).toFixed(digits).replace(/\.?0+$/, '');
+  const s = (Math.floor(v * p) / p).toFixed(digits);
   return (neg ? '-' : '') + s + UNITS[u];
 }
 

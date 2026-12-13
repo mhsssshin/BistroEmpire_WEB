@@ -9,6 +9,9 @@ export type SimEvent =
   | { type: 'DishPickedUp'; station: string }
   /** Player banked a table's CashStack; (x, y) = table centre in tiles, for the magnet arc. */
   | { type: 'CashCollected'; table: string; amount: number; x: number; y: number }
+  /** Cash paid into a pad this tick (drain sound/particles in T14). */
+  | { type: 'PadPaid'; pad: string; amount: number }
+  | { type: 'PadUnlocked'; pad: string; effect: 'unlock-table' | 'unlock-station' | 'hire' | 'decor' }
   /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
 

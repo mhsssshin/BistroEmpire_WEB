@@ -1,0 +1,44 @@
+// Pause menu (PRD §2.3: `P` or the top ‖ button): Resume, sound on/off, language (placeholder until T21). Closed with
+// Resume, ✕, `P` again or a click outside the card — never with Escape (AGENTS §5.10). DOM only; the controller in
+// app/PauseController.ts does the engine/SDK side.
+import { t } from '../data/locales';
+
+export interface PauseHandlers { onResume(): void; onMute(): void }
+
+export class PauseMenu {
+  readonly el: HTMLDivElement;
+  private muteBtn: HTMLButtonElement;
+  private shown = false;
+
+  constructor(parent: HTMLElement, h: PauseHandlers) {
+    this.el = document.createElement('div');
+    this.el.className = 'modal-backdrop hidden';
+    this.el.id = 'pause-menu';
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.setAttribute('role', 'dialog');
+    card.innerHTML = `<button class="modal-x" aria-label="${t('ui.close')}">✕</button>`
+      + `<h2 class="modal-title">${t('pause.title')}</h2>`
+      + `<button class="btn btn-primary pause-resume">${t('pause.resume')}</button>`
+      + '<button class="btn pause-mute"></button>'
+      + `<button class="btn pause-lang" disabled>${t('pause.language', { lang: t('lang.en') })}</button>`;
+    this.el.appendChild(card);
+    parent.appendChild(this.el);
+    this.muteBtn = card.querySelector('.pause-mute') as HTMLButtonElement;
+    (card.querySelector('.pause-resume') as HTMLButtonElement).addEventListener('click', () => h.onResume());
+    (card.querySelector('.modal-x') as HTMLButtonElement).addEventListener('click', () => h.onResume());
+    this.muteBtn.addEventListener('click', () => h.onMute());
+    this.el.addEventListener('pointerdown', (e) => { if (e.target === this.el) h.onResume(); });
+    card.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  get open(): boolean { return this.shown; }
+
+  show(): void { this.shown = true; this.el.className = 'modal-backdrop'; }
+  hide(): void { this.shown = false; this.el.className = 'modal-backdrop hidden'; }
+
+  setMute(muted: boolean, locked: boolean): void {
+    this.muteBtn.textContent = t(muted ? 'pause.soundOff' : 'pause.soundOn');
+    this.muteBtn.disabled = locked;
+  }
+}

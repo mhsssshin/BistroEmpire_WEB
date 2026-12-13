@@ -2,7 +2,7 @@
 
 - **Milestone:** M1
 - **Depends on:** T07
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Unlock tables, stations and hires by standing on pads; teach the first loop with floor arrows; show cash, gems, $/s.
@@ -19,9 +19,9 @@ Unlock tables, stations and hires by standing on pads; teach the first loop with
 - Pause menu (P / ‖) with resume, mute, language placeholder; gameplayStop/Start around it
 
 ## Acceptance criteria
-- [ ] First pad unlock ≤ 25 s in the scripted e2e; arrows disappear after step 4 or when skipped
-- [ ] Formatter: 999 → `999`, 1,234 → `1.23K`, 1e15 → `1.00Qa`, 1e21 → `1.00e21`; no NaN shown ever
-- [ ] HUD readable at 821×462 and 800×450 (text ≥ 18 px equivalent, currencies ≥ 22 px)
+- [x] First pad unlock ≤ 25 s in the scripted e2e; arrows disappear after step 4 or when skipped
+- [x] Formatter: 999 → `999`, 1,234 → `1.23K`, 1e15 → `1.00Qa`, 1e21 → `1.00e21`; no NaN shown ever
+- [x] HUD readable at 821×462 and 800×450 (text ≥ 18 px equivalent, currencies ≥ 22 px)
 
 ## Tests to add or update
 - tests/pads.test.ts

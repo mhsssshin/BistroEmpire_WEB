@@ -1,9 +1,10 @@
 // The simulation root (ARCHITECTURE §1, §9). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved
-// by one MoveIntent per tick. T06: customers, spawner and tables. T07: stations, player auto-interactions, cash. tick() is the only mutator; every random draw comes
-// from a labelled fork of the world seed, so adding draws to one system never shifts another.
+// by one MoveIntent per tick. T06: customers, spawner, tables. T07: stations, auto-interactions, cash. T08: pads and
+// the onboarding tutorial. tick() is the only mutator; every random draw comes from a labelled fork of the world seed,
+// so adding draws to one system never shifts another.
 import { Rng } from '../core/Rng';
 import { balance } from '../data/balance';
-import type { PadDef, VenueDef, VenueId } from '../data/types';
+import type { PadDef, StaffRole, VenueDef, VenueId } from '../data/types';
 import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
 import { chooseInteraction, type Interaction } from './agents/Interact';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
@@ -11,6 +12,8 @@ import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
 import { hashState } from './hash';
+import { availablePads, drainAmount, nudgeOff, padCost, roundMoney } from './systems/Pads';
+import { freshTutorial, onTutorialEvent, skipTutorial, type TutorialState } from './systems/Tutorial';
 import { freshStations, stepStation, type DishStats, type StationRun } from './systems/Stations';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable, freshTable, type TableState } from './systems/Tables';
@@ -23,6 +26,10 @@ export interface VenueState {
   layoutVersion: number;
   tables: TableState[];
   padsDone: string[];
+  /** Cash already paid into unfinished pads (partial progress is kept). */
+  padPaid: Record<string, number>;
+  /** Staff hired through pads (T11 spawns them). */
+  hires: Record<StaffRole, number>;
   /** 0 = locked; the first station starts at level 1. */
   stationLevels: Record<string, number>;
 }
@@ -44,6 +51,10 @@ export interface WorldState {
   cash: number;
   /** What the player did on the last tick (render / tests). */
   lastAction: Interaction | null;
+  /** Gems (earned from missions/cards in T19–T20; shown in the HUD from T08). */
+  gems: number;
+  /** First-session onboarding arrows (saved in T09). */
+  tutorial: TutorialState;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -70,7 +81,7 @@ export class World {
     this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look') };
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
-      stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null,
+      stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -93,9 +104,15 @@ export class World {
       layoutVersion: def.layout.version,
       tables: def.layout.tables.map(freshTable),
       padsDone: [],
+      padPaid: {},
+      hires: { chef: 0, runner: 0, cashier: 0 },
       stationLevels: Object.fromEntries(def.stations.map((id, i) => [id, i === 0 ? 1 : 0])),
     };
-    const v: VenueState = saved ? { ...fresh, ...saved, layoutVersion: def.layout.version } : fresh;
+    const v: VenueState = saved
+      ? { ...fresh, ...saved, padPaid: { ...(saved.padPaid ?? {}) }, hires: { ...fresh.hires, ...(saved.hires ?? {}) },
+        layoutVersion: def.layout.version }
+      : fresh;
+    if (!saved) this.state.cash += def.seedCash;
     if (saved) {
       // tables follow the layout; saved flags and cash carry over, occupants never do
       v.tables = def.layout.tables.map((td) => {
@@ -124,9 +141,63 @@ export class World {
   /** Pads that are not done and whose requirements are all done (shown in the world). */
   availablePads(): PadDef[] {
     const v = this.state.venue, def = this.venueDef;
-    if (!v || !def) return [];
-    const done = new Set(v.padsDone);
-    return def.layout.pads.filter((p) => !done.has(p.id) && p.requires.every((r) => done.has(r)));
+    return v && def ? availablePads(def, v) : [];
+  }
+
+  /** Every sim event goes through here: queued for the UI and fed to the tutorial. */
+  private emit(e: SimEvent): void {
+    this.events.push(e);
+    if (this.events.length > MAX_PENDING_EVENTS) this.events.shift();
+    if (this.venueDef) onTutorialEvent(this.state.tutorial, e, this.venueDef);
+  }
+
+  /** Opening any panel ends the onboarding arrows (PRD §2.2). Panels (T10+) call this through a command. */
+  skipTutorial(): void { skipTutorial(this.state.tutorial); }
+
+  /** Pay into the pad under the player; complete fully paid pads whose tile is clear. */
+  private stepPads(p: PlayerState, a: Interaction | null): void {
+    const def = this.venueDef, v = this.state.venue, grid = this.grid;
+    if (!def || !v || !grid) return;
+    if (a?.kind === 'pad') {
+      const pad = def.layout.pads.find((x) => x.id === a.pad);
+      if (pad) {
+        const amount = drainAmount(pad, def, v.padPaid[pad.id] ?? 0, this.state.cash);
+        if (amount > 0) {
+          this.state.cash = roundMoney(this.state.cash - amount);
+          v.padPaid[pad.id] = roundMoney((v.padPaid[pad.id] ?? 0) + amount);
+          this.emit({ type: 'PadPaid', pad: pad.id, amount });
+        }
+      }
+    }
+    for (const pad of availablePads(def, v)) {
+      const paid = v.padPaid[pad.id] ?? 0;
+      if (paid < padCost(pad, def) - 1e-9) continue;
+      // a table needs its tile free of customers before it can appear (they never stand inside a table)
+      if (pad.effect.kind === 'unlock-table' && this.state.customers.some((c) =>
+        Math.floor(c.x) === pad.pos.x && Math.floor(c.y) === pad.pos.y)) continue;
+      this.completePad(pad, p);
+    }
+  }
+
+  private completePad(pad: PadDef, p: PlayerState): void {
+    const def = this.venueDef, v = this.state.venue, grid = this.grid;
+    if (!def || !v || !grid) return;
+    delete v.padPaid[pad.id];
+    v.padsDone.push(pad.id);
+    const e = pad.effect;
+    if (e.kind === 'unlock-table') {
+      const t = v.tables.find((x) => x.id === e.tableId), td = def.layout.tables.find((x) => x.id === e.tableId);
+      if (t && td) {
+        t.unlocked = true;
+        grid.setBlocked(td.pos.x, td.pos.y, true);
+        nudgeOff(p, td.pos, grid);
+      }
+    } else if (e.kind === 'unlock-station') {
+      v.stationLevels[e.stationId] = Math.max(1, v.stationLevels[e.stationId] ?? 0);
+    } else if (e.kind === 'hire') {
+      v.hires[e.role] = (v.hires[e.role] ?? 0) + 1;
+    }
+    this.emit({ type: 'PadUnlocked', pad: pad.id, effect: e.kind });
   }
 
   private ctx(): CustomerCtx | null {
@@ -135,7 +206,7 @@ export class World {
     return {
       grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
       priceMult: def.priceMult, rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
-      emit: (e) => { this.events.push(e); if (this.events.length > MAX_PENDING_EVENTS) this.events.shift(); },
+      emit: (e) => this.emit(e),
     };
   }
 
@@ -171,7 +242,7 @@ export class World {
     const def = this.venueDef, v = this.state.venue;
     if (!def || !v) return;
     const a = chooseInteraction(p, { def, tables: v.tables, stations: this.state.stations, stationLevels: v.stationLevels,
-      customers: this.state.customers });
+      customers: this.state.customers, pads: availablePads(def, v), cash: this.state.cash });
     this.state.lastAction = a;
     let assisted: string | null = null;
     if (a?.kind === 'collect') {
@@ -190,6 +261,7 @@ export class World {
     } else if (a?.kind === 'cook') {
       assisted = a.station;
     }
+    this.stepPads(p, a);
     for (const run of this.state.stations) {
       if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes)) {
         ctx.emit({ type: 'DishCooked', station: run.id });

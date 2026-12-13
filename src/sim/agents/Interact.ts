@@ -1,13 +1,14 @@
 // Player auto-interactions (ARCHITECTURE §4.6, PRD §2.1 Stage A): every tick the player does the single most
 // important thing within balance.player.interactRadius tiles (ties → nearest, then data order):
 //   1. CashStack on a table → collect it (cash banked at once, magnet event) and clean the table (no Cashier yet: T11)
-//   2. Pad → drain cash (T08)
+//   2. Pad under the player's feet → drain cash into it (Pads.ts)
 //   3. Station output → pick up one dish (carry stack up to balance.player.carryCap)
 //   4. Waiting customer whose order is in the carry stack → serve
 //   5. Station (no Chef: T11) with a free output slot → cook-assist
 // One action per tick keeps it deterministic and readable (a stack of 3 dishes is picked up in 3 ticks).
 import { balance } from '../../data/balance';
-import type { VenueDef } from '../../data/types';
+import type { PadDef, VenueDef } from '../../data/types';
+import { padUnder } from '../systems/Pads';
 import type { TableState } from '../systems/Tables';
 import { outputSlots, type StationRun } from '../systems/Stations';
 import type { CustomerState } from './Customer';
@@ -15,11 +16,12 @@ import type { PlayerState } from './Player';
 
 export type Interaction =
   | { kind: 'collect'; table: string }
+  | { kind: 'pad'; pad: string }
   | { kind: 'pickup'; station: string }
   | { kind: 'serve'; customer: number; station: string }
   | { kind: 'cook'; station: string };
 
-export const PRIORITY: Record<Interaction['kind'], number> = { collect: 1, pickup: 3, serve: 4, cook: 5 };
+export const PRIORITY: Record<Interaction['kind'], number> = { collect: 1, pad: 2, pickup: 3, serve: 4, cook: 5 };
 
 export interface InteractView {
   def: VenueDef;
@@ -27,6 +29,9 @@ export interface InteractView {
   stations: readonly StationRun[];
   stationLevels: Readonly<Record<string, number>>;
   customers: readonly CustomerState[];
+  /** Pads shown in the world and the wallet (a pad is only worked while there is cash to pay in). */
+  pads: readonly PadDef[];
+  cash: number;
 }
 
 const centre = (p: { x: number; y: number }) => ({ x: p.x + 0.5, y: p.y + 0.5 });
@@ -46,6 +51,8 @@ export function chooseInteraction(p: PlayerState, v: InteractView): Interaction 
     const td = tableDef(t.id);
     if (td && t.cash > 0) offer({ kind: 'collect', table: t.id }, dist(p.x, p.y, centre(td.pos)));
   }
+  const pad = v.cash > 0 ? padUnder(p, v.pads) : null;
+  if (pad) offer({ kind: 'pad', pad: pad.id }, 0);
   for (const run of v.stations) {
     const slot = v.def.layout.stationSlots[run.id];
     if (!slot || (v.stationLevels[run.id] ?? 0) <= 0) continue;

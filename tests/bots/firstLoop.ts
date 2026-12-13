@@ -12,14 +12,20 @@ export function steer(w: World, tx: number, ty: number, stopAt = 0.15): MoveInte
   return d <= stopAt ? makeIntent(0, 0) : makeIntent(dx / d, dy / d);
 }
 
-/** Intent for this tick: collect any cash, else serve a waiting customer whose dish we carry, else work the grill. */
+/**
+ * Intent for this tick: collect any cash, else buy the first affordable pad (stand on it), else serve a waiting
+ * customer whose dish we carry, else work the grill.
+ */
 export function firstLoopIntent(w: World): MoveIntent {
   const v = w.state.venue!, p = w.state.player!;
+  const buyable = () => w.availablePads().find((pad) => w.state.cash + (v.padPaid[pad.id] ?? 0) >= pad.cost * VENUE_1.costMult - 1e-6);
   for (const t of v.tables) {
     if (t.cash <= 0) continue;
     const td = VENUE_1.layout.tables.find((x) => x.id === t.id)!;
     return steer(w, td.pos.x + 0.5, td.pos.y - 0.4); // just above the table, inside the interact radius
   }
+  const pad = v.tables.some((t) => t.cash > 0) ? undefined : buyable();
+  if (pad) return steer(w, pad.pos.x + 0.5, pad.pos.y + 0.5, 0.2);
   for (const c of w.state.customers) {
     if (c.phase === 'waiting' && c.order && p.carry.includes(c.order)) {
       const td = VENUE_1.layout.tables.find((x) => x.id === c.table)!;

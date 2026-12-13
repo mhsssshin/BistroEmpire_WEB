@@ -383,7 +383,7 @@ export const cases = {
       await p.evaluate(() => window.__be.step(4)); t += 4;
       const k = await be(p, () => window.__be.kitchen());
       if (served < 0 && k.dishes.served > 0) served = t;
-      if (banked < 0 && k.cash > 0) banked = t;
+      if (banked < 0 && k.stats.cashCollected > 0) banked = t;   // the wallet starts with seed cash
       if (!shot && k.carry.length > 0 && k.stations[0].cooked > 0) {
         shot = true;
         await p.waitForTimeout(80);
@@ -404,5 +404,131 @@ export const cases = {
     bad.push(...p.errs);
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `first serve ${(served / 60).toFixed(2)} s, cash banked ${(banked / 60).toFixed(2)} s ($${k.cash}), cooked ${k.dishes.cooked}`];
+  },
+  async E02b(env) { // T08: onboarding arrows grill → table → cash → $30 pad with real keys; pad ≤ 25 s; arrows gone; HUD
+    const bad = [];
+    const p = await open(env, { viewport: { width: 1280, height: 720 }, query: 'seed=1' });
+    await waitPlaying(p);
+    const held = new Set();
+    const setKeys = async (want) => {
+      for (const k of [...held]) if (!want.has(k)) { await p.keyboard.up(k); held.delete(k); }
+      for (const k of want) if (!held.has(k)) { await p.keyboard.down(k); held.add(k); }
+    };
+    // same plan as tests/bots/firstLoop.ts (cash → affordable pad → serve → grill)
+    const target = () => p.evaluate(() => {
+      const be = window.__be, pl = be.player(), cu = be.customers(), k = be.kitchen(), pr = be.progress();
+      const tables = { 'v1-t1': [4, 6], 'v1-t2': [8, 6] };
+      const cash = cu.tables.find((t) => t.cash > 0);
+      if (cash) { const [x, y] = tables[cash.id]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4, why: 'cash' }; }
+      const paid = pr.padPaid['v1-pad-table-2'] || 0;
+      if (!pr.padsDone.includes('v1-pad-table-2') && pr.cash + paid >= 30 - 1e-6) return { px: pl.x, py: pl.y, tx: 8.5, ty: 6.5, why: 'pad' };
+      const c = cu.list.find((c) => c.phase === 'waiting' && k.carry.includes(c.order));
+      if (c) { const [x, y] = tables[c.table]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4, why: 'serve' }; }
+      return { px: pl.x, py: pl.y, tx: 4.5, ty: 3.3, why: 'grill' };
+    });
+    const steps = [];
+    let t = 0, unlocked = -1, arrowSeen = false, shotStep = 0;
+    while (t < 1800 && unlocked < 0) {
+      const g = await target();
+      const dx = g.tx - g.px, dy = g.ty - g.py, want = new Set();
+      if (dx > 0.15) want.add('KeyD'); if (dx < -0.15) want.add('KeyA');
+      if (dy > 0.15) want.add('KeyS'); if (dy < -0.15) want.add('KeyW');
+      await setKeys(want);
+      await p.evaluate(() => window.__be.step(4)); t += 4;
+      const pr = await be(p, () => window.__be.progress());
+      if (steps[steps.length - 1] !== pr.tutorial.step) steps.push(pr.tutorial.step);
+      if (pr.arrow) arrowSeen = true;
+      if (pr.tutorial.step === 4 && shotStep < 4) {
+        shotStep = 4;
+        await p.waitForTimeout(80);
+        await p.screenshot({ path: 'docs/screens/t08_arrow_pad_1280x720.png' });
+      }
+      if (pr.padsDone.includes('v1-pad-table-2')) unlocked = t;
+    }
+    await setKeys(new Set());
+    await p.evaluate(() => window.__be.step(2));
+    await p.waitForTimeout(120);
+    const end = await be(p, () => window.__be.progress());
+    if (steps.join() !== '1,2,3,4,5') bad.push('tutorial steps ' + steps.join());
+    if (!(unlocked > 0 && unlocked <= 1500)) bad.push(`pad unlocked at ${unlocked} ticks`);
+    if (!arrowSeen) bad.push('arrow never drawn');
+    if (end.arrow || !end.tutorial.done) bad.push('arrow still shown after step 4');
+    if (!end.tables.includes('v1-t2')) bad.push('table 2 not unlocked');
+    // HUD readability at the small CrazyGames sizes (T08: text ≥ 18 px, currencies ≥ 22 px), inside the viewport
+    const sizes = [[821, 462], [800, 450], [1920, 1080]];
+    const hudInfo = [];
+    for (const [w, h] of sizes) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
+      await p.screenshot({ path: `docs/screens/t08_hud_${w}x${h}.png` });
+      const info = await p.evaluate(() => {
+        const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+        const box = (sel) => document.querySelector(sel).getBoundingClientRect().toJSON();
+        return { cash: px('.hud-cash'), gems: px('.hud-gems'), rate: px('.hud-rate'), goal: px('.hud-goalrow'),
+          left: box('.hud-left'), right: box('.hud-right'), btn: box('.hud-pause'), text: document.querySelector('.hud-cash').textContent,
+          goalText: document.querySelector('.hud-goal').textContent, vw: innerWidth, vh: innerHeight };
+      });
+      hudInfo.push(`${w}: cash ${info.cash}px goal ${info.goal}px`);
+      if (info.cash < 22 || info.gems < 22) bad.push(`${w}x${h}: currency ${info.cash}/${info.gems}px`);
+      if (info.rate < 18 || info.goal < 18) bad.push(`${w}x${h}: text ${info.rate}/${info.goal}px`);
+      for (const [n, r] of [['left', info.left], ['right', info.right]]) {
+        if (r.left < 0 || r.top < 0 || r.right > info.vw + 0.5 || r.bottom > info.vh + 0.5) bad.push(`${w}x${h}: ${n} off-screen`);
+      }
+      if (info.left.right > info.right.left && info.left.top < info.right.bottom) bad.push(`${w}x${h}: HUD sides overlap`);
+      if (info.btn.width < 44) bad.push(`${w}x${h}: pause button ${info.btn.width}px`);
+      if (/NaN|undefined/.test(info.text + info.goalText)) bad.push('NaN in HUD');
+    }
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `steps ${steps.join('→')}; $30 pad at ${(unlocked / 60).toFixed(1)} s; arrow gone; ${hudInfo.join(', ')}`];
+  },
+
+  async E16(env) { // T08: pause menu (P and ‖): gameplayStop + frozen ticks, resume → gameplayStart; M mutes; Escape inert
+    const bad = [];
+    const p = await open(env, { defaults: false, query: 'test=1&nosdk=1', viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    const life = async () => lifecycle(await calls(p));
+    const base = (await life()).length;
+    await p.keyboard.press('KeyP');
+    await p.waitForTimeout(100);
+    const a = await be(p, () => window.__be.progress());
+    const frozen = await ticksAdvance(p, 400);
+    const visible = await p.evaluate(() => !document.getElementById('pause-menu').classList.contains('hidden'));
+    await p.keyboard.press('Escape');
+    const stillOpen = (await be(p, () => window.__be.progress())).paused;
+    await p.screenshot({ path: 'docs/screens/t08_pause_1280x720.png' });
+    await p.click('.pause-resume');
+    await p.waitForTimeout(100);
+    const resumed = await ticksAdvance(p, 300);
+    // the ‖ button opens it too; ✕ closes
+    await p.click('.hud-pause'); await p.waitForTimeout(80);
+    const viaBtn = (await be(p, () => window.__be.progress())).paused;
+    await p.click('.modal-x'); await p.waitForTimeout(80);
+    const l = (await life()).slice(base);
+    if (!a.paused || !visible) bad.push('P did not open the pause menu');
+    if (frozen !== 0) bad.push(`ticks advanced while paused: ${frozen}`);
+    if (!stillOpen) bad.push('Escape closed the pause menu');
+    if (resumed < 5) bad.push('did not resume');
+    if (!viaBtn) bad.push('‖ button did not pause');
+    if (l.join() !== 'gameplayStop,gameplayStart,gameplayStop,gameplayStart') bad.push('lifecycle ' + l.join());
+    // mute: M toggles and persists in the save; the HUD button follows
+    await p.keyboard.press('KeyM'); await p.waitForTimeout(50);
+    const m1 = await be(p, () => window.__be.progress().muted);
+    await be(p, () => window.__be.save(true));
+    const saved = await be(p, () => JSON.parse(window.__be.readSave()).settings.userMute);
+    await p.click('.hud-mute'); await p.waitForTimeout(50);
+    const m2 = await be(p, () => window.__be.progress().muted);
+    if (!m1 || !saved || m2) bad.push(`mute M ${m1} saved ${saved} button ${m2}`);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    // SDK mute cannot be overridden by the in-game button
+    const q = await open(env, { defaults: false, query: 'test=1&nosdk=1&muteAudio=true' });
+    await waitPlaying(q);
+    await q.keyboard.press('KeyM'); await q.waitForTimeout(50);
+    const locked = await be(q, () => window.__be.progress().muted);
+    const disabled = await q.evaluate(() => document.querySelector('.hud-mute').disabled);
+    if (!locked || !disabled) bad.push('SDK mute overridden');
+    bad.push(...q.errs);
+    await q.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `pause: ticks +${frozen} while open, Escape inert, resume +${resumed}; lifecycle ${l.join(',')}; mute saved; SDK mute locked`];
   },
 };
