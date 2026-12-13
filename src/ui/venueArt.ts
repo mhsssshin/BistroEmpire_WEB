@@ -161,7 +161,7 @@ function drawDecor(c: CanvasRenderingContext2D, kind: DecorKind, x: number, y: n
 
 // ---------------------------------------------------------------- dynamic objects
 
-export function drawStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string): void {
+export function drawStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string, tier = 0): void {
   const px = x * T, py = y * T;
   if (level <= 0) {
     // covered slot waiting for its pad
@@ -206,6 +206,25 @@ export function drawStation(c: CanvasRenderingContext2D, icon: string, level: nu
       break;
     default:
       c.fillStyle = '#ffd166'; c.beginPath(); c.arc(px + 32, py + 14, 10, 0, Math.PI * 2); c.fill();
+  }
+  if (tier > 0) drawStationTier(c, px, py, tier);
+}
+
+/** Milestone look (placeholder deco until the art pass, T10): metal trim by tier and one star per milestone. */
+const TIER_TRIM = ['', '#cd7f32', '#d8dde3', '#ffd166', '#7fe3ff'];
+function drawStationTier(c: CanvasRenderingContext2D, px: number, py: number, tier: number): void {
+  const trim = TIER_TRIM[Math.min(4, tier)] ?? '#ffd166';
+  c.strokeStyle = trim; c.lineWidth = 3;
+  rr(c, px + 5.5, py - 2.5, T - 11, 45, 7); c.stroke();
+  c.fillStyle = trim; c.fillRect(px + 4, py + 38, T - 8, 5);
+  for (let i = 0; i < tier; i++) {
+    const sx = px + T / 2 + (i - (tier - 1) / 2) * 12, sy = py + 35;
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 === 0 ? 5 : 2.2, a = -Math.PI / 2 + (k * Math.PI) / 5;
+      if (k === 0) c.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); else c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+    }
+    c.closePath(); c.fillStyle = '#fff3b0'; c.fill(); c.strokeStyle = '#7a4a10'; c.lineWidth = 1; c.stroke();
   }
 }
 

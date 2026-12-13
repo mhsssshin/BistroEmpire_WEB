@@ -1,5 +1,6 @@
-// Pause flow (ARCHITECTURE §4.1, AGENTS §5.2): opening the pause menu freezes the sim, drops held input and sends
-// gameplayStop; resuming sends gameplayStart. Ignored while an ad is blocking (the ad flow owns the pause then).
+// Break flow (ARCHITECTURE §4.1, AGENTS §5.2): opening the pause menu or a panel freezes the sim, drops held input and
+// sends gameplayStop; closing sends gameplayStart. Ignored while an ad is blocking (the ad flow owns the pause then)
+// and while another break is open (`busy`). One controller per view; `reason` keys the engine pause.
 // Settings: the in-game mute is stored in the save; the SDK's muteAudio always wins (AGENTS §5.7).
 import type { Engine } from '../core/Engine';
 import type { InputManager } from '../core/InputManager';
@@ -17,23 +18,28 @@ export class PauseController {
     private input: InputManager,
     private view: PauseView,
     private adBlocking: () => boolean,
+    private reason = 'pause',
+    /** Another break is open (pause menu vs panel): this one does not open on top of it. */
+    private busy: () => boolean = () => false,
+    private onOpen: () => void = () => {},
   ) {}
 
   get isOpen(): boolean { return this.view.open; }
 
   open(): void {
-    if (this.view.open || this.adBlocking()) return;
+    if (this.view.open || this.adBlocking() || this.busy()) return;
     this.view.show();
-    this.engine.setPaused('pause', true);
+    this.engine.setPaused(this.reason, true);
     this.input.active = false;
     this.input.reset();
     this.sdk.setPlaying(false);
+    this.onOpen();
   }
 
   close(): void {
     if (!this.view.open) return;
     this.view.hide();
-    this.engine.setPaused('pause', false);
+    this.engine.setPaused(this.reason, false);
     this.input.active = true;
     this.sdk.setPlaying(true);
   }

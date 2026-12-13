@@ -19,6 +19,8 @@ import { RateMeter, nextGoal } from './ui/guide';
 import { Hud } from './ui/Hud';
 import { Joystick } from './ui/Joystick';
 import { PauseMenu } from './ui/PauseMenu';
+import { TabBar, UpgradesPanel } from './ui/UpgradesPanel';
+import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
 
 const CLEAR = '#120d0a';
@@ -67,7 +69,9 @@ async function boot(): Promise<void> {
         const events = world.drainEvents();
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
-        renderer.consume(events);                          // FX now; audio (T14) joins later
+        renderer.consume(events, world);                   // FX now; audio (T14) joins later
+        if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
+        tabs.setAffordable(world.state.tutorial.done ? upgradesModel(world).filter((r) => r.buy.x1.count > 0).length : 0);
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
       },
@@ -83,16 +87,26 @@ async function boot(): Promise<void> {
     onResume: () => pause?.close(),
     onMute: () => { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); },
   });
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking);
+  // UPGRADES panel (T10): tab / U. Opening it pauses the game like the pause menu and ends the onboarding arrows.
+  let panel: PauseController | null = null;
+  const upgrades = new UpgradesPanel($('panels'), {
+    onBuy: (station, mode) => { if (world.execute({ kind: 'buyStation', station, mode }).ok) autosave.request(); },
+    onClose: () => panel?.close(),
+  });
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => upgrades.open);
+  panel = new PauseController(engine, sdk, input, upgrades, () => ads.blocking, 'panel', () => pauseMenu.open,
+    () => { world.execute({ kind: 'skipTutorial' }); upgrades.update(upgradesModel(world), world.state.cash); });
+  const tabs = new TabBar($('hud'), () => panel?.open());
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
     if (e.repeat || ads.blocking) return;
     if (e.code === 'KeyP') { pause?.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
+    else if (e.code === 'KeyU' || e.code === 'Digit1') panel?.toggle();
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
   pauseMenu.setMute(mute.muted, mute.locked);
-  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave });
+  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.

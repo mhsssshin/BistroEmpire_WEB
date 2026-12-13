@@ -73,6 +73,11 @@ Venue 1 seed cash (T08, tune): `$20` on a fresh visit. With one table at `$5` a 
 good path reached the `$30` table pad at 53–61 s; with `$20` to start it lands at 19.9 s (bot, 8 seeds) / 20.2 s (e2e
 E02b), inside B2 (≤ 25 s). The `3 × first pad` seed rule below is for venues 2–5. Later pads and the first hire (B3) are
 tuned with the balance bots in T15.
+Station purchases (T10): ×1 and ×10 buy exactly 1 / 10 levels (fewer only within 10 of the max level) or nothing;
+MAX buys as many as the wallet affords. Costs are summed level by level (`stationBulkCost`), so a bulk buy costs the
+same as single buys. Staff formulas live in `balance.staff` (cook −5%/lv, speed +6%/lv, carry max 5, upgrade ×1.6,
+runner 3.2 and cashier 3.0 tiles/s; tune). The expected tip in income/s is `tipChance × 25% × tipMult` of the price
+(the `(1 + tipChance × tipMult)` in §1 is shorthand for this).
 Cash stack tiers (T07, tune): 1–5 bundles at ≥ 0 / 15 / 60 / 250 / 1,000 × priceMult on the table.
 First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the first cash at ≈ 9.2 s (target ≤ 10 s).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner

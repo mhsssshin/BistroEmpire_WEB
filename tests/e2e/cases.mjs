@@ -502,7 +502,7 @@ export const cases = {
     // the ‖ button opens it too; ✕ closes
     await p.click('.hud-pause'); await p.waitForTimeout(80);
     const viaBtn = (await be(p, () => window.__be.progress())).paused;
-    await p.click('.modal-x'); await p.waitForTimeout(80);
+    await p.click('#pause-menu .modal-x'); await p.waitForTimeout(80);
     const l = (await life()).slice(base);
     if (!a.paused || !visible) bad.push('P did not open the pause menu');
     if (frozen !== 0) bad.push(`ticks advanced while paused: ${frozen}`);
@@ -609,5 +609,87 @@ export const cases = {
       && !!stored && JSON.parse(stored).venues['street-cart'].padsDone.includes('v1-pad-table-2') && p.errs.length === 0;
     await p.ctx.close();
     return [ok, `env ${s.env} data ${s.dataBackend}; unlocked ${done}; calls after: ${tail.join(',')}; errors=${p.errs.join(' | ') || 0}`];
+  },
+  async E21(env) { // T10: UPGRADES panel pauses (gameplayStop, ticks frozen), buys ×1/×10/MAX exactly, closes (gameplayStart)
+    const bad = [];
+    const p = await open(env, { defaults: false, query: 'test=1&nosdk=1&seed=2', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const base = lifecycle(await calls(p)).length;
+    const prog = () => be(p, () => window.__be.progress());
+    await p.keyboard.press('KeyU');
+    await p.waitForTimeout(80);
+    const a = await prog();
+    if (!a.panel) bad.push('U did not open the panel');
+    if (!a.tutorial.done || a.arrow) bad.push('opening a panel did not end the onboarding arrows');
+    const frozen = await ticksAdvance(p, 300);
+    if (frozen !== 0) bad.push(`ticks advanced while open: ${frozen}`);
+    await p.keyboard.press('Escape');
+    if (!(await prog()).panel) bad.push('Escape closed the panel');
+    await p.evaluate(() => window.__be.grantCash(1000 - window.__be.progress().cash));
+    await p.waitForTimeout(80);
+    const btn = (m) => `.upg-row[data-station="v1-skewers"] button[data-mode="${m}"]`;
+    const cost = (lv, n) => { let c = 0; for (let i = 0; i < n; i++) c += 32 * 1.15 ** (lv + i); return c; };
+    await p.click(btn('x1')); await p.waitForTimeout(60);
+    const b1 = await prog();
+    if (b1.levels['v1-skewers'] !== 2 || Math.abs(b1.cash - (1000 - cost(1, 1))) > 1e-6) bad.push(`×1 → Lv ${b1.levels['v1-skewers']} $${b1.cash}`);
+    await p.click(btn('x10')); await p.waitForTimeout(60);
+    const b10 = await prog();
+    if (b10.levels['v1-skewers'] !== 12 || Math.abs(b10.cash - (b1.cash - cost(2, 10))) > 1e-6) bad.push(`×10 → Lv ${b10.levels['v1-skewers']} $${b10.cash}`);
+    const x10disabled = await p.evaluate((sel) => document.querySelector(sel).disabled, btn('x10'));
+    if (!x10disabled) bad.push('×10 enabled without the cash for 10 levels');
+    const maxDisabledPoor = await p.evaluate((sel) => document.querySelector(sel).disabled, btn('max'));
+    if (!maxDisabledPoor) bad.push('MAX enabled without the cash for one level');
+    await p.evaluate(() => window.__be.grantCash(2000)); await p.waitForTimeout(60);
+    await p.click(btn('max')); await p.waitForTimeout(60);
+    const bm = await prog();
+    const lvm = bm.levels['v1-skewers'];
+    if (!(lvm > 12) || bm.cash < 0 || bm.cash >= 32 * 1.15 ** lvm) bad.push(`MAX → Lv ${lvm} $${bm.cash}`);
+    const disabledAll = await p.evaluate((sel) => document.querySelector(sel).disabled, btn('x1'));
+    if (!disabledAll) bad.push('×1 still enabled after MAX');
+    const ui = await p.evaluate(() => {
+      const fs = (sel) => Math.min(...[...document.querySelectorAll(sel)].map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      const r = document.querySelector('.panel-card').getBoundingClientRect();
+      const btn = document.querySelector('.upg-buy').getBoundingClientRect();
+      return { sub: fs('.upg-sub'), name: fs('.upg-name'), btn: fs('.upg-buy .c'), cash: fs('.panel-cash'), btnH: btn.height,
+        inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, rows: document.querySelectorAll('.upg-row').length };
+    });
+    if (ui.sub < 18 || ui.name < 18 || ui.btn < 18 || ui.cash < 22) bad.push(`fonts ${JSON.stringify(ui)}`);
+    if (ui.btnH < 44) bad.push(`buy button ${ui.btnH}px`);
+    if (!ui.inside) bad.push('panel off-screen at 821×462');
+    if (ui.rows !== 4) bad.push(`rows ${ui.rows}`);
+    await p.screenshot({ path: 'docs/screens/t10_upgrades_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(400);
+    await p.screenshot({ path: 'docs/screens/t10_upgrades_1920x1080.png' });
+    await p.setViewportSize({ width: 800, height: 450 }); await p.waitForTimeout(120);
+    const inside800 = await p.evaluate(() => { const r = document.querySelector('.panel-card').getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0; });
+    if (!inside800) bad.push('panel off-screen at 800×450');
+    await p.screenshot({ path: 'docs/screens/t10_upgrades_800x450.png' });
+    await p.click('#panel-upgrades .modal-x'); await p.waitForTimeout(80);
+    const resumed = await ticksAdvance(p, 300);
+    const afterX = await prog();
+    if (resumed < 5 || afterX.panel) bad.push(`did not resume after ✕: +${resumed} panel ${afterX.panel} paused ${afterX.paused}`);
+    // the tab button opens it; a click on the backdrop closes it
+    await p.click('.tab-upgrades'); await p.waitForTimeout(60);
+    if (!(await prog()).panel) bad.push('tab did not open the panel');
+    await p.mouse.click(10, 200); await p.waitForTimeout(60);
+    if ((await prog()).panel) bad.push('backdrop click did not close');
+    const l = lifecycle(await calls(p)).slice(base);
+    if (l.join() !== 'gameplayStop,gameplayStart,gameplayStop,gameplayStart') bad.push('lifecycle ' + l.join());
+    // the pause menu cannot open over the panel, and the panel not over the pause menu
+    await p.keyboard.press('KeyU'); await p.keyboard.press('KeyP'); await p.waitForTimeout(50);
+    const both = await prog();
+    if (!both.panel || both.paused) bad.push('pause opened over the panel');
+    await p.keyboard.press('KeyU'); await p.waitForTimeout(50);
+    // levels saved
+    await p.waitForTimeout(1100);
+    await p.evaluate(() => window.__be.step(1));
+    await p.waitForTimeout(100);
+    const saved = await p.evaluate(() => JSON.parse(window.__be.readSave()).venues['street-cart'].stationLevels['v1-skewers']);
+    if (saved !== lvm) bad.push(`saved level ${saved} ≠ ${lvm}`);
+    await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(100);
+    await p.screenshot({ path: 'docs/screens/t10_tier_1280x720.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `U → stop, ticks +0, Escape inert; ×1 Lv2, ×10 Lv12, MAX Lv${lvm} ($${bm.cash.toFixed(2)} left); lifecycle ${l.join(',')}; saved Lv${saved}; fonts ${ui.sub}/${ui.btn}/${ui.cash}px`];
   },
 };

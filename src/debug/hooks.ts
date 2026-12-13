@@ -34,6 +34,7 @@ export interface AppRefs {
   pause?: PauseController;
   mute?: MuteSetting;
   autosave?: Autosave;
+  panel?: PauseController;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -105,8 +106,8 @@ export function installHooks(app: AppRefs): void {
       if (!w || !v) return null;
       return { cash: w.state.cash, gems: w.state.gems, padsDone: [...v.padsDone], padPaid: { ...v.padPaid },
         hires: { ...v.hires }, tutorial: { ...w.state.tutorial }, arrow: app.renderer ? app.renderer.arrowShown : false,
-        paused: app.pause ? app.pause.isOpen : false, muted: app.mute ? app.mute.muted : false,
-        tables: v.tables.filter((t) => t.unlocked).map((t) => t.id) };
+        paused: app.pause ? app.pause.isOpen : false, panel: app.panel ? app.panel.isOpen : false, muted: app.mute ? app.mute.muted : false,
+        tables: v.tables.filter((t) => t.unlocked).map((t) => t.id), levels: { ...v.stationLevels } };
     },
     /** Serve every waiting customer and collect every table (scripted stand-in for T07 in e2e). */
     serveAll() {

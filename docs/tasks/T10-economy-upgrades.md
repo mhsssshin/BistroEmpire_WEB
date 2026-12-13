@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T09
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Implement the pure economy module and the station level-up panel with milestone jumps.
@@ -18,9 +18,9 @@ Implement the pure economy module and the station level-up panel with milestone 
 - Milestone tier visuals swap on the station (placeholder deco) + MilestoneReached event
 
 ## Acceptance criteria
-- [ ] Formulas match BALANCE table values for sample inputs (golden numbers in tests)
-- [ ] Buying ×10/MAX never overspends and is atomic
-- [ ] Opening the panel sends gameplayStop; closing sends gameplayStart; sim ticks frozen while open
+- [x] Formulas match BALANCE table values for sample inputs (golden numbers in tests)
+- [x] Buying ×10/MAX never overspends and is atomic
+- [x] Opening the panel sends gameplayStop; closing sends gameplayStart; sim ticks frozen while open
 
 ## Tests to add or update
 - tests/economy.test.ts

@@ -6,7 +6,7 @@ import { FONT, rr } from './venueArt';
 import { formatCash } from './format';
 
 interface Bill { x0: number; y0: number; age: number; life: number; delay: number; seed: number }
-interface Label { x: number; y: number; text: string; age: number; life: number }
+interface Label { x: number; y: number; text: string; age: number; life: number; color?: string }
 
 const T = 64;
 
@@ -25,6 +25,11 @@ export class Fx {
       }
       this.labels.push({ x: e.x * T, y: e.y * T - 40, text: `+${formatCash(e.amount)}`, age: 0, life: 0.9 });
     }
+  }
+
+  /** A floating world label (milestone fanfare, T10; more juice in T14). */
+  label(x: number, y: number, text: string, color: string): void {
+    if (this.live < balance.perf.maxParticles) this.labels.push({ x, y, text, age: 0, life: 1.6, color });
   }
 
   /** Draw and age. (px, py) = owner position in world px (magnet target). */
@@ -47,7 +52,7 @@ export class Fx {
       c.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
       c.font = `900 22px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 5; c.strokeStyle = '#1f3d1f'; c.strokeText(l.text, l.x, l.y - t * 34);
-      c.fillStyle = '#b8ffb0'; c.fillText(l.text, l.x, l.y - t * 34);
+      c.fillStyle = l.color ?? '#b8ffb0'; c.fillText(l.text, l.x, l.y - t * 34);
       c.globalAlpha = 1;
     }
   }

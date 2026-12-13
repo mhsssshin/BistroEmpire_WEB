@@ -26,6 +26,8 @@ export const balance = {
   tip: { chance: 0.10, share: 0.25 },
   /** Drag / floating joystick (ARCHITECTURE §6): full speed at `radius` logical px from the press point. */
   input: { joystickRadius: 60, deadZone: 0.1 },
+  /** Staff formulas (BALANCE §2, tune): cook time -5%/chef cook level, speed +6%/level, carry 1→5, upgrade cost ×1.6. */
+  staff: { cookPerLevel: 0.05, speedPerLevel: 0.06, carryMax: 5, upgradeGrowth: 1.6, runnerSpeed: 3.2, cashierSpeed: 3.0 },
   goldenStarPer: 0.10,
   royaltyRate: 0.05,
   offline: { rate: 0.10, minSec: 300, capHours: 8 },

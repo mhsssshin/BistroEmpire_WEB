@@ -29,7 +29,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
 | A9 | iOS AudioContext resumed on `touchend`/click | code review; device | ⬜ / ⏳ |
 | A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
-| A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ partial: E01, E20, E16 (pause), E08a (ads); panels E21/E27 later |
+| A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ partial: E01, E20, E16 (pause), E08a (ads), E21 (UPGRADES panel); E27 later |
 | A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ✅ E17, E17b (real SDK local: data.setItem after unlock), E20 / ⏳ portal |
 | A13 | No extra personal data collected (no privacy notice needed) | review | ⬜ |
 

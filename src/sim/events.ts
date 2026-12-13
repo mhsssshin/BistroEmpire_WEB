@@ -12,6 +12,10 @@ export type SimEvent =
   /** Cash paid into a pad this tick (drain sound/particles in T14). */
   | { type: 'PadPaid'; pad: string; amount: number }
   | { type: 'PadUnlocked'; pad: string; effect: 'unlock-table' | 'unlock-station' | 'hire' | 'decor' }
+  /** Station levels bought from the UPGRADES panel (T10). */
+  | { type: 'StationLeveled'; station: string; from: number; to: number; cost: number }
+  /** A price milestone (10/25/50/100) was reached: price ×2 and the station's look advances to `tier` (T10). */
+  | { type: 'MilestoneReached'; station: string; level: number; tier: number }
   /** Ran out of patience (no penalty besides the lost sale, PRD G9). */
   | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' };
 

@@ -133,6 +133,10 @@ AdBlocking ──adFinished|adError|timeout──> previous (+reward on adFinish
 Playing ──OpenVenue command──> VenueTransition ──CONTINUE──> [midgame?] ──> Playing (new venue)
 Playing ──window blur / hidden──> Suspended (sim paused, no SDK call) ──focus/visible──> Playing
 ```
+Panels (T10): `ui/UpgradesPanel.ts` behind the same `app/PauseController` as the pause menu (reason `panel`); one break
+at a time (the pause menu does not open over a panel and vice versa); opening a panel sends the `skipTutorial`
+command. The bottom tab bar holds the tabs whose cards are done (UPGRADES; STAFF T11, VENUES T17, CARDS T19,
+BOOST T23).
 Invariant tested in e2e: `gameplayStart`/`gameplayStop` alternate (adapter makes them idempotent) and the sim tick
 counter never advances in any state other than Playing.
 Implementation so far (T08): the Pause modal is `app/PauseController.ts` + `ui/PauseMenu.ts` (`P`, HUD ‖; closes with
@@ -299,7 +303,9 @@ Rules: every method wraps the SDK in try/catch; `data` uses `SDK.data` in `crazy
 (and as fallback when `SDK.data` throws `dataModuleDisabled`, logging a warning once). The stub honours the QA flags.
 
 ## 9. Determinism
-- `World.tick(intent: MoveIntent, commands: Command[])` is the only mutator. Given `(seed, save, inputLog)`,
+- `World.tick(intent)` advances the sim; panel commands go through `World.execute(cmd)` between ticks (T10: panels
+  pause the sim, so a command cannot wait for the next tick; `sim/commands.ts`). These are the only mutators. A replay
+  applies the same commands at the same tick counts. Given `(seed, save, inputLog)`,
   `hash(state)` after N ticks is identical regardless of how frames were chunked.
 - The Engine converts frame time to ticks; nothing in sim reads frame time.
 - Floating point: allowed; all ops happen in the same order every tick. Determinism is guaranteed within a runtime,

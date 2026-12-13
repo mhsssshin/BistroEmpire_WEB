@@ -12,6 +12,8 @@ import {
 } from './agentArt';
 import { Fx } from './Fx';
 import { arrowTarget } from './guide';
+import { milestonesReached } from '../sim/economy';
+import { t } from '../data/locales';
 import { Camera } from './Camera';
 import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -33,7 +35,15 @@ export class Renderer {
 
   /** alpha in [0,1] blends the previous and current tick for moving agents (ARCHITECTURE §5). */
   /** Sim events since the last frame (FX). */
-  consume(events: readonly SimEvent[]): void { this.fx.onEvents(events); }
+  consume(events: readonly SimEvent[], world?: World): void {
+    this.fx.onEvents(events);
+    const def = world?.venueDef;
+    for (const e of events) {
+      if (e.type !== 'MilestoneReached' || !def) continue;
+      const slot = def.layout.stationSlots[e.station];
+      if (slot) this.fx.label((slot.pos.x + 0.5) * T, (slot.pos.y + 1.6) * T, t('fx.milestone', { lv: e.level }), '#ffe066');
+    }
+  }
 
   render(world: World, alpha: number, timeSec: number, clear: string, dt = 0): void {
     const c = this.stage.begin(clear);
@@ -66,7 +76,7 @@ export class Renderer {
       const level = v.stationLevels[id] ?? 0;
       const run = world.state.stations.find((r) => r.id === id);
       items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => {
-        drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent);
+        drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent, milestonesReached(level, st.milestones));
         if (run && run.ready > 0) drawReadyDishes(k, slot.pos.x, slot.pos.y, st.icon, run.ready);
       } });
       if (run && run.cooked > 0) labels.push({ sortY: 0, sortX: 0, draw: (k) => drawCookRing(k, slot.pos.x, slot.pos.y, progressOf(run)) });

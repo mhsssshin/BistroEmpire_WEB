@@ -136,4 +136,4 @@ export class Autosave {
 }
 
 /** Events that make progress worth saving at once (pads/hires now; stars, venues, crates… with their cards). */
-export const SAVE_EVENTS = new Set<string>(['PadUnlocked']);
+export const SAVE_EVENTS = new Set<string>(['PadUnlocked', 'StationLeveled']);

@@ -8,6 +8,8 @@ import type { PadDef, StaffRole, VenueDef, VenueId } from '../data/types';
 import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
 import { chooseInteraction, type Interaction } from './agents/Interact';
 import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
+import type { Command, CommandResult } from './commands';
+import { milestonesCrossed, planStationBuy } from './systems/Upgrades';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
 import { NO_INTENT, type MoveIntent } from './input';
@@ -151,8 +153,29 @@ export class World {
     if (this.venueDef) onTutorialEvent(this.state.tutorial, e, this.venueDef);
   }
 
-  /** Opening any panel ends the onboarding arrows (PRD §2.2). Panels (T10+) call this through a command. */
+  /** Opening any panel ends the onboarding arrows (PRD §2.2). Panels call this through the skipTutorial command. */
   skipTutorial(): void { skipTutorial(this.state.tutorial); }
+
+  /**
+   * Apply a panel command between ticks (the other mutator besides tick(), ARCHITECTURE §9). Purchases are atomic:
+   * the whole plan is checked against the wallet first, then applied, or nothing changes.
+   */
+  execute(cmd: Command): CommandResult {
+    if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
+    const v = this.state.venue, def = this.venueDef;
+    if (!v || !def) return { ok: false };
+    const from = v.stationLevels[cmd.station] ?? 0;
+    const plan = planStationBuy(def, cmd.station, from, this.state.cash, cmd.mode);
+    if (plan.count <= 0 || plan.cost > this.state.cash + 1e-9 * Math.max(1, this.state.cash)) return { ok: false };
+    const to = from + plan.count;
+    this.state.cash = Math.max(0, roundMoney(this.state.cash - plan.cost));
+    v.stationLevels[cmd.station] = to;
+    this.emit({ type: 'StationLeveled', station: cmd.station, from, to, cost: plan.cost });
+    for (const [level, tier] of milestonesCrossed(cmd.station, from, to)) {
+      this.emit({ type: 'MilestoneReached', station: cmd.station, level, tier });
+    }
+    return { ok: true, levels: plan.count, cost: plan.cost };
+  }
 
   /** Pay into the pad under the player; complete fully paid pads whose tile is clear. */
   private stepPads(p: PlayerState, a: Interaction | null): void {
