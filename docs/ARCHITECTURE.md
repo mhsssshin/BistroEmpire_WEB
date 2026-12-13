@@ -256,6 +256,17 @@ can show it. Gems, cards, Golden Stars and Michelin are World/save-wide and carr
 current venue from the save. `reportGameCompletedPercentage` = 20% × venues done + 4% × stars (boot, every star,
 open; the adapter keeps it monotonic); `setGameContext({venue, stars, cashLog10})` at the same moments.
 
+Cards (T19): `sim/cards.ts` is pure (seeded roll by the shown 70/25/5 weights then a uniform card of that rarity;
+add = new / duplicate / overflow gems for a Lv5 duplicate; merge 1/2/3/4 duplicates; `cardPassives` sums the 12
+effects into `World.state.perks`). The World reads perks where the formulas are: price `profitMult()` (Golden Stars
++ Franchise Mogul points, × Celebrity Chef), tip chance, patience (spawned customers), arrival rate, runner speed
+and carry, cook time and instant cook (its own `cook` rng stream, drawn only when the card is owned, so a game
+without cards keeps every stream). Offline uses Accountant Mia / Night Owl at boot. The wall clock lives in
+`app/cardFlow.ts`: free crate every 4 h (`crates.freeReadyAt`, survives reloads), gem crate 30◆, ad crate timer
+(offer in T23); the n-th crate's card comes from `save.seed` and `crates.opened`, so a reload cannot reroll it;
+crates and merges save at once. CARDS tab (`ui/CardsPanel.ts`, key `3`) shows the reveal over the panel (tap or
+CONTINUE skips it); the tab's dot marks a ready free crate.
+
 ## 5. Rendering
 - Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
 - 2.5D top-down: tiles 64 px logical, objects drawn with a vertical offset for height; sort dynamic objects by `y`.

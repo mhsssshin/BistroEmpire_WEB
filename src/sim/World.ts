@@ -12,6 +12,7 @@ import type { Command, CommandResult } from './commands';
 import { runCommand } from './execute';
 import { buildVenueState, type VenueState } from './venueState';
 import { globalMult } from './economy';
+import { NO_PERKS, type Perks } from './cards';
 import { stepStars } from './systems/Stars';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
@@ -33,7 +34,7 @@ import { freshRush, rushTipMult, spawnMult, stepRush, type RushState } from './s
 export type { TableState } from './systems/Tables';
 
 export type { VenueState } from './venueState';
-export interface RngStates { spawn: number; order: number; tip: number; look: number; rush: number }
+export interface RngStates { spawn: number; order: number; tip: number; look: number; rush: number; cook: number }
 export interface WorldState {
   tick: number;
   rng: RngStates;
@@ -69,6 +70,8 @@ export interface WorldState {
   playBaseSec: number;
   /** Franchise royalty from past venues (T17): 5% of their staff income at leave, paid every tick. */
   royaltyPerSec: number;
+  /** Card passives (T19), set by the app from the save's cards. */
+  perks: Perks;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -77,7 +80,7 @@ const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, pai
 
 export class World {
   readonly seed: number;
-  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng; rush: Rng };
+  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng; rush: Rng; cook: Rng };
   state: WorldState;
   prev: Prev;
   /** Customer positions at the previous tick, by id (render interpolation). */
@@ -96,12 +99,13 @@ export class World {
   constructor(seed: number) {
     this.seed = seed >>> 0;
     const root = new Rng(this.seed);
-    this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look'), rush: root.fork('rush') };
+    this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look'), rush: root.fork('rush'),
+      cook: root.fork('cook') };
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
       stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
-      rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0,
+      rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0, perks: { ...NO_PERKS },
     };
     this.prev = { x: 0, y: 0 };
   }
@@ -110,7 +114,7 @@ export class World {
 
   private rngStates(): RngStates {
     const r = this.rngs;
-    return { spawn: r.spawn.state, order: r.order.state, tip: r.tip.state, look: r.look.state, rush: r.rush.state };
+    return { spawn: r.spawn.state, order: r.order.state, tip: r.tip.state, look: r.look.state, rush: r.rush.state, cook: r.cook.state };
   }
 
   /**
@@ -238,6 +242,12 @@ export class World {
     this.emit({ type: 'Bottleneck', kind: h ? h.kind : null, target: h ? h.target : null });
   }
 
+  /** Every dish price: Golden Stars (+ Franchise Mogul points) × Celebrity Chef Aiko (BALANCE §1 globalMult; Michelin T20). */
+  profitMult(): number {
+    const p = this.state.perks;
+    return globalMult(this.state.goldenStars, 0, p.allProfit, p.goldenStarPoints);
+  }
+
   /** Staff-only income per second (rolling window), written to the save for offline/royalty (T18/T17). */
   autoIncomePerSec(): number { return autoIncomeRate(this.state.autoIncome); }
 
@@ -246,6 +256,7 @@ export class World {
     if (!v || !def) return null;
     return {
       def, grid: ctx.grid, tables: v.tables, stations: this.state.stations, customers: this.state.customers, levels: v.staffLv,
+      perks: this.state.perks,
       serve: (c, station) => {
         if (!serveCustomer(c, station, ctx, 'runner')) return false;
         this.state.dishes.served++;
@@ -267,8 +278,8 @@ export class World {
     if (!v || !def || !grid) return null;
     return {
       grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
-      priceMult: def.priceMult * globalMult(this.state.goldenStars, 0), rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
-      tipMult: rushTipMult(this.state.rush), emit: (e) => this.emit(e),
+      priceMult: def.priceMult * this.profitMult(), rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
+      tipMult: rushTipMult(this.state.rush), perks: this.state.perks, emit: (e) => this.emit(e),
     };
   }
 
@@ -301,7 +312,7 @@ export class World {
         if (pv) { pv.x = c.x; pv.y = c.y; } else this.prevAgents.set(c.id, { x: c.x, y: c.y });
       }
       if (stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look,
-        { spawnMult: spawnMult(rush), criticDue: rush.criticDue })) rush.criticDue = false;
+        { spawnMult: spawnMult(rush) * (1 + this.state.perks.spawnRate), criticDue: rush.criticDue })) rush.criticDue = false;
       for (const c of cs) stepCustomer(c, ctx);
       compactQueue(cs, this.venueDef, ctx.grid);
       if (cs.some((c) => c.phase === 'gone')) {
@@ -320,6 +331,7 @@ export class World {
     const def = this.venueDef, v = this.state.venue;
     if (!def || !v) return;
     const chefs = chefStations(def, v.hires.chef, v.stationLevels);
+    const pk = this.state.perks, cook = { cookSpeed: pk.cookSpeed, instantCook: pk.instantCook, rng: this.rngs.cook };
     const a = chooseInteraction(p, { def, tables: v.tables, stations: this.state.stations, stationLevels: v.stationLevels,
       customers: this.state.customers, pads: availablePads(def, v), cash: this.state.cash, chefs });
     this.state.lastAction = a;
@@ -345,7 +357,7 @@ export class World {
       const chef = chefs.includes(run.id) ? { cookLv: v.staffLv.chef.cook } : null;
       const carried = p.carry.filter((s) => s === run.id).length + runnerCarried(this.state.staff.runners, run.id);
       const want = chef ? demand(run.id, this.state.customers, run, carried) : 0;
-      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, want)) {
+      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, want, cook)) {
         ctx.emit({ type: 'DishCooked', station: run.id });
       }
     }

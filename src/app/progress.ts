@@ -10,6 +10,7 @@ import { freshTutorial } from '../sim/systems/Tutorial';
 import type { StaffLevels } from '../sim/systems/Staff';
 import type { VenueState, World } from '../sim/World';
 import { goldenStarsFrom } from '../sim/systems/Stars';
+import { cardPassives } from '../sim/cards';
 
 /** VenueState for `World.loadVenue` from a saved venue; tables follow the layout plus table pads already done. */
 export function venueStateFromSave(def: VenueDef, vs: VenueSave): VenueState {
@@ -87,6 +88,7 @@ export class Progress {
     world.state.goldenStars = goldenStarsFrom(Object.values(s.venues).map((x) => x?.stars ?? 0));
     world.state.playBaseSec = s.playSec;
     world.state.royaltyPerSec = s.royaltyPerSec;
+    world.state.perks = cardPassives(s.cards);
     const vs = s.venues[def.id];
     world.loadVenue(def, vs ? venueStateFromSave(def, vs) : undefined);   // a first visit adds the seed cash
     // the staff-income window starts at the saved rate (T18): a short session must not save 0 and void the next

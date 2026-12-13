@@ -1,4 +1,5 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
+import { cardPassives } from '../sim/cards';
 import { goldenStarsFrom, stepStars } from '../sim/systems/Stars';
 import type { Clock } from '../core/Clock';
 import { FakeClock } from '../core/Clock';
@@ -202,6 +203,26 @@ export function installHooks(app: AppRefs): void {
       };
       return { open: app.offline?.isOpen ?? false, amount: app.offlineAmount ?? 0, text: q('#offline-modal')?.textContent ?? '',
         claim: box('#offline-modal .off-claim'), ad: box('#offline-modal .off-ad'), note: q('#offline-modal .ad-note')?.textContent ?? '' };
+    },
+    /** Cards (E25): collection, crate timers, perks, panel tiles and the crate reveal. */
+    cards() {
+      const s = app.save, w = app.world;
+      const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+      const btn = (sel: string) => { const b = q(sel) as HTMLButtonElement | null; return b ? { text: b.textContent ?? '', enabled: !b.disabled } : null; };
+      return { cards: s ? JSON.parse(JSON.stringify(s.cards)) as Record<string, { level: number; dupes: number }> : {},
+        crates: s ? { ...s.crates } : null, gems: w?.state.gems ?? 0, perks: w ? { ...w.state.perks } : null,
+        free: btn('#panel-cards .crate-free'), gem: btn('#panel-cards .crate-gem'), odds: q('#panel-cards .crate-odds')?.textContent ?? '',
+        tiles: [...document.querySelectorAll('#panel-cards .card-grid .card-tile')].map((e) => ({ id: (e as HTMLElement).dataset.card,
+          cls: e.className, text: e.textContent ?? '', merge: !!e.querySelector('.card-merge') })),
+        reveal: (() => { const r = q('#panel-cards .crate-reveal'); return r && !r.classList.contains('hidden') ? r.textContent : null; })() };
+    },
+    /** Test mutator (E25): set gems and/or the card collection (perks follow). */
+    cardsPatch(p: { gems?: number; cards?: Record<string, { level: number; dupes: number }> }) {
+      const s = app.save, w = app.world;
+      if (!s || !w) return false;
+      if (p.gems !== undefined) w.state.gems = p.gems;
+      if (p.cards) { s.cards = p.cards; w.state.perks = cardPassives(s.cards); }
+      return true;
     },
     /** Test mutator (E22): set station levels / hire counts / earned cash of the current venue (goals are re-checked next tick). */
     venuePatch(p: { stationLevels?: Record<string, number>; hires?: Partial<Record<'chef' | 'runner' | 'cashier', number>>; earned?: number }) {

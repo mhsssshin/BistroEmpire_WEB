@@ -1044,6 +1044,60 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `4 min: none; 2 h: ${formatN(want2h)} (=7200×(auto×0.1+royalty)), equal buttons, Ad 2× paid and saved; 30 h capped to 8 h; ad error → inline note, 1× paid`];
   },
+  async E25(env) { // T19: CARDS tab: odds shown, free crate → reveal (skippable) + 4 h wall-clock timer that survives reloads; gem crate; merge
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=5&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const base = p.url().replace(/&clock=\d+/, '');
+    const cd = () => be(p, () => window.__be.cards());
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    let c = await cd();
+    if (c.tiles.length !== 12 || !/Common 70% · Rare 25% · Epic 5%/.test(c.odds)) bad.push(`tab: ${c.tiles.length} tiles, odds "${c.odds}"`);
+    if (!c.free?.enabled || c.gem?.enabled) bad.push('first free crate should be ready, gem crate not affordable ' + JSON.stringify([c.free, c.gem]));
+    if (!(await be(p, () => window.__be.state())).paused || lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStop') bad.push('cards panel is not a break');
+    await p.click('#panel-cards .crate-free'); await p.waitForTimeout(250);
+    c = await cd();
+    const got = Object.keys(c.cards);
+    if (got.length !== 1 || !c.reveal || !/NEW CARD!/.test(c.reveal)) bad.push(`free crate: ${JSON.stringify(c.cards)} reveal ${c.reveal}`);
+    if (c.crates.freeReadyAt !== T0 + 4 * 3600e3 || c.crates.opened !== 1) bad.push('timer ' + JSON.stringify(c.crates));
+    const saved = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    if (saved.crates.freeReadyAt !== T0 + 4 * 3600e3 || !saved.cards[got[0]]) bad.push('crate not saved at once');
+    await p.screenshot({ path: 'docs/screens/t19_crate_reveal_821x462.png' });
+    await p.click('#panel-cards .crate-reveal'); await p.waitForTimeout(60);
+    c = await cd();
+    if (c.reveal || c.free.enabled || !/Free in 4h 00m/.test(c.free.text)) bad.push(`after reveal: ${c.reveal} ${JSON.stringify(c.free)}`);
+    // gem crate (30◆) and a merge: Quick Feet Lv1 + 1 duplicate → MERGE → Lv2, runners +8%
+    await p.evaluate(() => window.__be.cardsPatch({ gems: 45, cards: { 'quick-feet': { level: 1, dupes: 1 }, 'night-owl': { level: 5, dupes: 0 } } }));
+    await p.keyboard.press('Digit3'); await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    c = await cd();
+    const qf = c.tiles.find((x) => x.id === 'quick-feet');
+    if (!c.gem.enabled || !qf?.merge) bad.push('gem crate / merge not offered ' + JSON.stringify([c.gem, qf]));
+    await p.click('#panel-cards .card-tile[data-card="quick-feet"] .card-merge'); await p.waitForTimeout(60);
+    c = await cd();
+    if (c.cards['quick-feet'].level !== 2 || Math.abs(c.perks.runnerSpeed - 0.08) > 1e-9 || c.perks.offlineCapHours !== 5) bad.push('merge ' + JSON.stringify([c.cards, c.perks]));
+    await p.click('#panel-cards .crate-gem'); await p.waitForTimeout(200);
+    c = await cd();
+    if (c.gems !== 15 && !(c.gems > 15)) bad.push('gem crate did not cost 30 ◆: ' + c.gems);   // > 15: a Lv5 duplicate paid gems back
+    if (c.crates.opened !== 2 || !c.reveal) bad.push('gem crate ' + JSON.stringify(c.crates));
+    await p.click('#panel-cards .reveal-ok'); await p.waitForTimeout(60);
+    await p.screenshot({ path: 'docs/screens/t19_cards_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(150);
+    await p.screenshot({ path: 'docs/screens/t19_cards_1920x1080.png' });
+    // reload 3 h later: still 1 h to wait; 4 h later: ready again
+    await p.evaluate(() => window.__be.save(true));
+    await p.goto(`${base}&clock=${T0 + 3 * 3600e3}`); await waitPlaying(p);
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    c = await cd();
+    if (c.free.enabled || !/Free in 1h 00m/.test(c.free.text) || c.cards['quick-feet']?.level !== 2) bad.push('reload 3 h: ' + JSON.stringify([c.free, c.cards]));
+    await p.goto(`${base}&clock=${T0 + 4 * 3600e3}`); await waitPlaying(p);
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    c = await cd();
+    if (!c.free.enabled) bad.push('free crate not ready after 4 h ' + JSON.stringify(c.free));
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `odds shown; free crate → ${got[0]} (reveal, skippable), 4 h timer saved and survives reloads; gem crate 30◆; merge Lv1→2`];
+  },
   async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
     const bad = [];
     const p = await open(env, { query: 'muteAudio=true', viewport: { width: 821, height: 462 } });

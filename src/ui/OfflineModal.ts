@@ -5,7 +5,7 @@
 import { t } from '../data/locales';
 import { formatCash } from './format';
 
-export interface OfflineView { awayText: string; capped: boolean; amount: number; ready: number; adOk: boolean }
+export interface OfflineView { awayText: string; capped: boolean; capHours: number; amount: number; ready: number; adOk: boolean }
 export interface OfflineHandlers { onClaim(): void; onClaim2x(): void }
 
 export class OfflineModal {
@@ -35,7 +35,7 @@ export class OfflineModal {
 
   set(v: OfflineView): void {
     this.card.innerHTML = `<h2 class="modal-title">${t('offline.title')}</h2>`
-      + `<div class="sr-row">${t(v.capped ? 'offline.awayCapped' : 'offline.away', { v: v.awayText })}</div>`
+      + `<div class="sr-row">${t(v.capped ? 'offline.awayCapped' : 'offline.away', { v: v.awayText, h: v.capHours })}</div>`
       + `<div class="off-amount"><span class="hud-icon coin"></span>${formatCash(v.amount)}</div>`
       + (v.ready > 0 ? `<div class="sr-row off-ready">${t('offline.ready', { n: v.ready })}</div>` : '')
       + '<div class="off-btns">'

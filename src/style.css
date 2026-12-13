@@ -173,3 +173,29 @@ html, body {
   position: absolute; border-radius: 50%; background: rgba(255, 209, 102, 0.85);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
+/* CARDS (T19) */
+.crate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.3em 0 0.5em; }
+.crate-btn { display: flex; align-items: center; gap: 0.4em; font-weight: 900; padding: 0.35em 0.8em; }
+.crate-ic { font-size: 1.2em; }
+.crate-odds { flex: 1 1 12em; color: #6b4a2a; font-size: 0.8em; text-align: right; }
+.card-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4em; }
+.card-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1em; padding: 0.3em 0.25em 0.4em;
+  border-radius: 12px; background: #f6e5c4; border: 3px solid #b7a07a; text-align: center; font-size: 0.72em; min-width: 0; }
+.card-tile.rar-rare { border-color: #3d86d8; background: #e6f0fb; }
+.card-tile.rar-epic { border-color: #9b4fd6; background: #f2e6fb; }
+.card-tile.unowned { filter: grayscale(1); opacity: 0.55; }
+.card-rar { font-size: 0.8em; font-weight: 900; text-transform: uppercase; color: #6b4a2a; }
+.card-pic { font-size: 1.8em; line-height: 1.15; }
+.card-name { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.card-lv { color: #e0a100; min-height: 1.1em; }
+.card-eff { line-height: 1.1; min-height: 2.2em; }
+.card-prog { color: #6b4a2a; font-size: 0.9em; }
+.card-merge { margin-top: 0.2em; font-size: 1em; padding: 0.2em 0.6em; }
+.crate-reveal { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.5em; background: rgba(255, 244, 220, 0.96); border-radius: 18px; cursor: pointer; }
+.crate-reveal.hidden { display: none; }
+.reveal-card { font-size: 1.2em; width: 9em; animation: reveal-pop 0.45s ease-out; }
+.crate-reveal.rar-epic .reveal-card { box-shadow: 0 0 1.2em #b878ee; }
+.crate-reveal.rar-rare .reveal-card { box-shadow: 0 0 0.9em #7ab0ec; }
+.reveal-line { font-weight: 900; font-size: 1.1em; }
+@keyframes reveal-pop { 0% { transform: scale(0.3) rotateY(90deg); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }

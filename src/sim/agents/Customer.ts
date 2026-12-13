@@ -11,6 +11,7 @@ import type { Rng } from '../../core/Rng';
 import { dishPrice, tipAmount } from '../economy';
 import { RUSHES } from '../../data/events';
 import type { SimEvent } from '../events';
+import type { Perks } from '../cards';
 import type { Grid } from '../grid';
 import { dropCash, type TableState } from '../systems/Tables';
 import { walkStep, walkTo, type Walker } from './walk';
@@ -55,6 +56,8 @@ export interface CustomerCtx {
   rngTip: Rng;
   /** Tip multiplier for customers paying now (Lunch Rush ×2, T13). */
   tipMult: number;
+  /** Card passives (T19): tip chance, patience. */
+  perks?: Perks;
   emit(e: SimEvent): void;
   stats: CustomerStats;
 }
@@ -163,7 +166,7 @@ function pay(c: CustomerState, ctx: CustomerCtx): void {
   const st = c.order ? stationById(c.order) : undefined;
   const t = ctx.tables.find((x) => x.id === c.table);
   const price = st ? dishPrice(st.basePrice, ctx.stationLevels[st.id] ?? 1, ctx.priceMult, st.milestones) : 0;
-  const tipped = ctx.rngTip.chance(balance.tip.chance);                // drawn for everyone: same rng stream
+  const tipped = ctx.rngTip.chance(balance.tip.chance + (ctx.perks?.tipChance ?? 0));                // drawn for everyone: same rng stream
   const tip = c.critic?.won ? tipAmount(price) * (RUSHES['vip-critic'].tipMult ?? 1)
     : tipped ? tipAmount(price) * ctx.tipMult : 0;
   if (t) dropCash(t, price + tip, c.servedBy === 'runner');

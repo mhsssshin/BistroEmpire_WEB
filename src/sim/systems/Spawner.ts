@@ -20,6 +20,9 @@ export interface SpawnerState {
 
 export function freshSpawner(): SpawnerState { return { nextIn: ticks(balance.customer.firstSpawnSec), nextId: 1 }; }
 
+/** Patience per wait: the venue's patienceSec × (1 + Maître d' Leon card, T19). */
+const patienceTicks = (def: VenueDef, ctx: CustomerCtx): number => ticks(def.spawn.patienceSec * (1 + (ctx.perks?.patience ?? 0)));
+
 /** Seeded interval in ticks: baseIntervalSec × (1 ± jitter). */
 export function nextInterval(def: VenueDef, rng: Rng): number {
   const j = balance.customer.intervalJitter;
@@ -84,7 +87,7 @@ export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: Ve
   const door = def.layout.door;
   const c: CustomerState = {
     id: s.nextId++, x: door.x + 0.5, y: door.y + 0.5, path: [], goal: null, face: 1,
-    phase: 'queueing', timer: 0, patience: ticks(def.spawn.patienceSec), patienceMax: ticks(def.spawn.patienceSec),
+    phase: 'queueing', timer: 0, patience: patienceTicks(def, ctx), patienceMax: patienceTicks(def, ctx),
     table: null, slot: null, order: null, look: rngLook.int(balance.customer.looks), sad: false, servedBy: null,
     critic: null,
   };

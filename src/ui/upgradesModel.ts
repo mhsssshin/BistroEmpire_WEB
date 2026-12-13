@@ -2,7 +2,7 @@
 // the three buy buttons, and progress toward the next milestone (price ×2 + new look). Pure, unit-tested.
 import { stationById } from '../data/stations';
 import type { PadDef } from '../data/types';
-import { dishPrice, globalMult, milestonesReached, nextMilestone } from '../sim/economy';
+import { dishPrice, milestonesReached, nextMilestone } from '../sim/economy';
 import { padCost } from '../sim/systems/Pads';
 import { planStationBuy, type BuyMode, type BuyPlan } from '../sim/systems/Upgrades';
 import type { World } from '../sim/World';
@@ -29,7 +29,7 @@ export function upgradesModel(w: World): StationRow[] {
   const def = w.venueDef, v = w.state.venue;
   if (!def || !v) return [];
   const cash = w.state.cash;
-  const mult = def.priceMult * globalMult(w.state.goldenStars, 0);   // prices as customers pay them (T16)
+  const mult = def.priceMult * w.profitMult();   // prices as customers pay them (T16, cards T19)
   return def.stations.map((id) => {
     const st = stationById(id);
     const level = v.stationLevels[id] ?? 0;

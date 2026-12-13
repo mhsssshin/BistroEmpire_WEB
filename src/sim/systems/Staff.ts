@@ -12,6 +12,7 @@ import { balance } from '../../data/balance';
 import { STAFF } from '../../data/staff';
 import type { StaffRole, StaffStat, Vec2, VenueDef } from '../../data/types';
 import { runnerCarry, staffSpeed } from '../economy';
+import type { Perks } from '../cards';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { ticks, type CustomerState } from '../agents/Customer';
@@ -59,6 +60,8 @@ export interface StaffCtx {
   stations: StationRun[];
   customers: CustomerState[];
   levels: StaffLevels;
+  /** Card passives (T19): runner speed and carry. */
+  perks?: Perks;
   /** Serve a waiting customer (Customer.serveCustomer, marked as served by a runner). */
   serve(c: CustomerState, station: string): boolean;
   /** Bank a settled CashStack (register pile → wallet); auto = it came from a runner-served customer. */
@@ -203,8 +206,8 @@ function reassign(r: RunnerState, ctx: StaffCtx, all: readonly RunnerState[]): v
 }
 
 export function stepRunner(r: RunnerState, ctx: StaffCtx, all: readonly RunnerState[]): void {
-  const step = staffSpeed(STAFF.runner.baseSpeed, ctx.levels.runner.speed) / balance.fixedHz;
-  const cap = runnerCarry(ctx.levels.runner.carry);
+  const step = staffSpeed(STAFF.runner.baseSpeed, ctx.levels.runner.speed, ctx.perks?.runnerSpeed ?? 0) / balance.fixedHz;
+  const cap = runnerCarry(ctx.levels.runner.carry, ctx.perks?.runnerCarry ?? 0);
   if (r.timer > 0) { r.timer--; return; }
   if (r.carry.length > 0) reassign(r, ctx, all);
   switch (r.phase) {

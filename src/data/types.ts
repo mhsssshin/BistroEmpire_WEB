@@ -137,3 +137,19 @@ export interface RushDef {
   /** Critic served in time: star progress bonus (StarBonus event, T16 counts it). */
   starBonus?: number;
 }
+
+// ---- Cards and crates (DATA_SCHEMAS §5, PRD v1.1 §3.3 G11; T19)
+export type Rarity = 'common' | 'rare' | 'epic';
+export type CardEffectKind = 'tipChance' | 'instantCook' | 'runnerSpeed' | 'runnerCarry' | 'cookSpeed' | 'patience'
+  | 'spawnRate' | 'offlineRate' | 'offlineCapHours' | 'investorReward' | 'allProfit' | 'goldenStarEffect';
+/** Value at level L = perLevel × L, except runnerCarry (+1 at Lv3 and Lv5). */
+export interface CardEffect { kind: CardEffectKind; perLevel: number }
+export interface CardDef { id: string; nameKey: LocaleKey; descKey: LocaleKey; rarity: Rarity; portrait: string; effect: CardEffect }
+export interface CrateDef {
+  rarityWeights: Record<Rarity, number>;
+  /** Duplicates needed for Lv1→2, 2→3, 3→4, 4→5. */
+  mergeCost: readonly [number, number, number, number];
+  maxLevel: number;
+  /** A duplicate of a Lv5 card turns into gems. */
+  overflowGems: Record<Rarity, number>;
+}

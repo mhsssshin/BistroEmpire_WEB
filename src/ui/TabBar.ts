@@ -3,10 +3,11 @@
 // Bottleneck Hint (T12).
 import { t } from '../data/locales';
 
-export type TabId = 'upgrades' | 'staff' | 'venues';
+export type TabId = 'upgrades' | 'staff' | 'cards' | 'venues';
 const TABS: { id: TabId; icon: string; key: string }[] = [
   { id: 'upgrades', icon: '⬆', key: 'tab.upgrades' },
   { id: 'staff', icon: '☺', key: 'tab.staff' },
+  { id: 'cards', icon: '🂠', key: 'tab.cards' },
   { id: 'venues', icon: '⌂', key: 'tab.venues' },
 ];
 

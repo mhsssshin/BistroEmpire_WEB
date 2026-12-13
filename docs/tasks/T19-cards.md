@@ -2,7 +2,7 @@
 
 - **Milestone:** M3
 - **Depends on:** T18
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Collectible manager/equipment cards with merges and permanent passives; free crate timer.
@@ -16,9 +16,9 @@ Collectible manager/equipment cards with merges and permanent passives; free cra
 - Crate opening modal (short, skippable)
 
 ## Acceptance criteria
-- [ ] Odds over 100k seeded rolls within ±0.5% of 70/25/5
-- [ ] Passives apply in economy/agents (tests per effect kind)
-- [ ] Free crate timer uses wall clock and survives reload
+- [x] Odds over 100k seeded rolls within ±0.5% of 70/25/5
+- [x] Passives apply in economy/agents (tests per effect kind)
+- [x] Free crate timer uses wall clock and survives reload
 
 ## Tests to add or update
 - tests/cards.test.ts

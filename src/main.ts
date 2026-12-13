@@ -23,6 +23,10 @@ import { VenueOpening } from './ui/VenueOpening';
 import { OfflineModal } from './ui/OfflineModal';
 import { awayText, upgradesReady } from './ui/offlineModel';
 import { computeOffline } from './sim/offline';
+import { cardPassives } from './sim/cards';
+import { CardsPanel } from './ui/CardsPanel';
+import { cardsModel } from './ui/cardsModel';
+import { freeCrateReady, merge, openCrate, type CrateSource } from './app/cardFlow';
 import { completedPercent, gameContext, openNextVenue, returnHome, venueRows, visitVenue } from './app/venueFlow';
 import { starGoalLine, starReviewModel } from './ui/starsModel';
 import type { SimEvent } from './sim/events';
@@ -65,8 +69,10 @@ async function boot(): Promise<void> {
   const saves = new SaveManager(sdk.data, clock, (...a) => console.warn(...a));
   const { save } = saves.load(flags.seed ?? undefined);   // migrate + sanitize; fresh save if none/corrupt
   // offline earnings since the last save (T18): pure, from the injected clock; read before any new write
+  const cardPerks = cardPassives(save.cards);              // Accountant Mia / Night Owl (T19)
   const offline = computeOffline({ now: clock.now(), lastSavedAt: save.lastSavedAt,
-    autoIncomePerSec: save.autoIncomePerSec, royaltyPerSec: save.royaltyPerSec });
+    autoIncomePerSec: save.autoIncomePerSec, royaltyPerSec: save.royaltyPerSec,
+    rateBonus: cardPerks.offlineRate, capBonusHours: cardPerks.offlineCapHours });
   const world = new World(flags.seed ?? save.seed);
   const progress = new Progress(save);
   progress.apply(world);                                   // wallet, tutorial, current venue (pads, levels, staff)
@@ -154,6 +160,19 @@ async function boot(): Promise<void> {
     onReturn: () => { panel?.close(); returnHome(world, save); },
     onClose: () => panel?.close(),
   });
+  // CARDS (T19): free crate on the wall clock, gem crate, merges; perks follow the collection; saved at once.
+  const cardsPanel = new CardsPanel($('panels'), {
+    onFree: () => crate('free'), onGem: () => crate('gems'),
+    onMerge: (id) => { if (merge(save, world, id)) autosave.flushNow(); refreshPanels(); },
+    onClose: () => panel?.close(),
+  });
+  function crate(source: CrateSource): void {
+    const o = openCrate(save, world, clock.now(), source);
+    if (!o) return;
+    autosave.flushNow();
+    cardsPanel.showReveal(o);
+    refreshPanels();
+  }
   const opening = new VenueOpening($('modals'), () => openingCtl.close());
   const openingCtl = new PauseController(engine, sdk, input, opening, () => ads.blocking, 'opening', () => false);
   const visitBar = el('div', 'visit-bar hidden', $('hud'));
@@ -168,21 +187,23 @@ async function boot(): Promise<void> {
     sdk.setContext(gameContext(world, save));
   }
   const host = {
-    get open() { return upgrades.open || staffPanel.open || venuesPanel.open; },
-    show() { (current === 'staff' ? staffPanel : current === 'venues' ? venuesPanel : upgrades).show(); },
-    hide() { upgrades.hide(); staffPanel.hide(); venuesPanel.hide(); },
+    get open() { return upgrades.open || staffPanel.open || cardsPanel.open || venuesPanel.open; },
+    show() { ({ upgrades, staff: staffPanel, cards: cardsPanel, venues: venuesPanel })[current].show(); },
+    hide() { upgrades.hide(); staffPanel.hide(); cardsPanel.hide(); venuesPanel.hide(); },
     setMute() {},
   };
   function refreshPanels(): void {
     if (upgrades.open) upgrades.update(upgradesModel(world), world.state.cash);
     if (staffPanel.open) staffPanel.update(staffModel(world), world.state.cash);
     if (venuesPanel.open) venuesPanel.update(venueRows(world, save), world.state.cash);
+    if (cardsPanel.open) cardsPanel.update(cardsModel(save, world.state.gems, clock.now()), world.state.gems);
     const visiting = world.viewOnly ? t('visit.bar', { name: t(world.venueDef?.nameKey ?? '') }) : '';
     if (visitText.textContent !== visiting) { visitText.textContent = visiting; visitBar.classList.toggle('hidden', !visiting); }
     if (!world.state.tutorial.done) return;
     tabs.setHint(world.state.hint ? hintTab(world.state.hint.kind) : null);
     tabs.setDot('upgrades', upgradesModel(world).some((r) => r.buy.x1.count > 0));
     tabs.setDot('staff', staffModel(world).some((r) => r.hire.ok || r.upgrades.some((u) => u.plan.ok)));
+    tabs.setDot('cards', freeCrateReady(save, clock.now()));
   }
   function openTab(id: TabId): void {
     if (host.open && current === id) { panel?.close(); return; }
@@ -235,6 +256,7 @@ async function boot(): Promise<void> {
     if (e.code === 'KeyP') { pause?.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
     else if (e.code === 'KeyU' || e.code === 'Digit1') openTab('upgrades');
     else if (e.code === 'Digit2') openTab('staff');
+    else if (e.code === 'Digit3') openTab('cards');
     else if (e.code === 'Digit5') openTab('venues');
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
@@ -254,7 +276,8 @@ async function boot(): Promise<void> {
   sdk.setPlaying(true);                                    // venue is interactive: 0 clicks to gameplay
   reportProgress();
   if (offline.amount > 0) {                                // -> gameplayStop while open (ARCHITECTURE §3)
-    offlineModal.set({ awayText: awayText(offline.awaySec), capped: offline.awaySec > offline.paidSec, amount: offline.amount,
+    offlineModal.set({ awayText: awayText(offline.awaySec), capped: offline.awaySec > offline.paidSec,
+      capHours: Math.round(offline.paidSec / 3600), amount: offline.amount,
       ready: upgradesReady(world, world.state.cash + offline.amount), adOk: sdk.adsAvailable });
     offlineCtl.open();
   }
