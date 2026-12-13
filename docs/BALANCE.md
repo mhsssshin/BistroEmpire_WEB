@@ -90,6 +90,8 @@ Staff (T11, tune; before costMult): hires chef 400 / 1,500 / 15,000 / 150,000 (t
 cashier speed (10 lv, 400 × 1.6^lv) and clear (10 lv, 400 × 1.6^lv, settle 1.2 s ÷ (1 + 0.08·lv)). Hand-over 0.15 s per
 dish. Chefs cook only for demand. Staff-only income (`autoIncomePerSec`): cash banked by cashiers from runner-served
 tables over the last 60 sim-seconds. T15's bots tune all of these.
+Rush (T13, tune, `src/data/events.ts`): every 180 s, first at 240 s of session, 30 s. Lunch Rush: arrivals ×2, tips ×2.
+VIP Critic: 60 s window from arrival, sure tip (25% × 2), star bonus 1 (counted by T16).
 Cash stack tiers (T07, tune): 1–5 bundles at ≥ 0 / 15 / 60 / 250 / 1,000 × priceMult on the table.
 First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the first cash at ≈ 9.2 s (target ≤ 10 s).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner

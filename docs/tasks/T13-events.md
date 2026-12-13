@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T12
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Every 3 minutes a 30-second rush (more customers or a VIP critic) makes bottlenecks visible and exciting.
@@ -16,8 +16,8 @@ Every 3 minutes a 30-second rush (more customers or a VIP critic) makes bottlene
 - Rush banner (DOM, non-blocking), critic customer variant with timer ring, star bonus event
 
 ## Acceptance criteria
-- [ ] Rush timing identical across frame rates; no rush before 240 s
-- [ ] Critic served within window ⇒ tip ×2 + StarBonus event; missed ⇒ leaves without penalty
+- [x] Rush timing identical across frame rates; no rush before 240 s
+- [x] Critic served within window ⇒ tip ×2 + StarBonus event; missed ⇒ leaves without penalty
 
 ## Tests to add or update
 - tests/events.test.ts

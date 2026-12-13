@@ -9,7 +9,7 @@ import type { SimEvent } from '../sim/events';
 import { progressOf } from '../sim/systems/Stations';
 import { chefStations } from '../sim/systems/Staff';
 import {
-  cashTier, drawCarry, drawGuideArrow, drawStaff, drawCookRing, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
+  cashTier, drawCarry, drawGuideArrow, drawStaff, drawCookRing, drawCriticMark, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
 } from './agentArt';
 import { Fx } from './Fx';
 import { arrowTarget } from './guide';
@@ -42,6 +42,7 @@ export class Renderer {
     this.fx.onEvents(events);
     const def = world?.venueDef;
     for (const e of events) {
+      if (e.type === 'StarBonus') { const pl = world?.state.player; if (pl) this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f'); continue; }
       if (e.type === 'CashBanked') { this.fx.label(e.x * T, e.y * T - 40, `+${formatCash(e.amount)}`, '#b8ffb0'); continue; }
       if (e.type !== 'MilestoneReached' || !def) continue;
       const slot = def.layout.stationSlots[e.station];
@@ -157,8 +158,13 @@ export class Renderer {
         sortY: y / T - 0.5, sortX: x / T,
         draw: (k) => drawCustomer(k, x, y, cu.look, face, moving ? tick + cu.id * 5 : 0, seated),
       });
+      const cr = cu.critic;
+      if (cr && !cu.sad) {
+        const cf = cr.won ? null : cr.left / cr.max;
+        labels.push({ sortY: 0, sortX: 0, draw: (k) => drawCriticMark(k, x, y, cf, cr.won) });
+      }
       const qFrac = cu.phase === 'queueing' ? cu.patience / cu.patienceMax : 1;
-      if ((showBubble && st) || cu.sad || qFrac < 0.5) {
+      if ((showBubble && st && !cr) || cu.sad || (qFrac < 0.5 && !cr)) {
         labels.push({ sortY: 0, sortX: 0, draw: (k) => {
           if (showBubble && st) drawOrderBubble(k, x, y, st.icon, frac);
           if (cu.sad) drawSadEmote(k, x, y);

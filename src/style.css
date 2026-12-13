@@ -76,6 +76,15 @@ html, body {
   font-size: max(18px, calc(24px * var(--ui-scale, 1))); background: rgba(30, 18, 8, 0.85); color: #fff8ec;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); position: relative; }
 .tab-ic { color: #ffd166; }
+.rush-banner { position: absolute; left: 50%; transform: translateX(-50%);
+  top: calc(var(--safe-area-inset-top, 0px) + max(88px, calc(128px * var(--ui-scale, 1))));
+  pointer-events: none; z-index: 5; white-space: nowrap; font-weight: 900; letter-spacing: 0.02em;
+  font-size: max(18px, calc(26px * var(--ui-scale, 1))); padding: 0.25em 0.9em; border-radius: 999px; color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); animation: rush-in 0.35s ease-out; }
+.rush-banner.lunch { background: #d9532b; }
+.rush-banner.critic { background: #7b4bc9; }
+.rush-banner.hidden { display: none; }
+@keyframes rush-in { from { transform: translate(-50%, -40%) scale(0.8); opacity: 0; } }
 .tab.has-buy::after { content: ''; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px;
   border-radius: 50%; background: #5fd068; box-shadow: 0 0 0 3px rgba(30, 18, 8, 0.85); }
 /* the Bottleneck Hint's tab (T12): a bigger pulsing orange dot in the same corner, over the green one */

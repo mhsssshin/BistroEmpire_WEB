@@ -23,6 +23,7 @@ import { UpgradesPanel } from './ui/UpgradesPanel';
 import { StaffPanel } from './ui/StaffPanel';
 import { staffModel } from './ui/staffModel';
 import { TabBar, type TabId } from './ui/TabBar';
+import { RushBanner } from './ui/RushBanner';
 import { hintTab } from './sim/systems/Bottleneck';
 import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
@@ -75,6 +76,7 @@ async function boot(): Promise<void> {
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
         renderer.consume(events, world);                   // FX now; audio (T14) joins later
         refreshPanels();
+        rushBanner.update(world);
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
       },
@@ -128,6 +130,7 @@ async function boot(): Promise<void> {
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
+  const rushBanner = new RushBanner($('hud'));
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
     if (e.repeat || ads.blocking) return;

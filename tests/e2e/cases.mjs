@@ -799,4 +799,48 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `hints ${seen.join(', ')}; STAFF dot for kitchen/food/tables, none for seats`];
   },
+  async E21d(env) { // T13: rush banner (non-blocking) for Lunch Rush and VIP Critic; critic served → star bonus
+    const bad = [];
+    const p = await open(env, { query: 'seed=4', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await p.evaluate(() => window.__be.stage({ chefs: 4, runners: 4, cashiers: 2, tables: 6, intervalSec: 6 }));
+    await p.evaluate(() => window.__be.step(600));
+    const box = () => p.evaluate(() => {
+      const b = document.querySelector('#rush-banner');
+      const r = b.getBoundingClientRect(), g = document.querySelector('.hud-goalrow').getBoundingClientRect();
+      return { shown: !b.classList.contains('hidden'), text: b.textContent, pe: getComputedStyle(b).pointerEvents,
+        fs: parseFloat(getComputedStyle(b).fontSize), inside: r.left >= 0 && r.right <= innerWidth,
+        overlapGoal: !(r.left > g.right || r.right < g.left || r.top > g.bottom || r.bottom < g.top) };
+    });
+    if ((await box()).shown) bad.push('banner shown without a rush');
+    await p.evaluate(() => window.__be.rush('lunch-rush'));
+    await p.evaluate(() => window.__be.step(120)); await p.waitForTimeout(150);
+    const a = await box();
+    if (!a.shown || !/LUNCH RUSH/.test(a.text) || a.pe !== 'none' || a.fs < 18 || !a.inside || a.overlapGoal) bad.push('lunch banner ' + JSON.stringify(a));
+    await p.screenshot({ path: 'docs/screens/t13_lunch_rush_821x462.png' });
+    await p.evaluate(() => window.__be.step(30 * 60)); await p.waitForTimeout(150);
+    if ((await box()).shown) bad.push('banner stayed after the rush');
+    await p.evaluate(() => window.__be.rush('vip-critic'));
+    let c = null;
+    for (let i = 0; i < 20 && !c; i++) {
+      await p.evaluate(() => window.__be.step(30));
+      c = (await be(p, () => window.__be.progress())).critic[0] ?? null;
+    }
+    if (!c) bad.push('critic never arrived');
+    await p.waitForTimeout(150);
+    const b = await box();
+    if (!b.shown || !/CRITIC/.test(b.text) || b.overlapGoal) bad.push('critic banner ' + JSON.stringify(b));
+    await p.screenshot({ path: 'docs/screens/t13_critic_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t13_critic_1920x1080.png' });
+    let won = false;
+    for (let i = 0; i < 40 && !won; i++) {
+      await p.evaluate(() => window.__be.step(60));
+      won = (await be(p, () => window.__be.progress())).critic.some((x) => x.won);
+    }
+    if (!won) bad.push('staffed venue did not serve the critic in 40 s');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `lunch banner "${a.text}" ${a.fs}px, pointer-events none; critic banner "${b.text}"; critic served in time`];
+  },
 };

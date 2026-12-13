@@ -176,6 +176,27 @@ export function drawPatienceBar(c: CanvasRenderingContext2D, wx: number, wy: num
   c.fillStyle = f > 0.25 ? '#f2b632' : '#e5484d'; rr(c, x, y, Math.max(2, w * f), 5, 2.5); c.fill();
 }
 
+/**
+ * VIP Critic (T13): a purple beret and a gold star badge; while the window runs, a gold ring over the head drains
+ * (frac = time left). `won`: served in time, the ring becomes a full star.
+ */
+export function drawCriticMark(c: CanvasRenderingContext2D, wx: number, wy: number, frac: number | null, won: boolean): void {
+  c.fillStyle = '#7b4bc9'; c.beginPath(); c.ellipse(wx, wy - 27, 11, 5, -0.15, 0, Math.PI * 2); c.fill();
+  c.fillRect(wx - 1, wy - 35, 3, 5);
+  const sx = wx, sy = wy - 52;
+  c.fillStyle = 'rgba(30, 18, 8, 0.75)'; c.beginPath(); c.arc(sx, sy, 14, 0, Math.PI * 2); c.fill();
+  if (frac !== null && !won) {
+    c.strokeStyle = frac > 0.33 ? '#ffd23f' : '#ff5a3c'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.arc(sx, sy, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, frac)); c.stroke();
+  }
+  c.fillStyle = '#ffd23f'; c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 4 : 9, a = -Math.PI / 2 + (i * Math.PI) / 5;
+    c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+  }
+  c.closePath(); c.fill();
+}
+
 /** Sad emote over a customer leaving without being served (PRD G9: no other penalty). */
 export function drawSadEmote(c: CanvasRenderingContext2D, wx: number, wy: number): void {
   const bx = wx + 10, by = wy - 44;

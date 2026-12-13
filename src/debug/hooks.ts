@@ -114,7 +114,8 @@ export function installHooks(app: AppRefs): void {
         tables: v.tables.filter((t) => t.unlocked).map((t) => t.id), levels: { ...v.stationLevels },
         staffLv: JSON.parse(JSON.stringify(v.staffLv)) as unknown, runners: w.state.staff.runners.length,
         cashiers: w.state.staff.cashiers.length, autoIncome: w.autoIncomePerSec(),
-        hint: w.state.hint ? { ...w.state.hint } : null,
+        hint: w.state.hint ? { ...w.state.hint } : null, rush: { ...w.state.rush },
+        critic: w.state.customers.filter((c) => c.critic).map((c) => ({ id: c.id, phase: c.phase, sad: c.sad, ...c.critic })),
         hintTab: document.querySelector('.tab.has-hint')?.className.match(/tab-(\w+)/)?.[1] ?? null,
         panelTab: document.querySelector('#panel-staff:not(.hidden)') ? 'staff' : document.querySelector('#panel-upgrades:not(.hidden)') ? 'upgrades' : null };
     },
@@ -144,6 +145,14 @@ export function installHooks(app: AppRefs): void {
       return true;
     },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
+    /** Test mutator (E21d): start a rush now (`vip-critic` sends the critic as soon as there is room). */
+    rush(kind: 'lunch-rush' | 'vip-critic') {
+      const w = app.world;
+      if (!w) return false;
+      const r = w.state.rush;
+      r.kind = kind; r.endsAt = w.state.tick + 30 * 60; r.nextAt = w.state.tick + 180 * 60; r.criticDue = kind === 'vip-critic';
+      return true;
+    },
     /**
      * Test mutator (E21c): reload the current venue with every station built, `tables` tables, the given staff and an
      * arrival interval (a crowded venue), tutorial done. Same setup as tests/bots/staffed.ts.

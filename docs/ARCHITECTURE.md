@@ -157,6 +157,12 @@ Arriving(path to door) -> Queueing(no clean free table; patience ticking) -> Wal
 Waiting|Queueing --patience <= 0--> LeavingSad (emote; no cash; order cancelled; event CustomerLeft{reason})
 VIP Critic: same machine, patience = criticWindow, on served within window -> tip x2 + star bonus event
 ```
+Rush (T13, `sim/systems/Events.ts`, data `src/data/events.ts`): World ticks since boot; first rush at 240 s (later if
+the onboarding arrows still run), then every 180 s from the previous start, 30 s long; kind = seeded coin flip
+(`rush` rng fork). Lunch Rush: arrival interval ÷ 2, tips ×2 for customers paying during it. VIP Critic: the next
+arrival (as soon as there is room) is the critic, who takes queue slot 0 and counts down 60 s from arrival in every
+phase until served; served in time → `StarBonus` and a sure tip ×2; at 0 → leaves (`CustomerLeft{reason:'critic'}`).
+UI: `ui/RushBanner.ts` (DOM, pointer-events none), critic beret + gold star ring (`drawCriticMark`).
 Implementation (T06): `sim/agents/Customer.ts`, `sim/systems/Spawner.ts`, `sim/systems/Tables.ts`. One customer per
 table. Patience is full again when the order is placed (queue and food wait each get `spawn.patienceSec`). A table is
 free when unlocked, clean, unoccupied and without cash; paying drops the CashStack and makes it Dirty until collected.
