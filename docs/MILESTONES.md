@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M0 Foundation in progress** (T01 done). Last plan update: 2026-12-13.
+Status: **M0 Foundation in progress** (T01, T02 done). Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -17,7 +17,7 @@ Status: **M0 Foundation in progress** (T01 done). Last plan update: 2026-12-13.
 
 ## M0 Foundation
 - [x] [T01 Project scaffold and guard rails](tasks/T01-scaffold.md) (404ccb3)
-- [ ] [T02 Engine loop, fixed stepper, clock, RNG, stage](tasks/T02-engine-loop.md)
+- [x] [T02 Engine loop, fixed stepper, clock, RNG, stage](tasks/T02-engine-loop.md) (e381bcb)
 - [ ] [T03 CrazyGames adapter, stub, flags, test hooks, release zip](tasks/T03-sdk-adapter.md)
 
 ## M1 Active Kitchen Core

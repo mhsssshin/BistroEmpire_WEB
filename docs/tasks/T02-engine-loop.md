@@ -2,7 +2,7 @@
 
 - **Milestone:** M0
 - **Depends on:** T01
-- **Status:** todo
+- **Status:** done (e381bcb)
 
 ## Goal
 Build the frame-rate independent loop and the 16:9 stage everything else draws into.
@@ -19,9 +19,9 @@ Build the frame-rate independent loop and the 16:9 stage everything else draws i
 - `sim/hash.ts` stable hash helper; `sim/World.ts` stub with a tick counter and an rng-driven dummy entity for tests
 
 ## Acceptance criteria
-- [ ] Stepper produces the same number of ticks for the same total time split as 30/60/144/165/240 Hz frames and random 50–200 Hz jitter
-- [ ] Sim is suspended (tick counter frozen) on blur/hidden and resumes on focus
-- [ ] Canvas fills the container at 16:9 with bars; no blurry scaling at DPR 1 and 2
+- [x] Stepper produces the same number of ticks for the same total time split as 30/60/144/165/240 Hz frames and random 50–200 Hz jitter
+- [x] Sim is suspended (tick counter frozen) on blur/hidden and resumes on focus
+- [x] Canvas fills the container at 16:9 with bars; no blurry scaling at DPR 1 and 2
 
 ## Tests to add or update
 - tests/stepper.test.ts
