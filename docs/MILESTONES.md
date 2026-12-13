@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M2 Automation & Economy in progress** (M0, M1 done; T09–T13 done). Next: T14. Last plan update: 2026-12-13.
+Status: **M2 Automation & Economy in progress** (M0, M1 done; T09–T14 done). Next: T15. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -33,7 +33,7 @@ Status: **M2 Automation & Economy in progress** (M0, M1 done; T09–T13 done). N
 - [x] [T11 Staff AI and STAFF panel](tasks/T11-staff.md) (77aacb6)
 - [x] [T12 Bottleneck hint and customer patience](tasks/T12-bottleneck.md) (83f260a)
 - [x] [T13 Lunch Rush and VIP Critic](tasks/T13-events.md) (a2ff5b8)
-- [ ] [T14 Juice and audio](tasks/T14-juice-audio.md)
+- [x] [T14 Juice and audio](tasks/T14-juice-audio.md) (4d399de)
 - [ ] [T15 Balance bot harness v1](tasks/T15-balance-v1.md)
 
 ## M3 Progression & Retention
