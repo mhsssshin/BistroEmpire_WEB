@@ -18,7 +18,7 @@ export class RushBanner {
     const r = w.state.rush;
     let text = '';
     if (r.kind === 'lunch-rush') {
-      text = t('rush.lunch', { sec: Math.max(0, Math.ceil((r.endsAt - w.tickCount) / 60)) });
+      text = t('rush.lunch', { sec: Math.max(1, Math.ceil((r.endsAt - w.tickCount) / 60)) });
     } else {
       // the critic's own clock matters more than the rush window: show it while the critic is in the venue
       const c = w.state.customers.find((x) => x.critic && !x.critic.won && !x.sad);

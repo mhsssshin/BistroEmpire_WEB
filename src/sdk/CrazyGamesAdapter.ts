@@ -112,6 +112,8 @@ export class CrazyGamesAdapter {
   /** SDK mute setting; the in-game mute can never override it (AGENTS §5.7). */
   get muteAudio(): boolean { return !!this.safe(() => this.sdk.game.settings?.muteAudio, false); }
   onMuteChange(fn: (muted: boolean) => void): void { this.muteListeners.push(fn); }
+  /** Tests (stub env only): flip the SDK muteAudio setting as the CrazyGames settings menu would. */
+  testSetMute(v: boolean): void { this.safe(() => this.sdk.game.testSetSettings?.({ muteAudio: v }), undefined); }
 
   loadingStart(): void { this.call('loadingStart', () => this.sdk.game.loadingStart()); }
   loadingStop(): void { this.call('loadingStop', () => this.sdk.game.loadingStop()); }

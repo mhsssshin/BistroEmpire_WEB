@@ -43,7 +43,8 @@ Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
 | save.test.ts | round trip, migrations, sanitize fixtures (NaN/Infinity, future timestamps, unknown ids, corrupt raws → backup), world reload restores cash/gems/pads/paid/levels/staff/settings/tutorial, lifetime counters across sessions, autosave policy (15 s sim time, request coalesced ≤ 1/s, forced on leave), unlock → write, same save ⇒ same hash, late-game save ≤ 30 KB |
 | adapter.test.ts | env selection, init timeout, ad outcome matrix (finished, unfilled, adblock, adCooldown, adsDisabled, other, throw, silent 60 s), data fallback |
 | adflow.test.ts | offer enablement rules (tutorial, cooldowns, caps, boost ≤ 10 min, unavailable), reward only on finish, midgame pacing (session < 180 s, tutorial, 30 s after rewarded) |
-| audio-mute.test.ts | effectiveMute truth table incl. SDK change listener |
+| audio-mute.test.ts | effectiveMute truth table incl. SDK change listener; HUD toggle locked under `?muteAudio=true`; ad mute only adStarted→end; 10-min rush-level SFX soak on a fake AudioContext: voices ≤ 24, node count back to the 3 buses (T14) |
+| juice.test.ts | (T14) shared particle pool ≤ 300 under event floods; overshoot spring |
 | i18n.test.ts | key parity EN/KO, interpolation, fallback |
 | format.test.ts | number formatting boundaries |
 

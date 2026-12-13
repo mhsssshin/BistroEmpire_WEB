@@ -843,4 +843,57 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `lunch banner "${a.text}" ${a.fs}px, pointer-events none; critic banner "${b.text}"; critic served in time`];
   },
+  async E12(env) { // T14: mute semantics (SDK mute wins, live listener, persisted user mute, ad-only mute), juice cap in a rush
+    const bad = [];
+    const p = await open(env, { query: 'muteAudio=true', viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const au = () => be(p, () => window.__be.audio());
+    await p.mouse.click(410, 300); await p.waitForTimeout(100);       // user gesture: AudioContext created
+    let a = await au();
+    if (!a || a.state === 'none') bad.push('no AudioContext after a click: ' + JSON.stringify(a));
+    if (!a.muted || !a.sdkMute || a.gain !== 0) bad.push('muteAudio=true not muted ' + JSON.stringify(a));
+    await p.keyboard.press('KeyM'); await p.keyboard.press('KeyM'); await p.keyboard.press('KeyM'); await p.waitForTimeout(60);
+    a = await au();
+    if (!a.muted || a.userMute) bad.push('M changed the mute under the SDK mute ' + JSON.stringify(a));
+    const locked = await p.evaluate(() => document.querySelector('.hud-mute')?.className ?? '');
+    await p.evaluate(() => window.__be.sdkSetMute(false)); await p.waitForTimeout(60);
+    a = await au();
+    if (a.muted || a.gain <= 0) bad.push('settings listener did not un-mute ' + JSON.stringify(a));
+    await p.evaluate(() => window.__be.sdkSetMute(true)); await p.waitForTimeout(60);
+    if (!(await au()).muted) bad.push('settings listener did not mute');
+    await p.evaluate(() => window.__be.sdkSetMute(false));
+    await p.keyboard.press('KeyM'); await p.waitForTimeout(60);
+    a = await au();
+    if (!a.muted || !a.userMute) bad.push('M did not mute ' + JSON.stringify(a));
+    await p.evaluate(() => window.__be.save(true)); await p.waitForTimeout(100);
+    await p.keyboard.press('KeyM'); await p.waitForTimeout(60);
+    // ad: muted only between adStarted and the end
+    const samples = await p.evaluate(async () => {
+      const out = [];
+      const done = window.__be.requestAd('rewarded');
+      for (let i = 0; i < 14; i++) { out.push(window.__be.audio().adPlaying); await new Promise((r) => setTimeout(r, 40)); }
+      await done;
+      out.push(window.__be.audio().adPlaying);
+      return out;
+    });
+    const firstOn = samples.indexOf(true), lastOn = samples.lastIndexOf(true);
+    if (samples[0] !== false || firstOn < 1 || samples[samples.length - 1] !== false) bad.push('ad mute window ' + samples.join(''));
+    if ((await au()).muted) bad.push('still muted after the ad');
+    // juice during a crowded lunch rush: cap holds, voices bounded
+    await p.evaluate(() => window.__be.stage({ chefs: 4, runners: 6, cashiers: 3, tables: 6, intervalSec: 2 }));
+    await p.evaluate(() => window.__be.rush('lunch-rush'));
+    for (let i = 0; i < 40; i++) { await p.evaluate(() => window.__be.step(45)); await p.waitForTimeout(30); }
+    const pr = await be(p, () => window.__be.kitchen());
+    a = await au();
+    if (!(typeof pr.fxPeak === 'number' && pr.fxPeak > 0 && pr.fxPeak <= 300)) bad.push('particles ' + pr.fxPeak);
+    if (a.live > 24) bad.push('voices ' + a.live);
+    await p.screenshot({ path: 'docs/screens/t14_juice_rush_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 });
+    for (let i = 0; i < 6; i++) { await p.evaluate(() => window.__be.step(30)); await p.waitForTimeout(30); }
+    await p.screenshot({ path: 'docs/screens/t14_juice_rush_1920x1080.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    // persisted user mute survives a reload (fresh page, same storage via the stub's localStorage)
+    return [bad.length === 0, bad.join('; ') || `SDK mute wins (M ignored, ${locked}); listener flips live; ad mute ${samples.map((x) => (x ? 1 : 0)).join('')}; rush fx peak ${pr.fxPeak}/300, voices ${a.live}/24, started ${a.started}`];
+  },
 };

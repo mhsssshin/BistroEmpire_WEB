@@ -21,6 +21,8 @@ export interface RawSdk {
     loadingStart(): void; loadingStop(): void; gameplayStart(): void; gameplayStop(): void; happytime(): void;
     reportGameCompletedPercentage?(percent: number): void;
     setGameContext?(ctx: Record<string, string | number>): void;
+    /** Stub only (tests): change the settings and notify the listeners like the real SDK would. */
+    testSetSettings?(s: SdkSettings): void;
   };
   ad: { requestAd(kind: AdKind, cb: AdCallbacks): unknown; hasAdblock(): Promise<boolean> };
   data?: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };

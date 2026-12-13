@@ -67,4 +67,6 @@ export const en: Record<string, string> = {
   'upg.max': 'MAX ×{n}',
   'upg.maxed': 'MAX',
   'fx.milestone': 'Lv {lv}! Price ×2',
+  'fx.unlock.unlock-table': 'New table!', 'fx.unlock.unlock-station': 'New dish!', 'fx.unlock.hire': 'Hired!',
+  'fx.unlock.decor': 'Looking good!', 'fx.rush': 'Lunch Rush!', 'fx.critic': 'VIP Critic!',
 };

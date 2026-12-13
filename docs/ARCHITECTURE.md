@@ -17,6 +17,8 @@ src/
     Rng.ts                 mulberry32 + fork(label)
     InputManager.ts        keyboard (event.code), mouse drag, floating joystick; emits MoveIntent per tick
     AudioManager.ts        Web Audio synth SFX + BGM; effectiveMute = sdkMute || userMute || adPlaying
+                           (T14: context created/resumed on gestures, suspended when hidden; muted → master gain 0
+                           and nothing scheduled; ≤ 24 voices, each disconnects on end; BGM moods in data/audio.ts)
     SaveManager.ts         load/migrate/sanitize/save; autosave policy (§7)
     EventBus.ts            typed pub/sub between sim -> ui/app (one-way: sim emits, never subscribes to ui)
   sdk/
@@ -66,7 +68,8 @@ src/
     Panels.ts              bottom tabs: UPGRADES, STAFF, CARDS, BOOST(+SHOP), VENUES
     Modals.ts              Offline, Investor, Star Review, Venue Opening, Pause/Settings, Crate result, Login calendar
     AdButtons.ts           RewardOffer component: ad button + alternative(s), equal size by construction
-    Juice.ts               particles (cap 300), tweens (overshoot spring), cash magnet arcs
+    Juice.ts               particles (cap 300), tweens (overshoot spring), cash magnet arcs (T14: steam, hearts on tips,
+                           stars on unlocks/milestones/star bonus, pop-up labels; one shared pool)
     format.ts              number formatting K/M/B/T/Qa/Qi/e
   debug/
     hooks.ts               window.__be when ?test=1 (state(), step(n), setClock(ms), give(cash,gems), autopilot(on))

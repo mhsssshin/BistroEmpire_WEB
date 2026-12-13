@@ -11,7 +11,7 @@ import { chefStations } from '../sim/systems/Staff';
 import {
   cashTier, drawCarry, drawGuideArrow, drawStaff, drawCookRing, drawCriticMark, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
 } from './agentArt';
-import { Fx } from './Fx';
+import { Juice } from './Juice';
 import { arrowTarget } from './guide';
 import { milestonesReached } from '../sim/economy';
 import { t } from '../data/locales';
@@ -24,7 +24,7 @@ interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContex
 
 export class Renderer {
   readonly camera = new Camera();
-  readonly fx = new Fx();
+  readonly fx = new Juice();
   /** The onboarding arrow was drawn on the last frame (tests). */
   arrowShown = false;
   private staticCanvas: HTMLCanvasElement | null = null;
@@ -39,14 +39,38 @@ export class Renderer {
   /** alpha in [0,1] blends the previous and current tick for moving agents (ARCHITECTURE §5). */
   /** Sim events since the last frame (FX). */
   consume(events: readonly SimEvent[], world?: World): void {
-    this.fx.onEvents(events);
     const def = world?.venueDef;
+    this.fx.onEvents(events, (id) => {
+      const tb = def?.layout.tables.find((x) => x.id === id);
+      return tb ? { x: (tb.pos.x + 0.5) * T, y: (tb.pos.y + 0.5) * T } : null;
+    });
     for (const e of events) {
-      if (e.type === 'StarBonus') { const pl = world?.state.player; if (pl) this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f'); continue; }
+      if (e.type === 'StarBonus') {
+        const pl = world?.state.player;
+        if (pl) { this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 10); }
+        continue;
+      }
+      if (e.type === 'PadUnlocked' && def) {
+        const pad = def.layout.pads.find((x) => x.id === e.pad);
+        if (pad) {
+          const x = (pad.pos.x + 0.5) * T, y = (pad.pos.y + 0.5) * T;
+          this.fx.burst('star', x, y, 12);
+          this.fx.label(x, y - 50, t(`fx.unlock.${e.effect}`), '#ffe066', true);
+        }
+        continue;
+      }
+      if (e.type === 'RushStarted' && world?.state.player) {
+        const pl = world.state.player;
+        this.fx.label(pl.x * T, pl.y * T - 90, t(e.kind === 'lunch-rush' ? 'fx.rush' : 'fx.critic'), '#ffb347', true);
+        continue;
+      }
       if (e.type === 'CashBanked') { this.fx.label(e.x * T, e.y * T - 40, `+${formatCash(e.amount)}`, '#b8ffb0'); continue; }
       if (e.type !== 'MilestoneReached' || !def) continue;
       const slot = def.layout.stationSlots[e.station];
-      if (slot) this.fx.label((slot.pos.x + 0.5) * T, (slot.pos.y + 1.6) * T, t('fx.milestone', { lv: e.level }), '#ffe066');
+      if (slot) {
+        this.fx.label((slot.pos.x + 0.5) * T, (slot.pos.y + 1.6) * T, t('fx.milestone', { lv: e.level }), '#ffe066', true);
+        this.fx.burst('star', (slot.pos.x + 0.5) * T, (slot.pos.y + 1.2) * T, 10);
+      }
     }
   }
 
@@ -90,6 +114,7 @@ export class Renderer {
         drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent, milestonesReached(level, st.milestones));
         if (run && run.ready > 0) drawReadyDishes(k, slot.pos.x, slot.pos.y, st.icon, run.ready);
       } });
+      if (run && run.cooked > 0) this.fx.steam((slot.pos.x + 0.5) * T, slot.pos.y * T + 8, 0.12);
       if (run && run.cooked > 0) labels.push({ sortY: 0, sortX: 0, draw: (k) => drawCookRing(k, slot.pos.x, slot.pos.y, progressOf(run)) });
     }
     for (const tb of def.layout.tables) {

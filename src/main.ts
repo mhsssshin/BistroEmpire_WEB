@@ -24,6 +24,8 @@ import { StaffPanel } from './ui/StaffPanel';
 import { staffModel } from './ui/staffModel';
 import { TabBar, type TabId } from './ui/TabBar';
 import { RushBanner } from './ui/RushBanner';
+import { AudioManager } from './core/AudioManager';
+import { bindAudio, createAudioContext, playEvents } from './app/audioWiring';
 import { hintTab } from './sim/systems/Bottleneck';
 import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
@@ -74,7 +76,11 @@ async function boot(): Promise<void> {
         const events = world.drainEvents();
         if (events.some((e) => SAVE_EVENTS.has(e.type))) autosave.request();   // progress saved at once
         autosave.pump(world.tickCount);                    // + every 15 s of play; ≤ 1 write/s
-        renderer.consume(events, world);                   // FX now; audio (T14) joins later
+        renderer.consume(events, world);                   // juice
+        playEvents(audio, events, sfxState);               // SFX
+        if (world.venueDef) audio.setMood(world.venueDef.id);
+        audio.setRush(world.state.rush.kind !== null);
+        audio.update();                                    // BGM scheduler
         refreshPanels();
         rushBanner.update(world);
         renderer.render(world, alpha, renderTime, CLEAR, dt);
@@ -83,9 +89,14 @@ async function boot(): Promise<void> {
     },
     flags.manual,
   );
-  const ads = new AdRunner(sdk, engine, new Blocker($('blocker')));
-  // HUD, mute and pause (T08). Audio itself arrives with T14; the setting is already saved and obeys the SDK mute.
-  const mute = new MuteSetting(sdk, () => save.settings.userMute, (v) => { save.settings.userMute = v; autosave.request(); });
+  // Audio (T14): synth SFX + BGM; effective mute = SDK mute || user mute || ad playing (adStarted → end).
+  const audio = new AudioManager(createAudioContext);
+  audio.setUserMute(save.settings.userMute);
+  const ads = new AdRunner(sdk, engine, new Blocker($('blocker')), audio);
+  // HUD, mute and pause (T08). The setting is saved and obeys the SDK mute.
+  const mute = new MuteSetting(sdk, () => save.settings.userMute,
+    (v) => { save.settings.userMute = v; audio.setUserMute(v); autosave.request(); });
+  const sfxState = { drain: 0 };
   const rate = new RateMeter();
   let pause: PauseController | null = null;
   const pauseMenu = new PauseMenu($('modals'), {
@@ -140,7 +151,8 @@ async function boot(): Promise<void> {
     else if (e.code === 'KeyM') { mute.toggle(); pauseMenu.setMute(mute.muted, mute.locked); }
   });
   pauseMenu.setMute(mute.muted, mute.locked);
-  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel });
+  bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
+  Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.

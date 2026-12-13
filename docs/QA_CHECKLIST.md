@@ -27,7 +27,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ⬜ / ⏳ |
 | A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ✅ E13 (`device=mobile` on; desktop off until a real touch) · 👁 `core/InputManager.ts` |
 | A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
-| A9 | iOS AudioContext resumed on `touchend`/click | code review; device | ⬜ / ⏳ |
+| A9 | iOS AudioContext resumed on `touchend`/click | code review; device | 👁 `app/audioWiring.ts` unlock on pointerdown/touchend/click/keydown (T14) / ⏳ device |
 | A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
 | A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ partial: E01, E20, E16 (pause), E08a (ads), E21 (UPGRADES panel); E27 later |
 | A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ✅ E17, E17b (real SDK local: data.setItem after unlock), E20 / ⏳ portal |
@@ -47,7 +47,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
 | B10 | Lands in gameplay immediately (0 clicks) | E01 | ✅ E01 (blank venue, gameplayStart ≈ 50 ms) |
 | B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ partial: E02b (floor arrows, no text popups, ends after step 4; skip rules in pads.test); ad buttons E05 later |
-| B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ⬜ |
+| B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ✅ E12 + audio-mute.test (T14) |
 
 ## C. Advertisement
 | # | Requirement | Test | Status |
@@ -57,7 +57,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ⬜ |
 | C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ mechanism (E08a, E20, adrunner.test) · offers in T23 |
 | C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ✅ mechanism (E08a, adapter.test) · offers in T23 |
-| C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ⬜ |
+| C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ✅ E12 (stub ad) + audio-mute.test (T14) |
 | C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ⬜ |
 | C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ⬜ |
 | C9 | Rewarded buttons never on an active gameplay screen | E07 + 👁 | ⬜ |

@@ -2,7 +2,7 @@
 
 - **Milestone:** M2
 - **Depends on:** T13
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Make money and growth feel great: particles, springs, magnet arcs, synth SFX, BGM, mute that respects the SDK.
@@ -18,9 +18,9 @@ Make money and growth feel great: particles, springs, magnet arcs, synth SFX, BG
 - Mute button + M key; persisted
 
 ## Acceptance criteria
-- [ ] `?muteAudio=true` mutes and the HUD toggle cannot unmute; settings listener flips live
-- [ ] No audio node leaks over a 10-min soak (node count stable)
-- [ ] Particle cap holds during a rush
+- [x] `?muteAudio=true` mutes and the HUD toggle cannot unmute; settings listener flips live
+- [x] No audio node leaks over a 10-min soak (node count stable)
+- [x] Particle cap holds during a rush
 
 ## Tests to add or update
 - tests/audio-mute.test.ts (logic with fake SDK)

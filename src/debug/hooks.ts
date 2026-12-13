@@ -5,6 +5,7 @@ import type { Engine } from '../core/Engine';
 import type { InputManager } from '../core/InputManager';
 import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
+import type { AudioManager } from '../core/AudioManager';
 import type { MuteSetting, PauseController } from '../app/PauseController';
 import type { Autosave } from '../app/progress';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
@@ -31,6 +32,7 @@ export interface AppRefs {
   saves?: SaveManager;
   save?: SaveV1;
   ads?: AdRunner;
+  audio?: AudioManager;
   renderer?: Renderer;
   input?: InputManager;
   inputLog?: InputLog | null;
@@ -102,7 +104,8 @@ export function installHooks(app: AppRefs): void {
       if (!w || !w.state.player) return null;
       return { cash: w.state.cash, carry: [...w.state.player.carry], dishes: { ...w.state.dishes },
         stations: w.state.stations.map((r) => ({ ...r })), lastAction: w.state.lastAction,
-        stats: { ...w.state.stats }, fx: app.renderer ? app.renderer.fx.live : 0 };
+        stats: { ...w.state.stats }, fx: app.renderer ? app.renderer.fx.live : 0,
+        fxPeak: app.renderer ? app.renderer.fx.peak : 0 };
     },
     /** Pads, tutorial, wallet and pause/mute (T08). */
     progress() {
@@ -145,6 +148,13 @@ export function installHooks(app: AppRefs): void {
       return true;
     },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
+    /** Audio state (E12): effective mute and its parts, master gain, live voices. */
+    audio() {
+      const a = app.audio;
+      return a ? { muted: a.muted, ...a.flags, gain: a.gain, live: a.live, started: a.started, state: a.state } : null;
+    },
+    /** Test mutator (E12): flip the stub SDK's muteAudio setting (fires the settings listener). */
+    sdkSetMute(v: boolean) { app.sdk.testSetMute(v); return app.sdk.muteAudio; },
     /** Test mutator (E21d): start a rush now (`vip-critic` sends the critic as soon as there is room). */
     rush(kind: 'lunch-rush' | 'vip-critic') {
       const w = app.world;

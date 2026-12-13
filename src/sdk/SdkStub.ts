@@ -9,6 +9,7 @@ export interface StubTimers { set(fn: () => void, ms: number): unknown }
 export function makeStub(env: 'stub' | 'disabled', flags: Flags, timers: StubTimers, locale: string): RawSdk {
   const log = (...a: unknown[]) => { if (flags.sdklog) console.log('[sdk-stub]', ...a); };
   const settings: SdkSettings = { muteAudio: flags.muteAudio };
+  const listeners: ((s: SdkSettings) => void)[] = [];
   const fail = (cb: AdCallbacks, code: string, ms: number) => timers.set(() => cb.adError({ code, message: `stub: ${code}` }), ms);
   return {
     environment: env,
@@ -16,7 +17,8 @@ export function makeStub(env: 'stub' | 'disabled', flags: Flags, timers: StubTim
     game: {
       settings,
       isOfflineMode: false,
-      addSettingsChangeListener() { /* the stub's settings never change */ },
+      addSettingsChangeListener(fn) { listeners.push(fn); },
+      testSetSettings(s) { Object.assign(settings, s); for (const fn of listeners) fn({ ...settings }); },
       loadingStart: () => log('loadingStart'), loadingStop: () => log('loadingStop'),
       gameplayStart: () => log('gameplayStart'), gameplayStop: () => log('gameplayStop'),
       happytime: () => log('happytime'),
