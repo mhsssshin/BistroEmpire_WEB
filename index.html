@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- CrazyGames SDK v3 must load before game code (docs.crazygames.com/sdk/intro). Only absolute URL in the build. -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Bistro Empire — Street to Skyline</title>
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <div id="root">
+    <div id="frame">
+      <canvas id="stage" aria-label="Bistro Empire"></canvas>
+      <div id="hud"></div>
+      <div id="panels"></div>
+      <div id="modals"></div>
+      <div id="blocker" class="hidden" aria-hidden="true"><div class="spinner"></div></div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

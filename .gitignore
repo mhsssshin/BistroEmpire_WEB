@@ -16,3 +16,4 @@ playwright-report/
 # raw recording frames (encode to store_assets/*.mp4 instead)
 frames/
 *.raw.mp4
+tests/.cache/

@@ -1,0 +1,27 @@
+{
+  "name": "bistro-empire-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bistro Empire — Street to Skyline: active-to-idle restaurant tycoon for CrazyGames (HTML5).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "check:purity": "node scripts/check_purity.mjs",
+    "build": "npm run typecheck && npm run check:purity && vite build",
+    "test": "node tests/run.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "balance": "node scripts/not_yet.mjs balance T15",
+    "bench": "node scripts/not_yet.mjs bench T25",
+    "release": "npm run build && node scripts/zip_release.mjs",
+    "covers": "node scripts/not_yet.mjs covers T29",
+    "preview:record": "node scripts/not_yet.mjs preview:record T29"
+  },
+  "devDependencies": {
+    "esbuild": "~0.25.12",
+    "playwright": "1.57.0",
+    "typescript": "~5.6.3",
+    "vite": "~6.0.0"
+  }
+}

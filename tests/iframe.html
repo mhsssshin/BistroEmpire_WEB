@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- CrazyGames-style host page: the game runs in a resizable iframe (E15). Usage: iframe.html?src=/index.html&w=907&h=510 -->
+<html><head><meta charset="utf-8"><title>CrazyGames-style frame</title>
+<style>html,body{margin:0;background:#1b1b2f;height:100%}#wrap{display:flex;align-items:center;justify-content:center;height:100%}
+iframe{border:0;background:#000}</style></head>
+<body><div id="wrap"><iframe id="game" allow="autoplay; fullscreen; gamepad"></iframe></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const f = document.getElementById('game');
+  f.width = q.get('w') || 907; f.height = q.get('h') || 510;
+  f.src = q.get('src') || '/index.html';
+  window.resizeGame = (w, h) => { f.width = w; f.height = h; };
+</script></body></html>

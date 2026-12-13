@@ -1,10 +1,8 @@
 # Bistro Empire — Street to Skyline
 
-> **Status: pre-development.** This repo holds the spec, the analysis and the agent setup. There is no game source
-> code yet; implementation starts with task card [T01](docs/tasks/T01-scaffold.md).
+> **Status: M0 Foundation in progress** (see [docs/MILESTONES.md](docs/MILESTONES.md)).
 >
-> **상태: 개발 전 단계.** 기획서, 분석, 코딩 에이전트 설정만 들어 있습니다. 게임 코드는 아직 없으며 구현은
-> [T01](docs/tasks/T01-scaffold.md)부터 시작합니다.
+> **상태: M0(기반) 진행 중.** 진행 상황은 [docs/MILESTONES.md](docs/MILESTONES.md)를 보세요.
 
 An active-to-idle restaurant tycoon for **CrazyGames** (HTML5, desktop + mobile, landscape 16:9): start at a tiny street
 cart, cook, serve and grab the cash, hire chefs, runners and cashiers, fix bottlenecks, and grow five venues up to a
@@ -23,7 +21,19 @@ CrazyGames용 액티브-투-아이들 타이쿤입니다.
    (see [`.claude/commands/`](.claude/commands/); any agent can read them as plain prompts).
 4. One task card at a time. Each card lists acceptance criteria and tests; a milestone closes only with green tests.
 
-Prerequisites once T01 exists: Node ≥ 20, `npm install`, `npx playwright install chromium`, `ffmpeg` (store videos).
+## Develop / 개발
+Prerequisites: Node ≥ 20, then `npm install` and `npx playwright install chromium` (or set `CHROME=<path to Chrome>`).
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on http://localhost:5173 (add `?nosdk=1` to skip the CrazyGames SDK) |
+| `npm run typecheck` | `tsc --noEmit` (strict, noUncheckedIndexedAccess, noImplicitOverride) |
+| `npm run check:purity` | fails if `src/sim` / `src/data` touch the DOM, the wall clock, `Math.random` or import outside allowed modules |
+| `npm run build` | typecheck + purity + `vite build` → `dist/` (relative paths) |
+| `npm test` | Node unit/sim tests (`tests/**/*.test.ts`, bundled with esbuild); `ONLY=<regex>` filters |
+| `npm run test:e2e` | Playwright Chromium against `dist/` (`ONLY=<regex>`, `REPORT=<path>` for chunked runs) |
+| `npm run release` | build + `scripts/zip_release.mjs` → `release/bistro-empire-web-v<version>.zip` |
+| `npm run balance` / `bench` / `covers` / `preview:record` | placeholders until their task cards (T15, T25, T29) |
 
 ## Doc map / 문서 지도
 | Doc | What it is |
