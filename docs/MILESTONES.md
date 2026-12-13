@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: **M1 Active Kitchen Core in progress** (M0 done; T04–T07 done). Next: T08. Last plan update: 2026-12-13.
+Status: **M1 Active Kitchen Core in progress** (M0 done; T04–T08 done). Next: T09. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -25,7 +25,7 @@ Status: **M1 Active Kitchen Core in progress** (M0 done; T04–T07 done). Next: 
 - [x] [T05 Player movement, input and camera](tasks/T05-player-input.md) (942e726)
 - [x] [T06 Customers, tables and spawner](tasks/T06-customers.md) (1fb5020)
 - [x] [T07 Cooking, carrying, serving and cash stacks](tasks/T07-cook-serve-cash.md) (19bb025)
-- [ ] [T08 Build pads, onboarding arrows and core HUD](tasks/T08-pads-onboarding-hud.md)
+- [x] [T08 Build pads, onboarding arrows and core HUD](tasks/T08-pads-onboarding-hud.md) (4078356)
 
 ## M2 Automation & Economy
 - [ ] [T09 Save manager](tasks/T09-save.md)
