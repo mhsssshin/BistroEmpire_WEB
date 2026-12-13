@@ -135,7 +135,8 @@ Every task card lists its tests. In general:
 Test-only URL flags (never set by the game itself): `?nosdk=1` stub SDK, `?adfail=1` every ad errors `unfilled`,
 `?adblock=1` hasAdblock true, `?adsdisabled=1` env behaves like Basic Launch, `?adfast=1` 0.4 s fake ads,
 `?muteAudio=true` SDK mute, `?test=1` expose `window.__be`, `?manual=1` frames advanced by the test,
-`?seed=N`, `?clock=<epoch ms>` fake wall clock, `?sdklog=1` console log of SDK calls.
+`?seed=N`, `?clock=<epoch ms>` fake wall clock, `?sdklog=1` console log of SDK calls, `?device=mobile|tablet` stub
+`systemInfo.device.type`.
 
 ## 7. Definition of done (per task)
 A task is done only when all of these are true:

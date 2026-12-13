@@ -37,6 +37,6 @@ export function makeStub(env: 'stub' | 'disabled', flags: Flags, timers: StubTim
       hasAdblock: async () => flags.adblock,
     },
     // no `data`: the adapter uses localStorage for stub/disabled
-    user: { systemInfo: { locale, device: { type: 'desktop' }, applicationType: 'web' } },
+    user: { systemInfo: { locale, device: { type: flags.device ?? 'desktop' }, applicationType: 'web' } },
   };
 }

@@ -23,9 +23,9 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
 | A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ⬜ / ⏳ |
 | A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ⬜ / ⏳ |
-| A5 | Mouse, keyboard and touch supported | E03, E13 | ⬜ |
+| A5 | Mouse, keyboard and touch supported | E03, E13 | ✅ E03 (keys, mouse drag), E13 (CDP touch joystick) |
 | A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ⬜ / ⏳ |
-| A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ⬜ |
+| A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ✅ E13 (`device=mobile` on; desktop off until a real touch) · 👁 `core/InputManager.ts` |
 | A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
 | A9 | iOS AudioContext resumed on `touchend`/click | code review; device | ⬜ / ⏳ |
 | A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
@@ -37,9 +37,9 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | # | Requirement | Test | Status |
 |---|---|---|---|
 | B1 | Readable at DPR 1 at all 10 sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) | E14 + 👁 screens | ⬜ |
-| B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ⬜ |
+| B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ✅ player-determinism.test (movement, per-tick hash replay); re-run as agents land |
 | B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ⬜ |
-| B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ⬜ |
+| B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ✅ E03 (event.code, ZQSD, Escape inert, no scroll) |
 | B5 | Loads quickly, no errors or crashes | E01, E28 | ⬜ |
 | B6 | Original name, assets and content; no copyrighted brands | 👁 | ⬜ |
 | B7 | No custom fullscreen button | E19 | ⬜ |

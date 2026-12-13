@@ -2,7 +2,7 @@
 
 - **Milestone:** M1
 - **Depends on:** T04
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Let the player walk the owner around with keyboard, mouse drag or a floating joystick, identically at any frame rate.
@@ -18,10 +18,10 @@ Let the player walk the owner around with keyboard, mouse drag or a floating joy
 - Joystick shown when `adapter.deviceType` is mobile/tablet or on first real touch event
 
 ## Acceptance criteria
-- [ ] Holding W for 120 ticks moves the same distance at 30/60/144/165/240 Hz
-- [ ] AZERTY: pressing physical Z/Q/S/D keys moves (event.code)
-- [ ] Arrow keys and Space do not scroll the page; Escape does nothing in game
-- [ ] On `device.type=desktop` no joystick until a touch event arrives
+- [x] Holding W for 120 ticks moves the same distance at 30/60/144/165/240 Hz
+- [x] AZERTY: pressing physical Z/Q/S/D keys moves (event.code)
+- [x] Arrow keys and Space do not scroll the page; Escape does nothing in game
+- [x] On `device.type=desktop` no joystick until a touch event arrives
 
 ## Tests to add or update
 - tests/player-determinism.test.ts

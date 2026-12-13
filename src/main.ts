@@ -4,14 +4,17 @@ import './style.css';
 import { AdRunner } from './app/AdRunner';
 import { FakeClock, SystemClock } from './core/Clock';
 import { Engine, bindLifecycle } from './core/Engine';
+import { InputManager } from './core/InputManager';
 import { SaveManager } from './core/SaveManager';
 import { Stage } from './core/Stage';
 import { parseFlags } from './debug/flags';
 import { installHooks, type AppRefs } from './debug/hooks';
 import { CrazyGamesAdapter, browserHost } from './sdk/CrazyGamesAdapter';
+import { InputLog } from './sim/input';
 import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
 import { VENUE_1 } from './data/venues';
+import { Joystick } from './ui/Joystick';
 import { Renderer } from './ui/Renderer';
 
 const CLEAR = '#120d0a';
@@ -35,19 +38,33 @@ async function boot(): Promise<void> {
   const world = new World(flags.seed ?? save.seed);
   world.loadVenue(VENUE_1);                                // T17: current venue from the save
   const renderer = new Renderer(stage);
+  const dev = sdk.deviceType;                              // mobile UI from the SDK, never touch detection (AGENTS §5.9)
+  const input = new InputManager(window, $('frame'), dev === 'mobile' || dev === 'tablet');
+  const joystick = new Joystick($('hud'));
+  // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
+  const inputLog = flags.test ? new InputLog() : null;
   let renderTime = 0;
   const engine = new Engine(
     { raf: (cb) => requestAnimationFrame(cb), now: () => performance.now() },
     {
       beforeFrame: () => { stage.check(); },
-      tick: () => world.tick(),
-      render: (_alpha, dt) => { renderTime += dt; renderer.render(world, renderTime, CLEAR); },
+      tick: () => {
+        const intent = input.intent();                     // sampled per tick: same intent for every tick of a frame
+        inputLog?.push(world.tickCount, intent);
+        world.tick(intent);
+      },
+      render: (alpha, dt) => {
+        renderTime += dt;
+        renderer.render(world, alpha, renderTime, CLEAR);
+        joystick.update(input.joystick, stage.cssW);
+      },
     },
     flags.manual,
   );
   const ads = new AdRunner(sdk, engine, new Blocker($('blocker')));
-  Object.assign(app, { clock, saves, save, world, engine, ads, renderer });
-  bindLifecycle(engine, window, document);
+  Object.assign(app, { clock, saves, save, world, engine, ads, renderer, input, inputLog });
+  // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
+  bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out (full autosave policy: T09). Never write before the first read (AGENTS §5.8).
   const persist = () => { saves.save(save, true); };
   addEventListener('pagehide', persist);

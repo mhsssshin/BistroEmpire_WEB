@@ -2,10 +2,12 @@
 import type { Clock } from '../core/Clock';
 import { FakeClock } from '../core/Clock';
 import type { Engine } from '../core/Engine';
+import type { InputManager } from '../core/InputManager';
 import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
 import type { CrazyGamesAdapter } from '../sdk/CrazyGamesAdapter';
 import type { AdKind, AdResult } from '../sdk/types';
+import type { InputLog } from '../sim/input';
 import type { World } from '../sim/World';
 import type { Renderer } from '../ui/Renderer';
 import type { Flags } from './flags';
@@ -25,6 +27,8 @@ export interface AppRefs {
   save?: SaveV1;
   ads?: AdRunner;
   renderer?: Renderer;
+  input?: InputManager;
+  inputLog?: InputLog | null;
 }
 
 export function installHooks(app: AppRefs): void {
@@ -64,6 +68,13 @@ export function installHooks(app: AppRefs): void {
         pads: w.availablePads().map((p) => p.id),
         staticBuilds: r ? r.staticBuilds : 0, camera: r ? { x: r.camera.x, y: r.camera.y } : null,
       };
+    },
+    /** Player position (tiles), current intent and joystick state (T05). */
+    player() {
+      const p = app.world?.state.player, i = app.input;
+      if (!p || !i) return null;
+      return { x: p.x, y: p.y, face: p.face, intent: i.intent(), joystickEnabled: i.joystickEnabled,
+        joystick: { ...i.joystick }, inputLog: app.inputLog ? app.inputLog.entries.length : 0 };
     },
     path(fx: number, fy: number, tx: number, ty: number) { return app.world?.grid?.findPath({ x: fx, y: fy }, { x: tx, y: ty }) ?? null; },
     save(force = true) { return app.saves && app.save ? app.saves.save(app.save, force) : false; },

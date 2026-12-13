@@ -6,10 +6,13 @@ export const balance = {
   growth: { stationCost: 1.15, pricePerLevel: 0.25, milestoneMult: 2 },
   player: {
     speed: 4.0,             // tiles/s (tune)
+    radius: 0.3,            // half-size of the body square in tiles, for wall collision (tune)
     carryCap: 3,            // dishes (tune)
     interactRadius: 1.25,   // tiles (tune)
     padDrainPerSec: 0.6,    // fraction of the pad price drained per second while standing on it (tune)
   },
+  /** Drag / floating joystick (ARCHITECTURE §6): full speed at `radius` logical px from the press point. */
+  input: { joystickRadius: 60, deadZone: 0.1 },
   goldenStarPer: 0.10,
   royaltyRate: 0.05,
   offline: { rate: 0.10, minSec: 300, capHours: 8 },

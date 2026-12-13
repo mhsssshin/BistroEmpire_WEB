@@ -212,4 +212,121 @@ export const cases = {
     await q.ctx.close();
     return [bad.length === 0, bad.join('; ') || `builds 821→1920: ${v0.staticBuilds}→${v1.staticBuilds}; DPR2 resize ${d0.staticBuilds}→${d1.staticBuilds}, DPR→1 ${d2.staticBuilds}; door→lane ${path.length} tiles`];
   },
+  async E03(env) { // T05: arrows/Space/Tab never scroll; WASD and physical ZQSD (event.code) move; Escape bound to nothing
+    const bad = [];
+    const p = await open(env, { viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    const pl = () => be(p, () => window.__be.player());
+    // Make the page scrollable on purpose: if any key reached the browser, scrollY would change.
+    await p.evaluate(() => {
+      document.documentElement.style.overflow = document.body.style.overflow = 'auto';
+      const tall = document.createElement('div'); tall.style.height = '4000px'; document.body.appendChild(tall);
+      window.__prevented = {};
+      addEventListener('keydown', (e) => { window.__prevented[e.code] = e.defaultPrevented; });
+    });
+    for (const k of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'ArrowDown', 'Space']) await p.keyboard.press(k);
+    const pv = await p.evaluate(() => ({ y: scrollY, prevented: window.__prevented, active: document.activeElement?.tagName }));
+    if (pv.y !== 0) bad.push('page scrolled to ' + pv.y);
+    for (const k of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab']) if (pv.prevented[k] !== true) bad.push(k + ' not prevented');
+    if (pv.active !== 'BODY') bad.push('focus moved to ' + pv.active);
+    const move = async (down, ticks) => {
+      for (const k of down) await p.keyboard.down(k);
+      await p.evaluate((n) => window.__be.step(n), ticks);
+      for (const k of down) await p.keyboard.up(k);
+      return pl();
+    };
+    const a = await pl();
+    const d = await move(['KeyD'], 60);
+    if (!(Math.abs(d.x - a.x - 4) < 1e-6)) bad.push(`D moved ${d.x - a.x} (want 4 tiles)`);
+    const s = await move(['KeyS'], 45);
+    if (!(s.y > d.y + 2)) bad.push(`S moved ${s.y - d.y}`);
+    // AZERTY: the physical keys labelled Z/Q/S/D report code KeyW/KeyA/KeyS/KeyD with key 'z'/'q'/'s'/'d'.
+    const az = async (code, key, ticks) => {
+      await p.evaluate(([c, k]) => dispatchEvent(new KeyboardEvent('keydown', { code: c, key: k, bubbles: true, cancelable: true })), [code, key]);
+      await p.evaluate((n) => window.__be.step(n), ticks);
+      await p.evaluate(([c, k]) => dispatchEvent(new KeyboardEvent('keyup', { code: c, key: k, bubbles: true })), [code, key]);
+      return pl();
+    };
+    const q = await az('KeyA', 'q', 30);
+    if (!(q.x < s.x - 1.5)) bad.push(`AZERTY Q (KeyA) moved ${q.x - s.x}`);
+    const z = await az('KeyW', 'z', 30);
+    if (!(z.y < q.y - 1.5)) bad.push(`AZERTY Z (KeyW) moved ${z.y - q.y}`);
+    const sd = await az('KeyD', 'd', 15);
+    if (!(sd.x > z.x + 0.5)) bad.push('AZERTY D did not move');
+    const w = await az('KeyZ', 'w', 30);
+    if (w.x !== sd.x || w.y !== sd.y) bad.push('KeyZ (AZERTY W label) moved the player');
+    // Escape: not prevented, no state change, no SDK call, no pause.
+    const before = { st: await state(p), calls: (await calls(p)).length, pl: await pl() };
+    await p.keyboard.press('Escape');
+    await be(p, () => window.__be.step(10));
+    const after = { st: await state(p), calls: (await calls(p)).length, pl: await pl(), prevented: await p.evaluate(() => window.__prevented.Escape) };
+    if (after.prevented !== false) bad.push('Escape was prevented');
+    if (after.calls !== before.calls || after.st.paused || after.pl.x !== before.pl.x || after.pl.y !== before.pl.y) bad.push('Escape changed something');
+    // Mouse drag: move toward the pointer relative to the press point; no joystick on desktop.
+    await p.evaluate(() => { scrollTo(0, 0); });
+    await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.move(540, 360, { steps: 4 });
+    await be(p, () => window.__be.step(30));
+    const dr = await pl();
+    const joyVisible = await p.evaluate(() => getComputedStyle(document.getElementById('joystick')).display !== 'none');
+    await p.mouse.up();
+    const rel = await pl();
+    if (!(dr.x < after.pl.x - 1)) bad.push(`drag left moved ${dr.x - after.pl.x}`);
+    if (dr.joystickEnabled || joyVisible) bad.push('joystick shown on desktop with a mouse');
+    if (rel.intent.x !== 0 || rel.intent.y !== 0) bad.push('intent after mouse up');
+    // Walk to the bottom row: the camera must follow (world 768 px tall, view 720).
+    await p.keyboard.down('KeyS'); await be(p, () => window.__be.step(120)); await p.keyboard.up('KeyS');
+    await p.waitForTimeout(150);
+    const cam = await be(p, () => window.__be.venue().camera);
+    if (!(cam.y > 0)) bad.push('camera did not follow down: y=' + cam.y);
+    await p.evaluate(() => { document.documentElement.style.overflow = document.body.style.overflow = ''; document.body.lastChild.remove(); scrollTo(0, 0); });
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t05_move_821x462.png' });
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(200);
+    await p.screenshot({ path: 'docs/screens/t05_move_1920x1080.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `no scroll, 6 keys prevented; D +${(d.x - a.x).toFixed(2)} tiles/60 ticks; AZERTY ZQSD ok; Escape inert; drag ok; camera.y ${cam.y.toFixed(1)}`];
+  },
+
+  async E13(env) { // T05 part: device.type=mobile shows the floating joystick (CDP touch); desktop only after a real touch
+    const bad = [];
+    const p = await open(env, { viewport: { width: 800, height: 450 }, mobile: true, query: 'device=mobile' });
+    await waitPlaying(p);
+    const pl = () => be(p, () => window.__be.player());
+    const a = await pl();
+    if (!a.joystickEnabled) bad.push('joystick not enabled for device.type=mobile');
+    const cdp = await p.ctx.newCDPSession(p);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await touch('touchStart', 200, 300);
+    await touch('touchMove', 230, 300); await touch('touchMove', 260, 300);
+    await be(p, () => window.__be.step(30));
+    await p.waitForTimeout(100);
+    const held = await pl();
+    const box = await p.evaluate(() => { const r = document.getElementById('joystick').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, shown: getComputedStyle(document.getElementById('joystick')).display !== 'none' }; });
+    await p.screenshot({ path: 'docs/screens/t05_joystick_800x450.png' });
+    if (!(held.x > a.x + 1.5)) bad.push(`touch drag moved ${held.x - a.x}`);
+    if (!box.shown) bad.push('joystick not visible while touching');
+    else if (Math.abs(box.x - 200) > 2 || Math.abs(box.y - 300) > 2) bad.push(`joystick centre ${box.x},${box.y} (touch at 200,300)`);
+    await touch('touchEnd');
+    await p.waitForTimeout(100);
+    const up = await pl();
+    const hidden = await p.evaluate(() => getComputedStyle(document.getElementById('joystick')).display === 'none');
+    if (!hidden || up.intent.x !== 0) bad.push('joystick/intent not released on touchEnd');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    // Desktop device type with a touch screen: no joystick until the first real touch event.
+    const q = await open(env, { viewport: { width: 1280, height: 720 }, touch: true });
+    await waitPlaying(q);
+    const d0 = await be(q, () => window.__be.player());
+    const cdq = await q.ctx.newCDPSession(q);
+    await cdq.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 600, y: 400, id: 1 }] });
+    await q.waitForTimeout(100);
+    const d1 = await be(q, () => window.__be.player());
+    await cdq.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (d0.joystickEnabled) bad.push('desktop: joystick enabled before any touch');
+    if (!d1.joystickEnabled || !d1.joystick.visible) bad.push('desktop: first touch did not enable the joystick');
+    bad.push(...q.errs);
+    await q.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `mobile: drag +${(held.x - a.x).toFixed(2)} tiles, joystick at ${box.x.toFixed(0)},${box.y.toFixed(0)} ⌀${box.w.toFixed(0)}px; desktop: off → on after touch`];
+  },
 };

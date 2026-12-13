@@ -1,8 +1,12 @@
-// The simulation root (ARCHITECTURE §1). T04: venue loading (grid, tables, stations, pads). The rng-driven dummy from
-// T02 stays as a determinism probe until real agents (T05+) exist; it is drawn only with ?debug.
+// The simulation root (ARCHITECTURE §1). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved by
+// one MoveIntent per tick. The rng-driven dummy from T02 stays as the rng determinism probe until customers (T06)
+// consume the rng; it is never drawn. TODO(T06): remove the dummy.
 import { Rng } from '../core/Rng';
+import { balance } from '../data/balance';
 import type { PadDef, VenueDef, VenueId } from '../data/types';
+import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
 import { Grid } from './grid';
+import { NO_INTENT, type MoveIntent } from './input';
 import { hashState } from './hash';
 
 export const LOGICAL_W = 1280;
@@ -19,7 +23,11 @@ export interface VenueState {
   /** 0 = locked; the first station starts at level 1. */
   stationLevels: Record<string, number>;
 }
-export interface WorldState { tick: number; rngState: number; dummy: DummyEntity; venue: VenueState | null }
+export interface WorldState {
+  tick: number; rngState: number; dummy: DummyEntity; venue: VenueState | null;
+  /** The owner; null until a venue is loaded. Not saved: every venue entry starts at the spawn tile. */
+  player: PlayerState | null;
+}
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
 
@@ -36,8 +44,8 @@ export class World {
   constructor(seed: number) {
     this.seed = seed >>> 0;
     this.rng = new Rng(this.seed).fork('dummy');
-    this.state = { tick: 0, rngState: this.rng.state, dummy: { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, turnIn: 0 }, venue: null };
-    this.prev = { x: this.state.dummy.x, y: this.state.dummy.y };
+    this.state = { tick: 0, rngState: this.rng.state, dummy: { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, turnIn: 0 }, venue: null, player: null };
+    this.prev = { x: 0, y: 0 };
   }
 
   get tickCount(): number { return this.state.tick; }
@@ -61,6 +69,8 @@ export class World {
       if (this.state.venue.tables.find((s) => s.id === t.id)?.unlocked) grid.setBlocked(t.pos.x, t.pos.y, true);
     }
     this.grid = grid;
+    this.state.player = spawnPlayer(def.layout.playerSpawn);
+    this.prev.x = this.state.player.x; this.prev.y = this.state.player.y;
   }
 
   /** Pads that are not done and whose requirements are all done (shown in the world). */
@@ -71,10 +81,14 @@ export class World {
     return def.layout.pads.filter((p) => !done.has(p.id) && p.requires.every((r) => done.has(r)));
   }
 
-  /** Advance exactly one fixed step (1/60 s). The only mutator. */
-  tick(): void {
+  /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). */
+  tick(intent: MoveIntent = NO_INTENT): void {
+    const p = this.state.player;
+    if (p && this.grid) {
+      this.prev.x = p.x; this.prev.y = p.y;
+      stepPlayer(p, intent, this.grid, 1 / balance.fixedHz);
+    }
     const d = this.state.dummy;
-    this.prev.x = d.x; this.prev.y = d.y;
     if (d.turnIn <= 0) {
       const a = this.rng.next() * Math.PI * 2;
       const speed = 60 + this.rng.next() * 120; // logical px per second

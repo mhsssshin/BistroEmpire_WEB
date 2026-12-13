@@ -15,17 +15,25 @@ export class Renderer {
   private staticKey = '';
   /** Number of static-layer rebuilds (tests check that resize/DPR changes rebuild it). */
   staticBuilds = 0;
+  /** The camera snaps to the player on the first frame, then follows with a dead zone. */
+  private followed = false;
 
   constructor(private stage: Stage) {}
 
-  render(world: World, timeSec: number, clear: string): void {
+  /** alpha in [0,1] blends the previous and current tick for moving agents (ARCHITECTURE §5). */
+  render(world: World, alpha: number, timeSec: number, clear: string): void {
     const c = this.stage.begin(clear);
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
     const worldW = def.layout.size.w * T, worldH = def.layout.size.h * T;
     this.camera.setWorld(worldW, worldH);
-    const sp = def.layout.playerSpawn;
-    this.camera.follow(sp.x * T + T / 2, sp.y * T + T / 2); // T05: follows the Player
+    const pl = world.state.player;
+    const px = pl ? (world.prev.x + (pl.x - world.prev.x) * alpha) * T : 0;
+    const py = pl ? (world.prev.y + (pl.y - world.prev.y) * alpha) * T : 0;
+    if (pl) {
+      if (this.followed) this.camera.follow(px, py); else this.camera.centerOn(px, py);
+      this.followed = true;
+    }
 
     this.ensureStatic(world);
     const s = this.stage.scale;
@@ -52,7 +60,8 @@ export class Renderer {
       // pads lie on the floor: draw before anything standing on the same row
       items.push({ sortY: pad.pos.y - 0.5, sortX: pad.pos.x, draw: (k) => drawPad(k, pad, pad.cost * def.costMult, pulse, accent) });
     }
-    items.push({ sortY: sp.y + 0.1, sortX: sp.x, draw: (k) => drawOwner(k, sp.x * T + T / 2, sp.y * T + T / 2, def.palette.accent2) });
+    // agents stand on their tile row: sort by feet (y in tiles, minus the half tile tables/stations are drawn from)
+    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => drawOwner(k, px, py, def.palette.accent2, pl.face, pl.walk) });
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
     c.restore();

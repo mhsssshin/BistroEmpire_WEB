@@ -63,7 +63,9 @@ Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune).
 Venue 1 pad order and costs as implemented in T04 (`src/data/venues.ts`, all tune except `$30`):
 table 2 `$30` → table 3 `$150` / Chef `$400` → table 4 `$600` → Tacos `$1,000` → Runner `$2,500` → table 5 `$3,000`
 → Cashier `$6,000` → Lemonade `$12,000` → table 6 `$15,000` → Churros `$120,000`.
-Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second.
+Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second,
+body half-size 0.3 tiles for wall collision. Drag / joystick (T05): full speed at 60 logical px from the press point,
+dead zone 10% (speed ramps from 0 just outside it).
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad ≈ `$400`, first Runner
 ≈ `$2,500`, first Cashier ≈ `$6,000` (tune) so the first hire lands at 1:30–2:30.
 

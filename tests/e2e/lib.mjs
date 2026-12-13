@@ -13,12 +13,12 @@ export async function startEnv() {
 
 /**
  * Open the game. opts: query (string, appended), defaults (bool, default true), viewport, sdk ('block' | 'real' | fn route),
- * initScript (fn), mobile (bool). Collects console errors in page.errs (resource load failures of the blocked SDK ignored).
+ * initScript (fn), mobile (bool), touch (bool: touch input without mobile emulation). Collects console errors in page.errs (resource load failures of the blocked SDK ignored).
  */
 export async function open(env, opts = {}) {
   const ctx = await env.browser.newContext({
     viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: opts.dpr || 1,
-    hasTouch: !!opts.mobile, isMobile: !!opts.mobile, locale: opts.locale || 'en-US',
+    hasTouch: !!(opts.mobile || opts.touch), isMobile: !!opts.mobile, locale: opts.locale || 'en-US',
   });
   if (opts.sdk === 'real') { /* let the real SDK script load */ }
   else if (typeof opts.sdk === 'function') await ctx.route(SDK_URL, opts.sdk);

@@ -247,11 +247,19 @@ export function drawPad(c: CanvasRenderingContext2D, pad: PadDef, cost: number, 
 }
 
 /** Owner placeholder (T05 replaces with the animated Player). */
-export function drawOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string): void {
+export function drawOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string, face: 1 | -1 = 1, walk = 0): void {
+  // walk cycle: a small hop and leg swing every 10 ticks while moving
+  const ph = walk > 0 ? Math.sin((walk / 10) * Math.PI) : 0;
+  const hop = -Math.abs(ph) * 3;
   shadow(c, wx, wy + 18, 16, 6);
+  c.fillStyle = '#3b2a1e';
+  c.fillRect(wx - 9 + ph * 3, wy + 10, 7, 10); c.fillRect(wx + 2 - ph * 3, wy + 10, 7, 10);
+  wy += hop;
   c.fillStyle = accent; rr(c, wx - 13, wy - 6, 26, 24, 9); c.fill();
+  c.fillStyle = '#ffffff'; rr(c, wx - 9, wy - 2, 18, 16, 4); c.fill(); // apron
   c.fillStyle = '#f5d2b0'; c.beginPath(); c.arc(wx, wy - 14, 11, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#ffffff'; rr(c, wx - 10, wy - 34, 20, 14, 5); c.fill();
   c.beginPath(); c.arc(wx - 6, wy - 34, 6, 0, Math.PI * 2); c.arc(wx + 6, wy - 34, 6, 0, Math.PI * 2); c.arc(wx, wy - 37, 6, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2b1a0e'; c.fillRect(wx - 5, wy - 16, 3, 3); c.fillRect(wx + 2, wy - 16, 3, 3);
+  const ex = face * 2;
+  c.fillStyle = '#2b1a0e'; c.fillRect(wx - 5 + ex, wy - 16, 3, 3); c.fillRect(wx + 2 + ex, wy - 16, 3, 3);
 }

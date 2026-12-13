@@ -211,7 +211,11 @@ CONTINUE -> [midgame per 4.7] -> World.loadVenue(next, seedCash) -> save -> repo
 - Mouse: press-and-drag anywhere on the canvas = move toward the pointer (relative vector from press point).
 - Touch (shown when `device.type` is mobile/tablet, or on first real touch event): floating joystick spawns at touch
   point, radius 60 logical px, dead zone 10%.
-- Output per tick: `MoveIntent {x, y}` normalized, magnitude ≤ 1. Recorded in the input log for determinism tests.
+- Output per tick: `MoveIntent {x, y}` normalized, magnitude ≤ 1, quantized to 1/1024 (`sim/input.ts`). Sampled once per
+  tick in `main.ts`; recorded run-length in an `InputLog` (kept only with `?test=1`) for determinism tests.
+- Keys win over a drag. Blur / hidden page drops held keys and drags. Arrows, Space and Tab are always
+  `preventDefault`ed; pointerdown is not (an iframe must still take keyboard focus).
+- Player body: square of half-size `balance.player.radius`; x then y resolved separately (wall sliding).
 
 ## 7. Save
 
