@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3, M4 and M5 done (T22 targets relaxed on 2026-12-15). Next: T30 release build and handoff. Last plan update: 2026-12-15.
+Status: M0–M6 done — v1.0.0 upload-ready (tag v1.0.0). Next: the user's CrazyGames portal upload (README). Last plan update: 2026-12-15.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -57,7 +57,7 @@ Status: M3, M4 and M5 done (T22 targets relaxed on 2026-12-15). Next: T30 releas
 ## M6 Release
 - [x] [T28 QA pass](tasks/T28-qa-pass.md) (44f794f)
 - [x] [T29 Store assets and listing](tasks/T29-store-assets.md) (27a458c)
-- [ ] [T30 Release build and handoff](tasks/T30-release.md)
+- [x] [T30 Release build and handoff](tasks/T30-release.md) (a0e423b)
 
 ## Post-launch (not scheduled)
 - Season prestige "Grand Re-Opening" (OPEN Q6), menu banner experiment (OPEN Q8), cover A/B tests after Full Launch.
