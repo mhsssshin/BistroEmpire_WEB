@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3 in progress (M0–M2 done). Next: T22. Last plan update: 2026-12-13.
+Status: T22 part 1 merged (full-game bots, V1–V5 pacing; B4/B13/B14/B7-V3 open, B8/B12 need T23). Next: T23, then close T22. Last plan update: 2026-12-13.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
