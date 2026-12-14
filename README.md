@@ -1,8 +1,9 @@
 # Bistro Empire — Street to Skyline
 
-> **Status: M0 Foundation in progress** (see [docs/MILESTONES.md](docs/MILESTONES.md)).
+> **Status: v1.0.0 — upload-ready** (M0–M6 done, see [docs/MILESTONES.md](docs/MILESTONES.md)). Next step is yours:
+> the CrazyGames portal ([Upload to CrazyGames](#upload-to-crazygames--crazygames-업로드)).
 >
-> **상태: M0(기반) 진행 중.** 진행 상황은 [docs/MILESTONES.md](docs/MILESTONES.md)를 보세요.
+> **상태: v1.0.0 업로드 준비 완료.** 남은 일은 CrazyGames 개발자 포털 업로드입니다(아래 절차).
 
 An active-to-idle restaurant tycoon for **CrazyGames** (HTML5, desktop + mobile, landscape 16:9): start at a tiny street
 cart, cook, serve and grab the cash, hire chefs, runners and cashiers, fix bottlenecks, and grow five venues up to a
@@ -23,6 +24,7 @@ CrazyGames용 액티브-투-아이들 타이쿤입니다.
 
 ## Develop / 개발
 Prerequisites: Node ≥ 20, then `npm install` and `npx playwright install chromium` (or set `CHROME=<path to Chrome>`).
+Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/ffprobe with libx264 on PATH (videos).
 
 | Command | What it does |
 |---|---|
@@ -33,7 +35,33 @@ Prerequisites: Node ≥ 20, then `npm install` and `npx playwright install chrom
 | `npm test` | Node unit/sim tests (`tests/**/*.test.ts`, bundled with esbuild); `ONLY=<regex>` filters |
 | `npm run test:e2e` | Playwright Chromium against `dist/` (`ONLY=<regex>`, `REPORT=<path>` for chunked runs) |
 | `npm run release` | build + `scripts/zip_release.mjs` → `release/bistro-empire-web-v<version>.zip` (index.html at the zip root = the CrazyGames HTML5 upload; fails on absolute URLs, > 1,500 files, > 20 MB) |
-| `npm run balance` / `bench` / `covers` / `preview:record` | placeholders until their task cards (T15, T25, T29) |
+| `npm run balance` | balance bots (casual / good / admax, 40 seeds, ≈ 15 min) against `docs/BALANCE.md` → `tests/balance-report.json` |
+| `npm run bench` | sim tick benchmark, Venue 5 worst case (budget p95 ≤ 2 ms) → `tests/bench-report.json` |
+| `npm run covers` | the 3 store covers from the game art → `store_assets/` (needs `dist/`) |
+| `npm run preview:record` + `bash scripts/encode_preview.sh landscape\|portrait …` | preview video frames and encoding (see `store_assets/listing.md`) |
+| `npm run check:assets` | cover sizes and ffprobe checks of the videos |
+
+**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 240 KB unpacked,
+≈ 77 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). 194 unit tests, 43 e2e cases,
+35/35 balance rows (40 seeds).
+
+## Upload to CrazyGames / CrazyGames 업로드
+1. `npm run release` → upload `release/bistro-empire-web-v1.0.0.zip` in the
+   [developer portal](https://developer.crazygames.com/) as an **HTML5** game (index.html is at the zip root).
+2. Settings: **orientation landscape**, **mobile yes**, **Progress save: "Yes, using the Data module from the CrazyGames
+   SDK"**, SDK v3, in-game purchases none, multiplayer none, languages English (+ Korean).
+3. Listing: copy title, short description, description, controls, tags and category from
+   [`store_assets/listing.md`](store_assets/listing.md).
+4. Covers: `store_assets/cover_landscape_1920x1080.png`, `cover_portrait_800x1200.png`, `cover_square_800x800.png`.
+   Videos: `store_assets/preview_landscape_1920x1080.mp4`, `preview_portrait_1080x1620.mp4`.
+5. **Preview / QA tool** in the portal, before submitting: SDK events appear (`loadingStart`/`loadingStop`, `gameplayStart` on
+   landing, `gameplayStop` on tabs/pause), a **demo rewarded ad** pays (e.g. BOOST ▶ Ad) and a **midgame** shows only at a
+   Star Review or Venue Opening CONTINUE after 3 min of play, `SDK.data` saves appear after buying a pad and survive a reload, the in-game
+   mute follows the site mute; check on a phone (iOS Safari: sound after the first tap) and at a small window size.
+6. Submit for Basic Launch, then watch play time, D1 retention, conversion and cover CTR (QA_CHECKLIST E5).
+
+포털 절차 요약: zip을 HTML5로 업로드 → 가로 방향·모바일 지원·진행 저장은 "SDK Data 모듈" 선택 → listing.md 내용과 커버 3장·
+영상 2개 등록 → Preview/QA 도구에서 SDK 이벤트·데모 광고·저장/새로고침·음소거를 확인 → Basic Launch 제출.
 
 ## Doc map / 문서 지도
 | Doc | What it is |

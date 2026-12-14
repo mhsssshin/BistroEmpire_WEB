@@ -19,7 +19,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## A. Technical
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release v0.1.0: 3 files, 236 KB unpacked, 76 KB zip; whole game is the initial download (T28) · E19 (dist ≤ 50 files, ≤ 5 MB) |
+| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release v1.0.0: 3 files, ≈ 240 KB unpacked, ≈ 77 KB zip; whole game is the initial download (T28, T30) · E19 (dist ≤ 50 files, ≤ 5 MB) |
 | A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
 | A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ✅ E33: installed Chrome 158 and Edge 159 + Playwright WebKit 26 (Safari engine): boot, move, panel, rewarded ad, save/reload, no errors · 👁 `t28_*_1280x720` (T28) / ⏳ real iOS Safari in the CrazyGames QA tool |
 | A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ✅ bench + E28 on the dev laptop (T25) / ⏳ device |
