@@ -42,14 +42,14 @@ export const VENUE_1: VenueDef = {
   costMult: 1,
   stations: stationsOf('street-cart'),
   seedCash: 20, // first-session start money so the $30 table pad lands ≤ 25 s (BALANCE B2; tune)
-  spawn: { baseIntervalSec: 6, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
+  spawn: { baseIntervalSec: 4.5, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
   // PRD v1.1 §3.2 G1 example for venue 1; the ★5 cash target is tuned with the venue length in T22
   starGoals: [
     { conds: [{ kind: 'stations', n: 2 }] },
     { conds: [{ kind: 'hires', n: 2 }] },
     { conds: [{ kind: 'stations', n: 4 }, { kind: 'hires', n: 1, role: 'runner' }] },
-    { conds: [{ kind: 'levels', level: 10 }] },
-    { conds: [{ kind: 'levels', level: 25 }, { kind: 'earned', amount: 250_000 }] },
+    { conds: [{ kind: 'levels', level: 6 }] },
+    { conds: [{ kind: 'levels', level: 15 }, { kind: 'earned', amount: 150000 }] },
   ],
   franchiseFee: 0, // the first venue is free; venue n's fee is paid from venue n−1 (venuesLater.ts)
   layout: {
@@ -78,16 +78,16 @@ export const VENUE_1: VenueDef = {
     // Unlock order (PRD §2.2 onboarding, BALANCE §2 V1 costs; table/hire costs are tune values).
     pads: [
       { id: 'v1-pad-table-2', pos: { x: 8, y: 6 }, cost: 30, effect: { kind: 'unlock-table', tableId: 'v1-t2' }, requires: [], tutorialStep: 4 },
-      { id: 'v1-pad-table-3', pos: { x: 12, y: 6 }, cost: 150, effect: { kind: 'unlock-table', tableId: 'v1-t3' }, requires: ['v1-pad-table-2'] },
+      { id: 'v1-pad-table-3', pos: { x: 12, y: 6 }, cost: 100, effect: { kind: 'unlock-table', tableId: 'v1-t3' }, requires: ['v1-pad-table-2'] },
       { id: 'v1-pad-chef-1', pos: { x: 2, y: 4 }, cost: 150, effect: { kind: 'hire', role: 'chef' }, requires: ['v1-pad-table-2'] },
-      { id: 'v1-pad-table-4', pos: { x: 16, y: 6 }, cost: 400, effect: { kind: 'unlock-table', tableId: 'v1-t4' }, requires: ['v1-pad-table-3'] },
-      { id: 'v1-pad-tacos', pos: { x: 7, y: 3 }, cost: 600, effect: { kind: 'unlock-station', stationId: 'v1-tacos' }, requires: ['v1-pad-chef-1'] },
-      { id: 'v1-pad-runner-1', pos: { x: 17, y: 4 }, cost: 800, effect: { kind: 'hire', role: 'runner' }, requires: ['v1-pad-tacos'] },
-      { id: 'v1-pad-table-5', pos: { x: 6, y: 9 }, cost: 1500, effect: { kind: 'unlock-table', tableId: 'v1-t5' }, requires: ['v1-pad-table-4'] },
-      { id: 'v1-pad-cashier-1', pos: { x: 17, y: 8 }, cost: 2500, effect: { kind: 'hire', role: 'cashier' }, requires: ['v1-pad-runner-1'] },
-      { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 4500, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-cashier-1'] },
-      { id: 'v1-pad-table-6', pos: { x: 13, y: 9 }, cost: 8000, effect: { kind: 'unlock-table', tableId: 'v1-t6' }, requires: ['v1-pad-table-5'] },
-      { id: 'v1-pad-churros', pos: { x: 13, y: 3 }, cost: 60000, effect: { kind: 'unlock-station', stationId: 'v1-churros' }, requires: ['v1-pad-lemonade'] },
+      { id: 'v1-pad-table-4', pos: { x: 16, y: 6 }, cost: 250, effect: { kind: 'unlock-table', tableId: 'v1-t4' }, requires: ['v1-pad-table-3'] },
+      { id: 'v1-pad-tacos', pos: { x: 7, y: 3 }, cost: 250, effect: { kind: 'unlock-station', stationId: 'v1-tacos' }, requires: ['v1-pad-chef-1'] },
+      { id: 'v1-pad-runner-1', pos: { x: 17, y: 4 }, cost: 400, effect: { kind: 'hire', role: 'runner' }, requires: ['v1-pad-tacos'] },
+      { id: 'v1-pad-table-5', pos: { x: 6, y: 9 }, cost: 800, effect: { kind: 'unlock-table', tableId: 'v1-t5' }, requires: ['v1-pad-table-4'] },
+      { id: 'v1-pad-cashier-1', pos: { x: 17, y: 8 }, cost: 1000, effect: { kind: 'hire', role: 'cashier' }, requires: ['v1-pad-runner-1'] },
+      { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 600, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-tacos'] },
+      { id: 'v1-pad-table-6', pos: { x: 13, y: 9 }, cost: 1500, effect: { kind: 'unlock-table', tableId: 'v1-t6' }, requires: ['v1-pad-table-5'] },
+      { id: 'v1-pad-churros', pos: { x: 13, y: 3 }, cost: 1500, effect: { kind: 'unlock-station', stationId: 'v1-churros' }, requires: ['v1-pad-lemonade'] },
     ],
     decor: [
       { kind: 'crate', pos: { x: 2, y: 2 } },
@@ -102,13 +102,13 @@ export const VENUE_1: VenueDef = {
 
 /** Venues 2–5: identity (palette, menu, multipliers); venuesLater.ts adds layouts, seed cash, fees and goals. */
 export const VENUE_STUBS: readonly VenueBase[] = [
-  { id: 'corner-diner', index: 2, nameKey: 'venue.corner-diner', priceMult: 4, costMult: 4, stations: stationsOf('corner-diner'),
+  { id: 'corner-diner', index: 2, nameKey: 'venue.corner-diner', priceMult: 4, costMult: 16, stations: stationsOf('corner-diner'),
     palette: { floor: '#f3e6cf', wall: '#7d1f2a', accent: '#d7263d', accent2: '#2e86ab', text: '#2a1416' } },
-  { id: 'night-market', index: 3, nameKey: 'venue.night-market', priceMult: 16, costMult: 16, stations: stationsOf('night-market'),
+  { id: 'night-market', index: 3, nameKey: 'venue.night-market', priceMult: 16, costMult: 80, stations: stationsOf('night-market'),
     palette: { floor: '#2b2d5c', wall: '#16173a', accent: '#ffb347', accent2: '#ff5d8f', text: '#fdf0d5' } },
-  { id: 'harbor-sushi', index: 4, nameKey: 'venue.harbor-sushi', priceMult: 65, costMult: 65, stations: stationsOf('harbor-sushi'),
+  { id: 'harbor-sushi', index: 4, nameKey: 'venue.harbor-sushi', priceMult: 65, costMult: 400, stations: stationsOf('harbor-sushi'),
     palette: { floor: '#5f7f86', wall: '#2f4a52', accent: '#ff7f6b', accent2: '#9ad1d4', text: '#f4f1ea' } },
-  { id: 'skyline-bistro', index: 5, nameKey: 'venue.skyline-bistro', priceMult: 250, costMult: 250, stations: stationsOf('skyline-bistro'),
+  { id: 'skyline-bistro', index: 5, nameKey: 'venue.skyline-bistro', priceMult: 250, costMult: 2200, stations: stationsOf('skyline-bistro'),
     palette: { floor: '#ece8e1', wall: '#3b3a3f', accent: '#d4af37', accent2: '#8c6d3f', text: '#1d1c20' } },
 ];
 

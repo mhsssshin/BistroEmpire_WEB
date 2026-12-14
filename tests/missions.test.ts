@@ -73,7 +73,7 @@ test('missions: claims pay once, only when done; achievements track lifetime', (
   eq(claimMission(h, 0, 1), 0, 'claimed once');
   eq(h.daily.missions[1]!.progress, 0);
   trackProgress(h, [], ctx({ starsTotal: 5 }));
-  eq(claimAchievement(h, 'stars-5'), 20);
+  eq(claimAchievement(h, 'stars-5'), 10);
   eq(claimAchievement(h, 'stars-5'), 0);
   eq(claimAchievement(h, 'stars-15'), 0);
 });

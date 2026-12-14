@@ -55,9 +55,9 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 | Daily gems (rewarded) | +25◆, 5/day | PRD |
 | Crate | free every 4 h, ad every 2 h, 30◆ any time; 70/25/5 | PRD v1.1 |
 | Michelin | +10% global per level, 100/200/400/800/1600◆ | (tune) |
-| Gems (no ads, T20) | star +5◆; missions 10–25◆ (3/day); achievements 10–80◆ (25, lifetime); login 10/crate/20/2×5 min/30/crate/50+2×5 min | B9 |
-| Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | T17: `100,000 × priceMult of the venue left`: V2 100K, V3 400K, V4 1.6M, V5 6.5M (tune, T22) |
-| Venue seed cash | 3 × first pad cost of the new venue × costMult | T17: V2 $360, V3 $1,440, V4 $5,850, V5 $22.5K |
+| Gems (no ads, T20; T22) | star +2◆; missions 10–15◆ (3/day); achievements 5–40◆ (25, lifetime); login 10/crate/20/2×5 min/30/crate/50+2×5 min | B9 |
+| Franchise fee | ≈ 6–10 min of the venue's 5-star income (tune per venue) | T22: `PACE[n].fee × priceMult of the venue left` (`venuesLater.ts`): V2 20K, V3 40K, V4 240K, V5 1.625M |
+| Venue seed cash | 3 × first pad cost of the new venue × costMult | T22: V2 $1,440, V3 $7,200, V4 $36K, V5 $198K |
 
 ### Venue 1 starting values (tune)
 A quick greedy model of the PRD formulas showed that with `baseCost ≈ 2 × basePrice` the bot buys something every ~9 s,
@@ -65,20 +65,23 @@ far faster than the 20–40 s target; with base costs about 4× higher the caden
 
 | Station | Unlock pad | basePrice | baseCost | cookSec |
 |---|---|---|---|---|
-| Skewers | free (start) | 8 | 32 | 2.5 |
-| Tacos | 600 | 22 | 160 | 3.5 |
-| Lemonade | 4,500 | 180 | 2,800 | 4.5 |
-| Churros | 60,000 | 1,500 | 32,000 | 5.0 |
+| Skewers | free (start) | 10 | 32 | 2.5 |
+| Tacos | 250 | 30 | 160 | 3.5 |
+| Lemonade | 600 (after Tacos) | 120 | 250 | 3.5 |
+| Churros | 1,500 | 400 | 700 | 4.0 |
+
+T22 (full game): the T15 table made Venue 1 alone ≈ 57 min to ★3, far from B6's 10–14; stations 3–4 now cost little
+to unlock and level, so the venue is paced by its star goals (★4 all stations Lv6, ★5 Lv15 + $150K earned) instead.
 
 Tables: 1 at start, table 2 pad `$30` (PRD onboarding), then 4 more pads (tune).
 Venue 1 pad order and costs as implemented in T04 (`src/data/venues.ts`, all tune except `$30`):
-table 2 `$30` → table 3 `$150` / Chef `$150` → table 4 `$400` → Tacos `$600` → Runner `$800` → table 5 `$1,500`
-→ Cashier `$2,500` → Lemonade `$4,500` (T16; T15 `$6,000`) → table 6 `$8,000` → Churros `$60,000` (T15 balance bots; T04 values were
-400 / 600 / 1,000 / 2,500 / 3,000 / 6,000 / 12,000 / 15,000 / 120,000).
+table 2 `$30` → table 3 `$100` / Chef `$150` → table 4 `$250` / Tacos `$250` → Runner `$400` → Lemonade `$600` →
+table 5 `$800` → Cashier `$1,000` → table 6 `$1,500` / Churros `$1,500` (T22; T15 values 150 / 150 / 400 / 600 / 800 /
+1,500 / 2,500 / 4,500 / 8,000 / 60,000). Venues 2–5 use the same chain × costMult (`CHAIN` in `venuesLater.ts`).
 Player (tune): speed 4.0 tiles/s, carry 3, interact radius 1.25 tiles, pad drain 60% of the price per second,
 body half-size 0.3 tiles for wall collision. Drag / joystick (T05): full speed at 60 logical px from the press point,
 dead zone 10% (speed ramps from 0 just outside it).
-Customers (T06, tune): venue 1 one arrival every 6 s ± 25% (seeded), at most 8 in the venue, first arrival at 0.5 s,
+Customers (T06, tune): venue 1 one arrival every 4.5 s (T22; T06 6 s) ± 25% (seeded), at most 8 in the venue, first arrival at 0.5 s,
 walk 3.0 tiles/s, 0.6 s to order, 0.4 s to stand up after paying; patience 60 s (PRD G9) in the queue and again
 while waiting for food. Tip: 10% chance, 25% of the price (BALANCE §2).
 Venue 1 seed cash (T08, tune): `$20` on a fresh visit. With one table at `$5` a plate (one customer every ≈ 8 s) the
@@ -103,8 +106,10 @@ First loop (T07): the good-path bot and e2e E02 serve at ≈ 4.7 s and bank the 
 Station eat times (tune): 4 / 5 / 3 / 4 s; order weights 1 each. First Chef pad `$150`, first Runner
 `$800`, first Cashier `$2,500` (T15) so the first hire lands at 1:30–2:30 (good bot p10–p90 117–141 s).
 
-Venues 2–5 reuse the same relative structure × `priceMult = costMult` (4/16/65/250). Real acceleration between venues
-comes from Golden Stars (+50% after venue 1), cards and Michelin; venue length grows because star goals ask for more.
+Venues 2–5 reuse the same relative structure × `priceMult` 4/16/65/250 for prices and × `costMult` 16/80/400/2,200
+for costs (T22: with equal multipliers Golden Stars, boosts and Michelin made V2–V5 ≈ 5 min each). Star goals per venue
+come from `PACE` (★4 all stations Lv l4, ★5 Lv l5 + earned × priceMult): V2 10/15/30K, V3 10/20/60K, V4 15/25/150K,
+V5 20/30/250K.
 
 ### Important interaction: ad multipliers compound
 On an exponential cost curve a constant income multiplier compresses progress much more than linearly. In the greedy
@@ -186,6 +191,18 @@ one day's missions (≈ 45–60◆) + 25◆ of stars per venue + login days, whi
 one-hour day. Gem spending on boosts by the good bots (§3) is behind `BOOSTS=1` until the full-game retune in T22:
 with it on, the good bot buys ~7 boosts per 30 min and the venue pacing rows tuned without boosts (B4 gap median
 15 s, B14 food 6%, B11) fail. Boost income is excluded from the staff-income window, so offline and royalty ignore it.
+
+T22 full-game rows (`tests/balance/game.ts`): each bot plays V1 → V5 through the real venue flow (five stars + fee →
+open, cash reset, Golden Stars, royalty), claims missions/achievements and spends gems on boosts (the good bots at once,
+casual when none is running). B4/B13 count shopping visits (buys within 10 s are one visit: the bot buys ×1 where a
+person presses ×10/MAX once) and measure from the end of a visit to the next. B14 samples the hint every 2 s in V1–V3.
+Result (40 seeds, `tests/balance-report.json`): B1–B3, B5, B6 V1–V5 (10.3 / 18.5 / 22.5 / 36.7 / 56.4 min), B7 V1, V2,
+V4, V5, B9 (p10 193◆/h), B10, B11, B13 good, B15, B16 pass. **Open (4 rows):** B4 good gap median 17 s (target 20–40;
+max p95 106 s), B13 casual max gap 277 s (saving for V4's expensive star steps), B14 delivery 5.9% (the good bot and
+runners carry at once; seats 48%), B7 V3 casual 2.1×. Raising station cost growth (1.15 → 1.18) fixed B4's median
+but broke B6 V3–V5 and the casual gaps; lowering V3 costs broke B6 V3. These need a structural change (more,
+cheaper V3/V4 pads; a slower delivery stage) or a target change agreed with the user, and are revisited with B8/B12
+after T23's rewarded placements.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.

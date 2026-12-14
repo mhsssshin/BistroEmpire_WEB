@@ -1,6 +1,7 @@
 // Balance bots (BALANCE §3): they play the real sim headless, through the same inputs as a person — one MoveIntent per
 // tick (walk a grid path to a target; the auto-interactions do the rest) and panel commands via World.execute.
-//   casual: reacts every 2.5 s, buys the cheapest thing it can afford, walks to the nearest cash, ignores hints.
+//   casual: reacts every 2.5 s, buys the cheapest thing it can afford (the cheapest step of the HUD's next star first,
+//           T22), walks to the nearest cash, ignores the bottleneck hint.
 //   good:   reacts every 1.0 s, follows the bottleneck hint, buys the best income-per-cost (estimate.ts), collects
 //           cash on the way, saves up for the best option.
 //   admax / noad: need ads, gems and boosts (T19–T23); until then they play exactly like good (stub rows).
@@ -15,6 +16,7 @@ import { planStationBuy } from '../../src/sim/systems/Upgrades';
 import type { HintKind } from '../../src/sim/systems/Bottleneck';
 import type { World } from '../../src/sim/World';
 import { incomeEstimate, type EstState } from './estimate';
+import { nextStarGoal } from '../../src/sim/systems/Stars';
 
 export type BotName = 'casual' | 'good' | 'admax' | 'noad';
 interface Spot { x: number; y: number }
@@ -31,6 +33,26 @@ export interface Option { cost: number; value: number; cmd?: Command; pad?: PadD
 
 /** The good bot "follows the bottleneck hint" (BALANCE §3): options that fix the shown stage count this much more. */
 const HINT_BOOST = 3;
+/** ...and works toward the next star the HUD shows (T22): options that advance one of its conditions. */
+const STAR_BOOST = 4;
+
+/** True if buying the option moves a condition of the venue's next star goal. */
+export function advancesStar(w: World, o: Option): boolean {
+  const def = w.venueDef!, v = w.state.venue!;
+  const goal = nextStarGoal(v, def);
+  if (!goal) return false;
+  for (const c of goal.conds) {
+    if (c.kind === 'stations' && o.pad?.effect.kind === 'unlock-station') return true;
+    if (c.kind === 'tables' && o.pad?.effect.kind === 'unlock-table') return true;
+    if (c.kind === 'hires') {
+      const role = o.pad?.effect.kind === 'hire' ? o.pad.effect.role : o.cmd?.kind === 'hireStaff' ? o.cmd.role : null;
+      if (role && (!c.role || c.role === role)) return true;
+    }
+    if (c.kind === 'levels' && o.cmd?.kind === 'buyStation' && (v.stationLevels[o.cmd.station] ?? 0) < c.level) return true;
+    if (c.kind === 'levels' && o.pad?.effect.kind === 'unlock-station') return true;
+  }
+  return false;
+}
 const FIX: Record<HintKind, StaffRole | 'table'> = { seats: 'table', kitchen: 'chef', food: 'runner', tables: 'cashier' };
 function fixes(o: Option, kind: HintKind): boolean {
   const f = FIX[kind];
@@ -45,6 +67,8 @@ export class Bot {
   private nextThink = 0;
   /** (tick, banked cash) at recent thinks: measured income for the saving rule. */
   private earned: [number, number][] = [];
+  /** Saving for the franchise fee (T22 full game): no purchases, still serves and collects. */
+  hold = false;
   constructor(readonly name: BotName, readonly profile: BotProfile = PROFILES[name]) {}
 
   /** One tick: maybe think (panel purchase + where to walk), then steer along the path. */
@@ -62,7 +86,8 @@ export class Bot {
     const opts = options(w);
     const hint = this.profile.followHint ? w.state.hint : null;
     if (hint) for (const o of opts) if (fixes(o, hint.kind)) o.value *= HINT_BOOST;
-    const pick = this.choose(w, opts);
+    if (this.profile.followHint) for (const o of opts) if (advancesStar(w, o)) o.value *= STAR_BOOST;
+    const pick = this.hold ? null : this.choose(w, opts);
     if (pick?.cmd) w.execute(pick.cmd);
     const target = this.target(w, pick?.pad ?? null);
     if (target && (!this.goal || target.x !== this.goal.x || target.y !== this.goal.y)) {
@@ -80,7 +105,11 @@ export class Bot {
     if (!opts.length) return null;
     const cash = w.state.cash;
     if (this.profile.policy === 'cheapest') {
-      const o = [...opts].sort((a, b) => a.cost - b.cost)[0]!;
+      // a casual player reads the HUD's "Next ★" line (T22): its cheapest step first, else the cheapest thing
+      const star = opts.filter((o) => advancesStar(w, o)).sort((a, b) => a.cost - b.cost)[0];
+      const cheap = [...opts].sort((a, b) => a.cost - b.cost)[0]!;
+      // while saving for the star step it still buys small things (≤ 20% of it), like a person tapping what glows
+      const o = star && (star.cost <= cash || cheap.cost > 0.2 * star.cost) ? star : cheap;
       return o.pad || o.cost <= cash ? o : null;
     }
     const sorted = [...opts].sort((a, b) => b.value - a.value);

@@ -5,10 +5,20 @@
 import type { DecorKind, PadDef, StarGoal, TableDef, Vec2, VenueBase, VenueDef } from './types';
 
 /** Venue 1 unlock chain in venue-1 money (padCost multiplies by costMult). Kept in step with VENUE_1.layout.pads. */
-const CHAIN = { table: [30, 150, 400, 1500, 8000], chef: 150, runner: 800, cashier: 2500, stations: [600, 4500, 60000] };
+const CHAIN = { table: [30, 100, 250, 800, 1500], chef: 150, runner: 400, cashier: 1000, stations: [250, 600, 1500] };
 
-/** Fee to open venue n, paid in venue n−1 cash: ≈ 6–10 min of that venue's 5-star income (BALANCE §2, tune). */
-const FEE_V1_MONEY = 100_000;
+/**
+ * Per-venue pacing (T22, BALANCE §3 B6: V2 15–22, V3 22–32, V4 30–45, V5 45–70 active min). Golden Stars make each
+ * venue's income faster than venue 1's at the same multipliers, so later venues ask for more: ★4 / ★5 station levels,
+ * the ★5 earned target (in this venue's money ÷ priceMult) and the franchise fee to open the venue (paid in the
+ * previous venue's money ÷ its priceMult ≈ 1–2 min of its 5-star income).
+ */
+export const PACE: Record<number, { l4: number; l5: number; earned: number; fee: number }> = {
+  2: { l4: 10, l5: 15, earned: 30_000, fee: 20_000 },
+  3: { l4: 10, l5: 20, earned: 60_000, fee: 10_000 },
+  4: { l4: 15, l5: 25, earned: 150_000, fee: 15_000 },
+  5: { l4: 20, l5: 30, earned: 250_000, fee: 25_000 },
+};
 
 interface Spec {
   slots: [number, number, number, number];   // station slot x on row 2
@@ -31,13 +41,13 @@ function buildMap(s: Spec): string[] {
   return ['#'.repeat(W), '#'.repeat(W), counter.join(''), ...Array.from({ length: H - 4 }, () => row('.').join('')), bottom.join('')];
 }
 
-function goals(mult: number): VenueDef['starGoals'] {
+function goals(mult: number, pace: { l4: number; l5: number; earned: number }): VenueDef['starGoals'] {
   const g: StarGoal[] = [
     { conds: [{ kind: 'stations', n: 2 }] },
     { conds: [{ kind: 'hires', n: 2 }] },
     { conds: [{ kind: 'stations', n: 4 }, { kind: 'hires', n: 1, role: 'runner' }] },
-    { conds: [{ kind: 'levels', level: 10 }] },
-    { conds: [{ kind: 'levels', level: 25 }, { kind: 'earned', amount: 250_000 * mult }] },
+    { conds: [{ kind: 'levels', level: pace.l4 }] },
+    { conds: [{ kind: 'levels', level: pace.l5 }, { kind: 'earned', amount: pace.earned * mult }] },
   ];
   return [g[0]!, g[1]!, g[2]!, g[3]!, g[4]!];
 }
@@ -55,16 +65,16 @@ function build(base: VenueBase, prevMult: number, s: Spec): VenueDef {
     { id: pid('runner-1'), pos: { x: W - 2, y: 4 }, cost: CHAIN.runner, effect: { kind: 'hire', role: 'runner' }, requires: [pid('station-2')] },
     { id: pid('table-5'), pos: s.tables[4]!, cost: CHAIN.table[3]!, effect: { kind: 'unlock-table', tableId: tables[4]!.id }, requires: [pid('table-4')] },
     { id: pid('cashier-1'), pos: { x: W - 2, y: 8 }, cost: CHAIN.cashier, effect: { kind: 'hire', role: 'cashier' }, requires: [pid('runner-1')] },
-    { id: pid('station-3'), pos: { x: s.slots[2], y: 3 }, cost: CHAIN.stations[1]!, effect: { kind: 'unlock-station', stationId: st[2] }, requires: [pid('cashier-1')] },
+    { id: pid('station-3'), pos: { x: s.slots[2], y: 3 }, cost: CHAIN.stations[1]!, effect: { kind: 'unlock-station', stationId: st[2] }, requires: [pid('station-2')] },
     { id: pid('table-6'), pos: s.tables[5]!, cost: CHAIN.table[4]!, effect: { kind: 'unlock-table', tableId: tables[5]!.id }, requires: [pid('table-5')] },
     { id: pid('station-4'), pos: { x: s.slots[3], y: 3 }, cost: CHAIN.stations[2]!, effect: { kind: 'unlock-station', stationId: st[3] }, requires: [pid('station-3')] },
   ];
   return {
     ...base,
     seedCash: 3 * CHAIN.table[0]! * base.costMult,   // BALANCE §2: 3 × the first pad × costMult
-    franchiseFee: FEE_V1_MONEY * prevMult,
-    spawn: { baseIntervalSec: 6, maxCustomers: 8, patienceSec: 60 },
-    starGoals: goals(base.priceMult),
+    franchiseFee: (PACE[n]?.fee ?? 0) * prevMult,
+    spawn: { baseIntervalSec: 4.5, maxCustomers: 8, patienceSec: 60 },
+    starGoals: goals(base.priceMult, PACE[n] ?? { l4: 10, l5: 25, earned: 250_000 }),
     layout: {
       version: 1,
       size: { w: W, h: H },

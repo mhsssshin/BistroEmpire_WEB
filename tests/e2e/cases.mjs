@@ -928,7 +928,7 @@ export const cases = {
     const st = await be(p, () => window.__be.stars());
     if (st.stars !== 5 || !st.review || !/Star 5 of 5/.test(st.review) || !/All 5 stars earned/.test(st.review)) bad.push('five stars ' + JSON.stringify(st));
     if (st.review) { await p.click('#star-review .star-continue'); await p.waitForTimeout(60); }
-    await p.evaluate(() => window.__be.grantCash(50000));
+    await p.evaluate(() => window.__be.grantCash(5000));                // below the $20K fee (T22)
     await p.keyboard.press('Digit5'); await p.waitForTimeout(80);
     let v = await ve();
     const row = (id) => v.rows.find((r) => r.id === id);
@@ -944,7 +944,8 @@ export const cases = {
     v = await ve();
     const newCalls = (await calls(p)).slice(callsBefore);
     if (v.shown !== 'corner-diner' || v.current !== 'corner-diner' || !v.opening || !/Cozy Corner Diner/.test(v.opening)) bad.push('opening ' + JSON.stringify(v));
-    if (Math.abs(v.cash - 360) > 1e-6 || v.gems !== before.gems || v.goldenStars !== before.goldenStars || !(v.royaltyPerSec > 0) || v.stars !== 0)
+    if (Math.abs(v.cash - 1440) > 1e-6 ||   // seed cash 3 × $30 × costMult 16 (T22)
+       v.gems !== before.gems || v.goldenStars !== before.goldenStars || !(v.royaltyPerSec > 0) || v.stars !== 0)
       bad.push(`carry-over cash ${v.cash} gems ${before.gems}→${v.gems} GS ${before.goldenStars}→${v.goldenStars} royalty ${v.royaltyPerSec}`);
     if (!newCalls.includes('happytime')) bad.push('no happytime: ' + newCalls.join(','));
     if (lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStop') bad.push('opening is not a break');
@@ -988,7 +989,7 @@ export const cases = {
     }
     bad.push(...p.errs);
     await p.ctx.close();
-    return [bad.length === 0, bad.join('; ') || `5★ + fee → OPEN; diner opens with $360, GS ${before.goldenStars}, royalty ${pre.royaltyPerSec.toFixed(2)}/s, happytime; visit V1 view-only, save unchanged; reload in V2`];
+    return [bad.length === 0, bad.join('; ') || `5★ + fee → OPEN; diner opens with $1,440, GS ${before.goldenStars}, royalty ${pre.royaltyPerSec.toFixed(2)}/s, happytime; visit V1 view-only, save unchanged; reload in V2`];
   },
   async E24(env) { // T18: offline modal via ?clock=: 4 min → none; 2 h → formula, equal buttons, Ad 2×; 30 h capped; ad error → note, 1× works
     const bad = [];

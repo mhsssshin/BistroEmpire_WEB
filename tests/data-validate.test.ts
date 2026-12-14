@@ -17,7 +17,7 @@ test('data: venue ids, indices 1..5, palettes, 4 stations each, locale keys exis
     eq(v.stations.length, 4, `${v.id} stations`);
     for (const s of v.stations) assert(stationById(s)?.venue === v.id, `${v.id}: station ${s} missing or wrong venue`);
     assert(hasKey(v.nameKey), `${v.nameKey} missing in en`);
-    assert(v.priceMult > 0 && v.costMult === v.priceMult, `${v.id} multipliers`);
+    assert(v.priceMult > 0 && v.costMult >= v.priceMult, `${v.id} multipliers (T22: costs grow faster than prices)`);
   });
   eq([...ALL_VENUE_BASES].map((v) => v.priceMult).join(','), '1,4,16,65,250');
 });
@@ -33,7 +33,7 @@ test('data: stations — 20 unique ids, positive numbers, milestones, menu keys,
     assert(hasKey(s.menuKey), `${s.menuKey} missing in en`);
   }
   const v1 = STATIONS.filter((s) => s.venue === 'street-cart');
-  eq(v1.map((s) => `${s.basePrice}/${s.baseCost}/${s.cookSec}`).join(' '), '8/32/2.5 22/160/3.5 180/2800/4.5 1500/32000/5', 'BALANCE §2 V1 values (T15)');
+  eq(v1.map((s) => `${s.basePrice}/${s.baseCost}/${s.cookSec}`).join(' '), '10/32/2.5 30/160/3.5 120/250/3.5 400/700/4', 'BALANCE §2 V1 values (T22)');
 });
 
 function validateLayout(v: VenueDef): void {

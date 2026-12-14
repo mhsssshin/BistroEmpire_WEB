@@ -24,14 +24,14 @@ function fiveStarV1(): { w: World; save: SaveV1; progress: Progress } {
 test('venues: five venues, fees grow, multipliers 1/4/16/65/250, menus differ', () => {
   eq(VENUES.length, 5);
   deepEq(VENUES.map((v) => v.priceMult), [1, 4, 16, 65, 250]);
-  deepEq(VENUES.map((v) => v.franchiseFee), [0, 100_000, 400_000, 1_600_000, 6_500_000]);
+  deepEq(VENUES.map((v) => v.franchiseFee), [0, 20_000, 40_000, 240_000, 1_625_000]);
   eq(new Set(VENUES.flatMap((v) => v.stations)).size, 20);
   eq(new Set(VENUES.map((v) => v.layout.map.join('|'))).size, 5, 'each venue has its own layout');
 });
 
 test('venues: open needs five stars and the fee; resets cash to seed cash, keeps gems / GS; royalty starts', () => {
   const { w, save, progress } = fiveStarV1();
-  w.state.cash = 99_999;
+  w.state.cash = VENUES[1]!.franchiseFee - 1;
   eq(openCheck(w, save)!.ok, false);
   eq(openCheck(w, save)!.needCash, true);
   w.state.cash = 150_000; w.state.gems = 42;
@@ -42,7 +42,7 @@ test('venues: open needs five stars and the fee; resets cash to seed cash, keeps
   eq(next.id, 'corner-diner');
   eq(w.venueDef!.id, 'corner-diner');
   eq(w.state.cash, next.seedCash, 'cash reset to seed cash');
-  eq(next.seedCash, 3 * 30 * 4, 'BALANCE §2 seed cash: 3 × first pad × costMult');
+  eq(next.seedCash, 3 * 30 * next.costMult, 'BALANCE §2 seed cash: 3 × first pad × costMult (T22: costMult 16)');
   eq(w.state.gems, 42); eq(w.state.goldenStars, gs);
   eq(save.currentVenue, 'corner-diner');
   eq(save.venues['street-cart']!.stars, 5);

@@ -88,7 +88,7 @@ test('save: NaN/Infinity/wrong-type fields become finite defaults or clamped val
 
 test('save: a pad payment above the price is clamped to the price', () => {
   const s = sanitize({ v: 1, venues: { 'street-cart': { padPaid: { 'v1-pad-table-3': 9999 } } } }, new FakeClock(NOW));
-  deepEq(s.venues['street-cart']!.padPaid, { 'v1-pad-table-3': 150 });
+  deepEq(s.venues['street-cart']!.padPaid, { 'v1-pad-table-3': 100 });
 });
 
 test('save: timestamps from the future are pulled back to now (clock tamper)', () => {

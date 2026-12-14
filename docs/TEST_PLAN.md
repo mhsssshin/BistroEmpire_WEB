@@ -11,7 +11,8 @@ Four layers, all runnable headless in a sandbox (each command chunkable to < 2 m
 | Bench | `npm run bench` | Venue 5 worst case | console + `tests/bench-report.json` |
 
 Chunking: `ONLY='^E0[1-5]' REPORT=/tmp/e2e-a.json npm run test:e2e`; merge reports with `node tests/e2e/merge.mjs`.
-Balance: `BOTS=good VENUES=1 SEEDS=10 npm run balance`.
+Balance: `BOTS=good SEEDS=10 npm run balance` (V1 sessions + full V1→V5 games, T22; `GAME=0` skips the game rows,
+`GAME_SEEDS` sets their count).
 
 ## 1. Sim / unit tests (minimum set)
 | File | Covers |

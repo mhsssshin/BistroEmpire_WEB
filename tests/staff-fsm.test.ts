@@ -202,7 +202,7 @@ test('staff panel model: first hire points at its pad, chefs wait for their stat
   w.state.cash = 5000;
   let rows = staffModel(w);
   deepEq(rows.map((r) => [r.role, r.count, r.cap, r.hire.reason]), [['chef', 0, 4, 'pad'], ['runner', 0, 6, 'pad'], ['cashier', 0, 3, 'pad']]);
-  deepEq(rows[1]!.pad, { id: 'v1-pad-runner-1', cost: 800 });
+  deepEq(rows[1]!.pad, { id: 'v1-pad-runner-1', cost: 400 });
   w.state.venue!.hires = { chef: 1, runner: 1, cashier: 0 };
   w.state.cash = 9000;
   rows = staffModel(w);

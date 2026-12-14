@@ -8,10 +8,10 @@ interface SlotNumbers { basePrice: number; baseCost: number; cookSec: number; ea
  * and cook 3.5 s). eatSec and orderWeight
  * are (tune). */
 const SLOTS: [SlotNumbers, SlotNumbers, SlotNumbers, SlotNumbers] = [
-  { basePrice: 8, baseCost: 32, cookSec: 2.5, eatSec: 4, orderWeight: 1 },
-  { basePrice: 22, baseCost: 160, cookSec: 3.5, eatSec: 5, orderWeight: 1 },
-  { basePrice: 180, baseCost: 2800, cookSec: 4.5, eatSec: 3, orderWeight: 1 },
-  { basePrice: 1500, baseCost: 32000, cookSec: 5.0, eatSec: 4, orderWeight: 1 },
+  { basePrice: 10, baseCost: 32, cookSec: 2.5, eatSec: 4, orderWeight: 1 },
+  { basePrice: 30, baseCost: 160, cookSec: 3.5, eatSec: 5, orderWeight: 1 },
+  { basePrice: 120, baseCost: 250, cookSec: 3.5, eatSec: 3, orderWeight: 1 },
+  { basePrice: 400, baseCost: 700, cookSec: 4.0, eatSec: 4, orderWeight: 1 },
 ];
 
 const MENUS: Record<VenueId, [string, string, string, string]> = {

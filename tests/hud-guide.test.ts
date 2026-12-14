@@ -26,7 +26,7 @@ test('guide: goal line and arrow follow the tutorial; after it, the cheapest ava
   for (const g of ['Cook at the grill', 'Serve the waiting customer', 'Collect the cash']) assert(seen.has(g), `missing goal "${g}"`);
   assert([...seen].some((g) => /^Next: New table · \$\d+/.test(g)), 'pad goal with remaining price');
   eq(arrowTarget(w), null, 'arrow gone after step 4');
-  eq(nextGoal(w), 'Next: New table · $150', 'cheapest available pad after the tutorial');
+  eq(nextGoal(w), 'Next: New table · $100', 'cheapest available pad after the tutorial');
   for (const g of seen) assert(!/NaN|undefined|\{/.test(g), `bad goal text ${g}`);
 });
 

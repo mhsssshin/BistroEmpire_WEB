@@ -2,7 +2,8 @@
 
 - **Milestone:** M3
 - **Depends on:** T21
-- **Status:** todo
+- **Status:** in progress — full-game harness and retune merged; B4 (good median), B13 (casual), B14 (delivery),
+  B7 V3 open, B8/B12 need T23 (see BALANCE §4 T22 note)
 
 ## Goal
 Tune all five venues and the meta systems to the BALANCE targets.
