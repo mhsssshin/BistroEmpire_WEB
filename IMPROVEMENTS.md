@@ -21,4 +21,6 @@ _아직 등록된 항목이 없습니다._
 
 ## ✅ 반영 완료 (Done)
 
+- **[P1] 보상형 광고 5종 (T23)** — Boost·Cash Investor·Offline 2×·Daily Free Gems·Crate 광고를 AdFlow 하나로 구현. 광고 버튼과 대안 버튼이 같은 크기·폰트·색(E05 ±1 px), adFinished에서만 지급(E08/E26), 쿨타임·일일 5회·튜토리얼 전 미노출(E06). 커밋 4f6f0e6. (반영 2026-12-14)
+
 - **[P1] 구현 착수 — 저장소에 게임 코드 0줄 (M0 미착수)** — T01–T03 구현: 빈 지점이 약 50 ms에 `gameplayStart`, `npm test` 44/44, `test:e2e` E00·E00b·E00c·E01·E08a·E18·E20 통과, `npm run release` 통과. 커밋 404ccb3 (T01), e381bcb (T02), 5091944 (T03). (반영 2026-12-13)

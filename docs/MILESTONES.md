@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: T22 part 1 merged (full-game bots, V1–V5 pacing; B4/B13/B14/B7-V3 open, B8/B12 need T23). Next: T23, then close T22. Last plan update: 2026-12-13.
+Status: T23 merged (five rewarded placements). Next: close T22 (B4/B7-V3/B8/B12/B13/B14), then T24. Last plan update: 2026-12-14.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -46,7 +46,7 @@ Status: T22 part 1 merged (full-game bots, V1–V5 pacing; B4/B13/B14/B7-V3 open
 - [ ] [T22 Balance pass: full game](tasks/T22-balance-full.md)
 
 ## M4 SDK & Monetization
-- [ ] [T23 AdFlow and the five rewarded placements](tasks/T23-rewarded.md)
+- [x] [T23 AdFlow and the five rewarded placements](tasks/T23-rewarded.md) (4f6f0e6)
 - [ ] [T24 Midgame pacing, lifecycle events, ads-unavailable paths](tasks/T24-midgame-lifecycle.md)
 - [ ] [T25 Determinism, responsive and performance suites](tasks/T25-suites.md)
 
