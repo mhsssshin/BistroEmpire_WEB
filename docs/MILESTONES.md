@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3 and M4 done (T22 closed with the targets relaxed on 2026-12-15). Next: T26. Last plan update: 2026-12-14.
+Status: M3 and M4 done (T22 closed with the targets relaxed on 2026-12-15). Next: T27. Last plan update: 2026-12-15.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -51,7 +51,7 @@ Status: M3 and M4 done (T22 closed with the targets relaxed on 2026-12-15). Next
 - [x] [T25 Determinism, responsive and performance suites](tasks/T25-suites.md) (761f80f)
 
 ## M5 Polish & Art
-- [ ] [T26 Art pass and venue identity](tasks/T26-art.md)
+- [x] [T26 Art pass and venue identity](tasks/T26-art.md) (abaac2b)
 - [ ] [T27 UX polish and mobile](tasks/T27-ux-mobile.md)
 
 ## M6 Release
