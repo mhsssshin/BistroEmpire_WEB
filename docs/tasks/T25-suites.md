@@ -2,7 +2,7 @@
 
 - **Milestone:** M4
 - **Depends on:** T24
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Prove frame-rate independence, readability at all CrazyGames sizes, and the performance budgets.
@@ -17,8 +17,8 @@ Prove frame-rate independence, readability at all CrazyGames sizes, and the perf
 - `npm run bench` + 10-min soak with FPS/memory log
 
 ## Acceptance criteria
-- [ ] All suites green; screenshots in docs/screens/ reviewed
-- [ ] Budgets in AGENTS §4 met and recorded in QA_CHECKLIST
+- [x] All suites green; screenshots in docs/screens/ reviewed
+- [x] Budgets in AGENTS §4 met and recorded in QA_CHECKLIST
 
 ## Tests to add or update
 - tests/determinism.test.ts

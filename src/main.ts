@@ -99,6 +99,8 @@ async function boot(): Promise<void> {
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
   let renderTime = 0, activeTicks = 0;
+  /** Test mode only (E28): script + render ms of each frame (HUD, panels, audio, canvas). */
+  const frameLog: number[] | null = flags.test ? [] : null;
   // First session only (no tutorial done in the loaded save): no rewarded offers in its first 120 s (AGENTS §5.4).
   const firstSession = !save.tutorial.done;
   const engine = new Engine(
@@ -112,6 +114,7 @@ async function boot(): Promise<void> {
         world.tick(intent);
       },
       render: (alpha, dt) => {
+        const r0 = frameLog ? performance.now() : 0;
         renderTime += dt;
         rate.sample(world.tickCount, world.state.stats.cashCollected);
         hud.update({ cash: world.state.cash, gems: world.state.gems, perSec: rate.perSec, stars: world.state.venue?.stars ?? 0,
@@ -135,6 +138,7 @@ async function boot(): Promise<void> {
         rushBanner.update(world);
         renderer.render(world, alpha, renderTime, CLEAR, dt);
         joystick.update(input.joystick, stage.cssW);
+        if (frameLog) { frameLog.push(performance.now() - r0); if (frameLog.length > 4000) frameLog.splice(0, 2000); }
       },
     },
     flags.manual,
@@ -372,7 +376,7 @@ async function boot(): Promise<void> {
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
   Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress,
-    offline: offlineCtl, offlineAmount: offline.amount, flow, investor: investorCtl });
+    offline: offlineCtl, offlineAmount: offline.amount, flow, investor: investorCtl, frameLog });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.

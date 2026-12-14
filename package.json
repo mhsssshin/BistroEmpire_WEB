@@ -13,7 +13,7 @@
     "test": "node tests/run.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
     "balance": "node scripts/balance.mjs",
-    "bench": "node scripts/not_yet.mjs bench T25",
+    "bench": "node scripts/bench.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
     "covers": "node scripts/not_yet.mjs covers T29",
     "preview:record": "node scripts/not_yet.mjs preview:record T29"

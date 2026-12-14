@@ -22,9 +22,9 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release (v0.1.0: 3 files, 20 KB) · E19 later |
 | A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
 | A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ⬜ / ⏳ |
-| A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ⬜ / ⏳ |
+| A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ✅ bench + E28 on the dev laptop (T25) / ⏳ device |
 | A5 | Mouse, keyboard and touch supported | E03, E13 | ✅ E03 (keys, mouse drag), E13 (CDP touch joystick) |
-| A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ⬜ / ⏳ |
+| A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ✅ E14, E15 (T25) / ⏳ portal |
 | A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ✅ E13 (`device=mobile` on; desktop off until a real touch) · 👁 `core/InputManager.ts` |
 | A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
 | A9 | iOS AudioContext resumed on `touchend`/click | code review; device | 👁 `app/audioWiring.ts` unlock on pointerdown/touchend/click/keydown (T14) / ⏳ device |
@@ -36,11 +36,11 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## B. Gameplay & quality
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| B1 | Readable at DPR 1 at all 10 sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) | E14 + 👁 screens | ⬜ |
-| B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ✅ player-determinism.test (movement, per-tick hash replay); re-run as agents land |
+| B1 | Readable at DPR 1 at all 10 sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) | E14 + 👁 screens | ✅ E14: HUD/tabs inside and apart, text ≥ 18 px, 5 panels + pause + investor inside at all 10 sizes · 👁 `t25_size_*.png` (T25) |
+| B2 | Consistent at 144/165 Hz (and 30/60/240) | determinism suite | ✅ determinism.test (V1 3-min good bot with purchases; V5 full staff + rush; 30/60/144/165/240 Hz, jitter, hitch), player-determinism.test (T25) |
 | B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ✅ i18n.test (4) · E11 · 👁 `t21_ko_hud_821x462.png`, `t21_ko_upgrades_821x462.png`, `t21_ko_staff_821x462.png` |
 | B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ✅ E03 (event.code, ZQSD, Escape inert, no scroll) |
-| B5 | Loads quickly, no errors or crashes | E01, E28 | ⬜ |
+| B5 | Loads quickly, no errors or crashes | E01, E28 | ✅ E01 (gameplayStart < 100 ms local), E28 soak no errors (T25) |
 | B6 | Original name, assets and content; no copyrighted brands | 👁 | ⬜ |
 | B7 | No custom fullscreen button | E19 | ⬜ |
 | B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
@@ -82,7 +82,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ✅ missions.test (5) · daily.test (4) · E29 · 👁 `t20_missions_1920x1080.png`, `t20_boost_821x462.png` |
 | D9 | Balance targets B1–B16 | balance-report.json | ⬜ T15: V1 B1–B5, B13–B16 ✅ (40 seeds, `tests/balance-report.json`); B6 ❌ (T22); B7–B12 pending |
 | D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ✅ save.test (late-game fixture, corrupt raws), E17 |
-| D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ⬜ |
+| D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ✅ bench V5 worst case p95 0.24 ms/tick (`tests/bench-report.json`); E28 V3 soak frame p95 3.4 ms, fx peak 72/300, heap +0.6 MB (T25, dev laptop: Microsoft SQ3, Chromium) |
 | D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | 🟡 E23 (happytime on OPEN, progress 20%, context); E20 pending |
 
 ## E. Store & submission (portal, user's step)

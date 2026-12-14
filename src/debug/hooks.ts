@@ -50,6 +50,7 @@ export interface AppRefs {
   offline?: PauseController;
   offlineAmount?: number;
   flow?: AdFlow;
+  frameLog?: number[] | null;
   investor?: PauseController;
   progress?: Progress;
 }
@@ -231,6 +232,8 @@ export function installHooks(app: AppRefs): void {
         lastRewardedEnd: f ? f.lastRewardedEnd : null, adsWatched: app.save?.stats.adsWatched ?? 0,
         canvasButtons: document.querySelectorAll('#stage button, canvas button').length };
     },
+    /** Frame cost (E28): ms of script + canvas work per frame since the last call (the log is then cleared). */
+    frames() { const f = app.frameLog ?? []; const out = f.slice(); f.length = 0; return out; },
     /** Test mutator (E06): set the investor / crate ad timers, today's ad gems or the boost ticks. */
     adPatch(p: { investorReadyAt?: number; crateAdReadyAt?: number; adGemsUsed?: number; boostTicks?: number; gems?: number }) {
       const s = app.save, w = app.world;

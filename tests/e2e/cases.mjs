@@ -1538,6 +1538,113 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `${gp.length} gameplay events alternate (tabs, pause, 2 rewarded, blur/focus, 2 reviews + midgame, venue opening)`];
   },
+  async E14(env) { // T25: the 10 CrazyGames sizes at DPR 1 — HUD, tabs, every panel, pause menu and investor modal inside the viewport, HUD blocks do not overlap, text ≥ 18 px
+    const bad = [];
+    const SIZES = [[907, 510], [1216, 684], [1077, 606], [821, 462], [1366, 768], [1920, 1080], [1536, 864], [1280, 720], [800, 450], [1080, 607]];
+    const p = await open(env, { query: `seed=31&clock=${Date.UTC(2026, 11, 14, 9)}`, viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    await adReady(p);
+    const layout = () => p.evaluate(() => {
+      const box = (e) => { if (!e || e.offsetParent === null && getComputedStyle(e).position !== 'fixed') return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+      const inside = (b) => b && b.l >= -0.5 && b.t >= -0.5 && b.r <= innerWidth + 0.5 && b.b <= innerHeight + 0.5;
+      const hit = (a, b) => a && b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+      const left = box(document.querySelector('.hud-left')), right = box(document.querySelector('.hud-right')), tabs = box(document.querySelector('.tabbar'));
+      // visible text nodes; the count bubble on the MISSIONS button is a badge, not text (13 px digit on a 44 px button)
+      const small = [...document.querySelectorAll('.hud-root *, .tabbar *')].filter((e) => e.offsetParent !== null && !e.classList.contains('hud-badge')
+        && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+        .map((e) => parseFloat(getComputedStyle(e).fontSize)).filter((f) => f < 18);
+      return { vw: innerWidth, vh: innerHeight, inside: [left, right, tabs].every(inside), overlap: hit(left, right) || hit(left, tabs) || hit(right, tabs), small: small.length };
+    });
+    const cardIn = (sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return 'missing'; const r = e.getBoundingClientRect();
+      return r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 ? 'ok' : `out ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`; }, sel);
+    for (const [w, h] of SIZES) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(120);
+      const l = await layout();
+      if (!l.inside || l.overlap || l.small) bad.push(`${w}x${h} HUD ${JSON.stringify(l)}`);
+      await p.screenshot({ path: `docs/screens/t25_size_${w}x${h}.png` });
+      for (const [k, id] of [['Digit1', 'upgrades'], ['Digit2', 'staff'], ['Digit3', 'cards'], ['Digit4', 'boost'], ['Digit5', 'venues']]) {
+        await p.keyboard.press(k); await p.waitForTimeout(50);
+        const c = await cardIn(`#panel-${id} .panel-card`);
+        if (c !== 'ok') bad.push(`${w}x${h} ${id} ${c}`);
+      }
+      await p.keyboard.press('Digit5'); await p.waitForTimeout(40);
+      await p.keyboard.press('KeyP'); await p.waitForTimeout(50);
+      const pm = await cardIn('#pause-menu .modal-card');
+      if (pm !== 'ok') bad.push(`${w}x${h} pause ${pm}`);
+      await p.keyboard.press('KeyP'); await p.waitForTimeout(40);
+      await p.click('#hud-investor'); await p.waitForTimeout(50);
+      const im = await cardIn('#investor-modal .modal-card');
+      if (im !== 'ok') bad.push(`${w}x${h} investor ${im}`);
+      await p.click('#investor-modal .inv-no'); await p.waitForTimeout(40);
+      await p.evaluate(() => window.__be.adPatch({ investorReadyAt: 0 })); await p.evaluate(() => window.__be.step(1)); await p.waitForTimeout(60);
+    }
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `10 sizes: HUD/tabs inside and apart, text ≥ 18 px, 5 panels + pause + investor inside; screens t25_size_*`];
+  },
+  async E15(env) { // T25: inside a CrazyGames-style iframe (907×510) resized after load — no errors, 16:9 letterbox follows
+    const bad = [];
+    const ctx = await env.browser.newContext({ viewport: { width: 1300, height: 760 } });
+    await ctx.route('https://sdk.crazygames.com/**', (r) => r.abort());
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await p.goto(`${env.base}/index.html?nosdk=1`);
+    await p.setContent(`<body style="margin:0;background:#333"><iframe id="g" src="${env.base}/index.html?test=1&nosdk=1&adfast=1" width="907" height="510" style="border:0" allow="autoplay"></iframe></body>`);
+    const frame = async () => { for (let i = 0; i < 50; i++) { const f = p.frames().find((x) => x.url().includes('test=1')); if (f) return f; await p.waitForTimeout(100); } return null; };
+    const f = await frame();
+    if (!f) return [false, 'no game frame'];
+    await f.waitForFunction(() => window.__be && window.__be.state().phase === 'playing', null, { timeout: 10000 });
+    const frameBox = () => f.evaluate(() => { const r = document.getElementById('frame').getBoundingClientRect(); return { w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
+    let b = await frameBox();
+    const ok = (b) => Math.abs(b.w / b.h - 16 / 9) < 0.02 && b.w <= b.vw + 0.5 && b.h <= b.vh + 0.5 && (Math.abs(b.w - b.vw) < 1 || Math.abs(b.h - b.vh) < 1);
+    if (!ok(b)) bad.push('907x510 ' + JSON.stringify(b));
+    await p.evaluate(() => { const g = document.getElementById('g'); g.width = '1216'; g.height = '684'; });
+    await p.waitForTimeout(300);
+    b = await frameBox();
+    if (!ok(b) || b.vw !== 1216) bad.push('after resize ' + JSON.stringify(b));
+    await p.evaluate(() => { const g = document.getElementById('g'); g.width = '800'; g.height = '600'; });
+    await p.waitForTimeout(300);
+    b = await frameBox();
+    if (!ok(b)) bad.push('800x600 letterbox ' + JSON.stringify(b));
+    await p.screenshot({ path: 'docs/screens/t25_iframe_800x600.png' });
+    bad.push(...errs);
+    await ctx.close();
+    return [bad.length === 0, bad.join('; ') || '907×510 → 1216×684 → 800×600 (letterboxed) in an iframe, no errors'];
+  },
+  async E28(env) { // T25: soak — 10 sim-minutes at Venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, heap growth < 20 MB, frame p95 ≤ 8 ms
+    const bad = [];
+    const p = await open(env, { query: `seed=33&clock=${Date.UTC(2026, 11, 14, 9)}`, viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    const cdp = await p.ctx.newCDPSession(p);
+    await cdp.send('Performance.enable');
+    const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); const m = await cdp.send('Performance.getMetrics'); return m.metrics.find((x) => x.name === 'JSHeapUsedSize').value / 2 ** 20; };
+    await p.evaluate(() => window.__be.stage({ venue: 'night-market', chefs: 4, runners: 6, cashiers: 3, tables: 6, intervalSec: 2 }));
+    for (let i = 0; i < 6; i++) { await p.evaluate(() => window.__be.step(600)); await p.waitForTimeout(100); }   // warm-up 1 min
+    const h0 = await heap();
+    await p.evaluate(() => window.__be.frames());
+    const frames = [];
+    for (let i = 0; i < 60; i++) {                                         // 10 sim-minutes, rendered between steps
+      if (i % 18 === 0) await p.evaluate((k) => window.__be.rush(k), i % 36 ? 'vip-critic' : 'lunch-rush');
+      await p.evaluate(() => window.__be.step(600));
+      await p.waitForTimeout(120);
+      frames.push(...(await p.evaluate(() => window.__be.frames())));
+    }
+    const h1 = await heap();
+    const k = await be(p, () => window.__be.kitchen());
+    frames.sort((a, b) => a - b);
+    const p95 = frames[Math.ceil(frames.length * 0.95) - 1] ?? NaN;
+    if (!(k.fxPeak <= 300)) bad.push('particles ' + k.fxPeak);
+    if (h1 - h0 > 20) bad.push(`heap +${(h1 - h0).toFixed(1)} MB`);
+    if (!(p95 <= 8)) bad.push(`frame p95 ${p95.toFixed(2)} ms`);
+    if (frames.length < 100) bad.push('few frames ' + frames.length);
+    if (!(k.stats.served > 100)) bad.push('venue idle ' + k.stats.served);
+    await p.screenshot({ path: 'docs/screens/t25_soak_v3_1280x720.png' });
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `10 sim-min V3 full staff + 4 rushes: served ${k.stats.served}, fx peak ${k.fxPeak}/300, heap ${h0.toFixed(1)} → ${h1.toFixed(1)} MB, frame p95 ${p95.toFixed(2)} ms (${frames.length} frames)`];
+  },
 };
 
 /** gameplayStart / gameplayStop strictly alternate, starting with gameplayStart. */

@@ -225,7 +225,7 @@ html, body {
 .cal-ok { position: absolute; top: 0.1em; right: 0.3em; color: #3f8a2a; font-weight: 900; }
 .hud-missions { position: relative; font-size: max(20px, calc(26px * var(--ui-scale, 1))); }
 .hud-badge { position: absolute; top: -0.25em; right: -0.25em; min-width: 1.3em; height: 1.3em; border-radius: 1em; background: #e5533d;
-  color: #fff; font-size: 0.55em; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  color: #fff; font-size: 0.65em; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 .hud-badge.hidden, .hud-boost.hidden, .hud-investor.hidden { display: none; }
 .hud-boost { color: #ffd166; font-weight: 900; }
 .boost-ic { display: flex; align-items: center; justify-content: center; font-size: 1.6em; }

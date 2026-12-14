@@ -48,6 +48,7 @@ Balance: `BOTS=good SEEDS=10 npm run balance` (V1 sessions + full V1→V5 games,
 | juice.test.ts | (T14) shared particle pool ≤ 300 under event floods; overshoot spring |
 | i18n.test.ts | (T21) key parity EN/KO (English-only `.one` plural forms) and identical placeholders; locale pick: setting > SDK locale (`ko-*` → ko, `en`, `fr-FR`, empty, `kok-IN` → en); interpolation, plural, English fallback logged once, unknown code → English; lint: no text literals in `ui/`, `app/`, `main.ts` (textContent/title literals, HTML text, aria-label, fillText) |
 | format.test.ts | number formatting boundaries |
+| determinism.test.ts | (T25) recorded Venue 1 3-min good-bot session (moves + logged purchase commands) and Venue 5 2-min session (all pads, full upgraded staff, Lunch Rush) replay through the real Engine with identical per-tick hashes at 30/60/144/165/240 Hz, 50–200 Hz jitter and a 0.3 s hitch |
 
 ## 2. Determinism
 - Record a 3-minute input log (scripted autopilot, purchases included) on Venue 1 and a 2-minute one on Venue 5 with full
@@ -85,8 +86,8 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E11 | (T21) Locale via the browser/SDK locale: `en-US`, `fr-FR` → English, `ko-KR` → Korean (`<html lang>`, tabs, HUD goal); Korean at 821×462: no button overflow or wrapped label in the HUD, the 5 tabs, the tab bar inside the viewport, each panel and MISSIONS; pause-menu toggle → English live (no reload), saved, kept on reload under `ko-KR`. Screens `t21_ko_hud_821x462`, `t21_ko_upgrades_821x462`, `t21_ko_staff_821x462`, `t21_ko_cards_821x462`, `t21_ko_missions_821x462` |
 | E12 | Mute: HUD + M; `?muteAudio=true` cannot be overridden; persisted; audio muted only between adStarted and adFinished |
 | E13 | Mobile 800×450 with `device.type=mobile` (`?device=mobile`): joystick works via CDP touch (T05, `t05_joystick_800x450.png`); desktop gets it only after a real touch; tabs ≥ 44 px, nothing off-screen (T08/T27) |
-| E14 | 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |
-| E15 | Inside a CrazyGames-style iframe (907×510) resized after load: no errors, layout correct |
+| E14 | (T25) 10 CrazyGames sizes (907×510, 1216×684, 1077×606, 821×462, 1366×768, 1920×1080, 1536×864, 1280×720, 800×450, 1080×607) at DPR 1: HUD, tabs, open panels and every modal inside the viewport, no overlaps (bounding-box check), screenshots saved |
+| E15 | (T25) Inside a CrazyGames-style iframe (907×510) resized after load (1216×684, 800×600): no errors, 16:9 letterbox follows. Screen `t25_iframe_800x600` |
 | E16 | (T08) Pause menu via `P` and ‖: ticks frozen, Escape does nothing, Resume/✕ resume; lifecycle `gameplayStop, gameplayStart` ×2; `M` and the HUD button mute, saved; `?muteAudio=true` cannot be overridden; screenshot `t08_pause_1280x720.png` |
 | E17 | (T09) Save/reload: pad unlock → `data.setItem`; reload restores cash, pads, partial pad payment, tables, tutorial, mute; corrupt stored save → raw kept under the backup key, fresh start, no errors |
 | E17b | (T09) Real SDK v3 in local mode (network): `data.setItem` in the call log after a pad unlock, stored save contains the pad |
@@ -104,12 +105,14 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E26 | (T23) Every rewarded reward pays and shows a confirmation (toast for cash / boost / gems, crate reveal), counted in `stats.adsWatched` and saved at once |
 | E27 | (T24) Lifecycle pairing over a scripted 5-minute session (tabs, pause, 2 rewarded, blur/focus, reviews + midgame, venue opening): never two gameplayStart or two gameplayStop in a row |
 | E29 | (T20) Daily missions + login calendar by local date: day 1 → 3 missions + ◆10 toast; `__be.missionPatch` finishes one → HUD badge 1 → panel (a break) → CLAIM pays and saves, badge clears; calendar 7 days, 25 achievements; BOOST tab (`4`): 3 × 15◆ → 15 min cap, then disabled with the 10-min note, HUD pill; Michelin ◆100 → Lv1; next date: new missions + login day 2 crate; clock back: nothing re-granted. Screens `t20_missions_821x462`, `t20_missions_1920x1080`, `t20_boost_821x462`, `t20_boost_1920x1080` |
-| E28 | Soak 10 min at venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, JS heap growth < 20 MB, frame time p95 logged |
+| E28 | (T25) Soak 10 min at venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, JS heap growth < 20 MB, frame time p95 logged |
 
 ## 5. Performance
-- `npm run bench`: Venue 5, all stations Lv 100, full staff, rush active, max customers; 3,600 ticks.
-  Pass: sim p95 ≤ 2 ms/tick on the dev laptop; record machine in the report.
-- Render budget checked in E28 (Chromium, 1280×720, DPR 1): p95 frame ≤ 8 ms of script+render time (Performance API).
+- `npm run bench` (`tests/bench/bench.ts`, T25): Venue 5, all stations Lv 100, full upgraded staff, rush active, arrivals
+  every 1 s up to the venue's max customers; 3,600 ticks after a 600-tick warm-up.
+  Pass: sim p95 ≤ 2 ms/tick on the dev laptop; machine recorded in `tests/bench-report.json`.
+- Render budget checked in E28 (Chromium, 1280×720, DPR 1): p95 frame ≤ 8 ms of script+render time (`__be.frames()`:
+  `performance.now()` around each render callback in test mode; heap via CDP after a forced GC).
 - Chromebook 4 GB and Safari/iOS are ⏳ manual checks (QA_CHECKLIST).
 
 ## 6. Visual review
