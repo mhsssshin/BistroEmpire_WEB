@@ -27,19 +27,23 @@ const TARGET = () => {
   return { px: pl.x, py: pl.y, tx: v.size.w / 2, ty: 5.5 };   // staffed venues: stroll the dining room
 };
 
+// Staged venues start from a fresh venue save (seed cash, no income history): give them a believable balance for that
+// stage of the game and 30 s of play before the first frame, so the HUD's cash and $/s (a 30 s average) look lived-in.
+const WARM = 1800;
+
 const SEGMENTS = {
   cart: { frames: 150, setup: async (p, play) => { await play(420); } },
   staffed: { frames: 120, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2 }); window.__be.teleport(9.5, 5.5); });
-    await play(600); await p.evaluate(() => window.__be.rush('lunch-rush')); await play(30);
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2 }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(1250); });
+    await play(WARM); await p.evaluate(() => window.__be.rush('lunch-rush')); await play(30);
   } },
   night: { frames: 120, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2, venue: 'night-market' }); window.__be.teleport(9.5, 5.5); });
-    await play(600); await p.evaluate(() => window.__be.rush('vip-critic')); await play(60);
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2, venue: 'night-market' }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(86400); });
+    await play(WARM); await p.evaluate(() => window.__be.rush('vip-critic')); await play(60);
   } },
   skyline: { frames: 150, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 3, cashiers: 2, tables: 6, intervalSec: 1.5, venue: 'skyline-bistro' }); window.__be.teleport(9.5, 5.5); });
-    await play(720);
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 3, cashiers: 2, tables: 6, intervalSec: 1.5, venue: 'skyline-bistro' }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(2.4e6); });
+    await play(WARM);
   } },
 };
 
