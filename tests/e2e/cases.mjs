@@ -1323,7 +1323,7 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || 'investor (3), boost (2), daily gems (2), crate (2), offline (2): equal boxes/fonts/colours, ▶ Ad + reward, none during play'];
   },
-  async E06(env) { // T23: gates — none before the tutorial/120 s; daily gems 5/5 cap with note; crate ad timer; boost ad off while > 10 min; investor badge hidden in cooldown
+  async E06(env) { // T23: gates — none before the tutorial/120 s; daily gems 5/5 cap with note; crate ad timer; boost ad off while > 10 min; investor badge hidden in its 600 s cooldown (T22)
     const bad = [];
     const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
     const p = await open(env, { query: `seed=12&clock=${T0}`, viewport: { width: 821, height: 462 } });
@@ -1368,14 +1368,14 @@ export const cases = {
     await watchAd(p, '#investor-modal .inv-ad');
     a = await ao();
     if (a.badge || a.investorOpen) bad.push('badge visible in cooldown');
-    await p.evaluate((t) => window.__be.setClock(t + 299e3), (await state(p)).now); await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(80);
-    if ((await ao()).badge) bad.push('badge before 300 s');
+    await p.evaluate((t) => window.__be.setClock(t + 599e3), (await state(p)).now); await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(80);
+    if ((await ao()).badge) bad.push('badge before the 600 s cooldown');
     await p.evaluate((t) => window.__be.setClock(t + 2e3), (await state(p)).now); await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(80);
     a = await ao();
     if (!a.badge) bad.push('badge not back after the cooldown ' + JSON.stringify([a.state.investor, a.investorAmount, (await state(p)).now]));
     bad.push(...p.errs);
     await p.ctx.close();
-    return [bad.length === 0, bad.join('; ') || 'no offers before the tutorial; daily gems 5/5 + note; boost ad off > 10 min with timer; crate 2 h timer; investor hidden 300 s'];
+    return [bad.length === 0, bad.join('; ') || 'no offers before the tutorial; daily gems 5/5 + note; boost ad off > 10 min with timer; crate 2 h timer; investor hidden 600 s'];
   },
   async E08(env) { // T23: ?adfail=1 — rewarded → spinner gone, inline "Ad unavailable — try again later", no reward, game resumes
     const bad = [];

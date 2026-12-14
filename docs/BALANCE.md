@@ -50,7 +50,7 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 | Golden Stars | +1 per star (max 25), each +10% global | `0.10` (tune) |
 | Royalty | `0.05 × autoIncomeAtLeave` per past venue, online and offline | 5% (tune) |
 | Offline | `clamp(away, 0, cap) × (autoIncomePerSec × offlineRate + royaltyPerSec)`, 0 if away < 300 s | rate 0.10, cap 8 h (+ Night Owl hours) (tune); T18 `sim/offline.ts` |
-| Investor (rewarded) | `5 × 60 × baseIncomePerSec × (1 + luckyCoin)`, **boost excluded** | 5 min, cooldown 300 s (tune) |
+| Investor (rewarded) | `5 × 60 × baseIncomePerSec × (1 + luckyCoin)`, **boost excluded** | 5 min, cooldown 600 s (tune; T22: 300 s gave admax 7.4 rewarded ads / 15 min, above B12) |
 | Boost (rewarded/15◆) | ×2 profit and move speed, +5 min, cap 15 min, ad only if remaining ≤ 10 min | PRD + R4 |
 | Daily gems (rewarded) | +25◆, 5/day | PRD |
 | Crate | free every 4 h, ad every 2 h, 30◆ any time; 70/25/5 | PRD v1.1 |
@@ -203,6 +203,22 @@ runners carry at once; seats 48%), B7 V3 casual 2.1×. Raising station cost grow
 but broke B6 V3–V5 and the casual gaps; lowering V3 costs broke B6 V3. These need a structural change (more,
 cheaper V3/V4 pads; a slower delivery stage) or a target change agreed with the user, and are revisited with B8/B12
 after T23's rewarded placements.
+
+T22 part 2 (after T23): **admax** plays the full game through the real `app/AdFlow` (every rewarded offer the moment it
+is enabled — boost, investor, daily gems, crate; ads finish at once and take no active time; the fake wall clock
+follows sim time) and **noad** is the good bot (it never watches ads, so ads unavailable changes nothing). B12 is the
+whole-game rate of rewarded ads per 15 active minutes after minute 2 (a first 15-min session alone is ≈ 12: the boost
+fills to 15 min, 5 daily gem ads and the first crate ad are all available at once). With the investor cooldown at
+300 s admax watched 7.4 / 15 min (boost every 5 min + investor every 5 min), so the cooldown is now **600 s** (tune).
+The Bottleneck Hint shows "Need more tables" only while a table pad is left to buy (with every table open it pointed
+at nothing the player can do). Result (40 seeds, 2026-12-14): **B8** admax 0.84 / 0.85 / 0.81 / 0.64 / 0.59× good
+(pass, ≥ 0.45×), **B12** p50 5.7 ads / 15 min (pass, 3–6), B16 admax max cash 4.2e8; every other row as in part 1.
+**Still open (4 rows, unchanged):** B4 good gap median 17 s, B13 casual max gap 277 s (V3/V4 ★3 → ★4 level steps),
+B14 delivery 5.9% (seats 48%: the good bot follows the HUD star goals, which never ask for tables, and stays at 2–3
+tables; the player carries most dishes), B7 V3 casual 2.1×. Tried in part 2 without success: runner speed 2.6 → 2.0
+(food share unchanged), station baseCost ×1.35 (B4 median 19 s but V3–V5 1.5–2× too long), tables in the ★2/★4
+goals (seats 44%, B7 V3 2.4×). These need a target change agreed with the user or a structural redesign of the
+mid-venue economy; they do not block M4.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.

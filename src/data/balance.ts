@@ -42,7 +42,7 @@ export const balance = {
   royaltyRate: 0.05,
   offline: { rate: 0.10, minSec: 300, capHours: 8 },
   boost: { mult: 2, minutesPerGrant: 5, capMinutes: 15, adAllowedWhenRemainingMinutesAtMost: 10, gemCost: 15 },
-  investor: { minutesOfBaseIncome: 5, cooldownSec: 300, gemCost: 20 },
+  investor: { minutesOfBaseIncome: 5, cooldownSec: 600, gemCost: 20 },
   dailyGems: { amount: 25, perDay: 5 },
   /** Non-ad gem income (T20, BALANCE B9): every venue star; missions, achievements, login days carry their own. */
   gems: { perStar: 2 },

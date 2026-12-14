@@ -3,8 +3,8 @@
 //   session (V1, MINUTES): B1–B3, B5, B10, B11, B15, perf — the onboarding venue and the offline return;
 //   game (V1 → V5, T22): B4, B6, B7, B9, B13, B14, B16 — venue times, cadence, gems over the whole game.
 // Env: BOTS=casual,good  SEEDS=40 (sessions)  GAME_SEEDS=<SEEDS>  GAME=0 (skip the game rows)  MINUTES=30  FROM=<seed>
-// REPORT=<path>. admax / noad: until the rewarded placements exist (T23) noad plays exactly like good (no ads either
-// way), so its rows reuse the good runs; admax rows (B8, B12) are pending T23.
+// REPORT=<path>. admax (T23): good + every rewarded offer through the real AdFlow — game rows only (B8, B12, B16).
+// noad: good never watches ads (ads unavailable changes nothing for it), so B9's noad row reuses the good runs.
 import { writeFileSync } from 'fs';
 import { VENUE_1 } from '../../src/data/venues';
 import type { BotName } from './bots';
@@ -13,7 +13,7 @@ import { play } from './play';
 import { playGame, type GameRun } from './game';
 
 const env = (k: string, d: string) => process.env[k] ?? d;
-const BOTS = env('BOTS', 'casual,good').split(',') as BotName[];
+const BOTS = env('BOTS', 'casual,good,admax').split(',') as BotName[];
 const SEEDS = Number(env('SEEDS', '40'));
 const GAME_SEEDS = Number(env('GAME_SEEDS', String(SEEDS)));
 const FROM = Number(env('FROM', '0'));
@@ -40,6 +40,16 @@ function visitGaps(ts: number[], until: number): number[] {
   return g;
 }
 
+/** The longest gap between shopping visits in a game: seconds, and where the next purchase happened. */
+function longestGap(g: GameRun): string {
+  let best = 0, at = '';
+  for (let i = 1; i < g.purchases.length; i++) {
+    const d = g.purchases[i]! - g.purchases[i - 1]!;
+    if (d > best) { best = d; at = `${g.purchaseAt[i]} @${r1(g.purchases[i]! / 60)} min`; }
+  }
+  return `${r1(best)} s → ${at}`;
+}
+
 interface Row { id: string; bot: string; venue: number; target: string; value: string; pass: boolean | 'pending' }
 const rows: Row[] = [];
 const row = (id: string, bot: string, venue: number, target: string, value: string, pass: boolean | 'pending') =>
@@ -49,6 +59,7 @@ const started = Date.now();
 // ---------------------------------------------------------------- sessions (Venue 1)
 const sessions: Record<string, RunMetrics[]> = {};
 for (const bot of BOTS) {
+  if (bot === 'admax') continue;                          // the V1 session rows are the good bot's (no ads in them)
   const ms: RunMetrics[] = [];
   for (let s = FROM; s < FROM + SEEDS; s++) ms.push(play(bot, s, MINUTES, VENUE_1));
   sessions[bot] = ms;
@@ -83,8 +94,16 @@ const games: Record<string, GameRun[]> = {};
 if (GAME) {
   for (const bot of BOTS) {
     const gs: GameRun[] = [];
-    for (let s = FROM; s < FROM + GAME_SEEDS; s++) gs.push(playGame(bot, s, bot === 'casual' ? 420 : 300));
+    for (let s = FROM; s < FROM + GAME_SEEDS; s++) gs.push(await playGame(bot, s, bot === 'casual' ? 420 : 300));
     games[bot] = gs;
+    if (bot === 'admax') {
+      // B12: rewarded ads per 15 active minutes after minute 2 (whole game, per seed); B16 with every ad taken
+      const per15 = gs.map((g) => { const end = g.venueSec.reduce((a, b) => a + b, 0); return (g.ads.filter((t) => t >= 120).length / Math.max(1, end - 120)) * 900; });
+      const first = gs.map((g) => g.ads.filter((t) => t >= 120 && t < 1020).length);
+      row('B12', bot, 0, '3–6 rewarded ads per 15 min after minute 2 (p50)', `p10 ${r1(pct(per15, 10))}, p50 ${r1(median(per15))}, p90 ${r1(pct(per15, 90))} per 15 min; minutes 2–17: p50 ${median(first)}`, median(per15) >= 3 && median(per15) <= 6);
+      row('B16', bot, 0, 'whole game: cash finite and < 1e30', `max ${Math.max(...gs.map((g) => g.maxCash)).toExponential(2)}`, gs.every((g) => g.finite && g.maxCash < 1e30));
+      continue;
+    }
     const isGood = bot !== 'casual';
     // B4 / B13: shopping visits over the first 30 min of the game; the whole game for dead ends
     const g30 = gs.map((g) => visitGaps(g.purchases, 30 * 60));
@@ -108,7 +127,7 @@ if (GAME) {
         sh('kitchen') >= 0.1 && sh('food') >= 0.1 && sh('tables') >= 0.1);
       // B9 is a noad row: without ads noad plays exactly like good until T23, so its runs are these
       const gph = gs.map((g) => { const sec = (g.venueSec[0] ?? 0) + (g.venueSec[1] ?? 0) + (g.venueSec[2] ?? 0); return sec > 0 ? ((g.gems[0]! + (g.gems[1] ?? 0) + (g.gems[2] ?? 0)) / sec) * 3600 : 0; });
-      row('B9', 'noad', 0, 'V1–V3: ≥ 60◆ per active hour without ads (p10)', `p10 ${r1(pct(gph, 10))}, p50 ${r1(median(gph))}◆/h; boosts p50 ${median(gs.map((g) => g.boosts))} (noad = good until T23)`, pct(gph, 10) >= 60);
+      row('B9', 'noad', 0, 'V1–V3: ≥ 60◆ per active hour without ads (p10)', `p10 ${r1(pct(gph, 10))}, p50 ${r1(median(gph))}◆/h; boosts p50 ${median(gs.map((g) => g.boosts))} (noad = good: no ads)`, pct(gph, 10) >= 60);
       row('B16', bot, 0, 'whole game: cash finite and < 1e30', `max ${Math.max(...gs.map((g) => g.maxCash)).toExponential(2)}`, gs.every((g) => g.finite && g.maxCash < 1e30));
     }
   }
@@ -119,8 +138,12 @@ if (GAME) {
     }
   }
 }
-row('B8', 'admax', 0, 'admax venue time ≥ 0.45× good', 'pending T23 (rewarded placements)', 'pending');
-row('B12', 'admax', 0, '3–6 rewarded ads per 15 min after minute 2', 'pending T23 (rewarded placements)', 'pending');
+if (games.good && games.admax) {
+  for (let v = 0; v < 5; v++) {
+    const g = median(games.good.map((x) => x.venueSec[v] ?? Infinity)), a = median(games.admax.map((x) => x.venueSec[v] ?? Infinity));
+    row('B8', 'admax', v + 1, `V${v + 1} admax ≥ 0.45× good (p50)`, `${r1(a / 60)} vs ${r1(g / 60)} min = ${(a / g).toFixed(2)}×`, a / g >= 0.45);
+  }
+}
 
 const failed = rows.filter((r) => r.pass === false);
 const out = { date: new Date().toISOString(), seeds: SEEDS, gameSeeds: GAME ? GAME_SEEDS : 0, from: FROM, minutes: MINUTES, bots: BOTS,
@@ -129,7 +152,7 @@ const out = { date: new Date().toISOString(), seeds: SEEDS, gameSeeds: GAME ? GA
     firstPad: m.firstPad, firstHire: m.firstHire, purchases: m.purchases.length, sad: m.sad, spawned: m.spawned, incomePerSec: r1(m.incomePerSec),
     ms: Math.round(m.ms) }))])),
   games: Object.fromEntries(Object.entries(games).map(([k, gs]) => [k, gs.map((g) => ({ seed: g.seed, venueMin: g.venueSec.map((x) => r1(x / 60)),
-    starMin: g.starSec.map((v) => v.map((x) => r1(x / 60))), gems: g.gems, boosts: g.boosts, ms: Math.round(g.ms) }))])) };
+    starMin: g.starSec.map((v) => v.map((x) => r1(x / 60))), gems: g.gems, boosts: g.boosts, ads: g.ads.length, maxGap: longestGap(g), ms: Math.round(g.ms) }))])) };
 writeFileSync(REPORT, JSON.stringify(out, null, 1) + '\n');
 for (const r of rows) console.log(`${r.pass === 'pending' ? '....' : r.pass ? 'PASS' : 'FAIL'} ${r.id.padEnd(5)} ${r.bot.padEnd(6)} ${(r.venue ? 'V' + r.venue : '  ').padEnd(3)} ${r.target.padEnd(58)} ${r.value}`);
 console.log(`\n${failed.length ? 'FAILED' : 'ALL PASSED'}: ${rows.filter((r) => r.pass === true).length} pass, ${failed.length} fail, ${rows.filter((r) => r.pass === 'pending').length} pending (${((Date.now() - started) / 1000).toFixed(1)} s) -> ${REPORT}`);

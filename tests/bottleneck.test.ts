@@ -59,3 +59,8 @@ test('no hint while the onboarding arrows run, none when nothing is stuck', () =
   eq(evaluateBottleneck({ def: VENUE_1, customers: [], tables: v.tables, stations: idle.state.stations,
     stationLevels: v.stationLevels, carried: () => 0, availablePads: [] }), null);
 });
+
+test('seats: "Need more tables" only while a table pad is left to buy (T22)', () => {
+  const r = run(1, { chefs: 4, runners: 6, cashiers: 3, tables: 6, intervalSec: 1, levels: { speed: 10, carry: 4, cook: 10, settle: 10 } }, 240);
+  eq(r.share.seats ?? 0, 0, `all six tables open: ${JSON.stringify(r.share)}`);
+});

@@ -4,7 +4,8 @@
 //   food    — dishes ready on the counter while their customers wait                            → STAFF (runner)
 //   tables  — CashStacks on tables (dirty tables), plus the queue when no table is free          → STAFF (cashier)
 //   seats   — customers queueing and no table free or about to free up, the seated guests mostly eating → table pads
-//             (mostly still waiting for food: the queue counts for the kitchen / food stage instead)
+//             (mostly still waiting for food: the queue counts for the kitchen / food stage instead). Only while a
+//             table pad is left to buy (T22): with every table open the hint would point at nothing the player can do.
 // A stage is shown only when at least HINT_MIN customers/dishes/tables are stuck in it; ties go to the earlier stage
 // in the pipeline (seats, kitchen, food, tables). Observed state rather than the throughput model: it is what the
 // player can see, and it needs no averaging window.
@@ -75,9 +76,8 @@ export function evaluateBottleneck(v: BottleneckView): Hint | null {
       best[k].score += queueing;
       if (!best[k].target) best[k].target = hungry.find((c) => c.order)?.order ?? v.def.stations[0] ?? '';
     } else {
-      best.seats.score = queueing;
       const pad = v.def.layout.pads.find((p) => p.effect.kind === 'unlock-table' && v.availablePads.includes(p.id));
-      best.seats.target = pad ? pad.id : 'door';
+      if (pad) { best.seats.score = queueing; best.seats.target = pad.id; }
     }
   }
   let pick: HintKind | null = null;
