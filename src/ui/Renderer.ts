@@ -19,7 +19,7 @@ import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
 import { Camera } from './Camera';
 import { atlas, spriteCustomer, spriteOwner, spriteStaff } from './atlas';
-import { T, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
+import { T, shade, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
 interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContext2D): void }
 
@@ -98,6 +98,9 @@ export class Renderer {
     atlas.setScale(this.stage.scale, this.stage.layoutVersion);
     const s = this.stage.scale;
     const camX = Math.round(this.camera.x * s) / s, camY = Math.round(this.camera.y * s) / s;
+    // backdrop bands beyond the world (camera insets, T27): dark wall colour above, street below
+    if (camY < 0) { c.fillStyle = shade(def.palette.wall, -0.35); c.fillRect(0, 0, this.camera.viewW, -camY + 1); }
+    if (camY + this.camera.viewH > worldH) { c.fillStyle = shade(def.palette.floor, -0.45); c.fillRect(0, worldH - camY - 1, this.camera.viewW, camY + this.camera.viewH - worldH + 1); }
     if (this.staticCanvas) c.drawImage(this.staticCanvas, -camX, -camY, worldW, worldH);
 
     c.save();

@@ -193,18 +193,26 @@ html, body {
 .crate-odds { flex: 1 1 12em; color: #6b4a2a; font-size: 0.8em; text-align: right; }
 .crate-offer { flex: 2 1 18em; min-width: 0; }
 .crate-offer .ad-note { min-height: 0; }
-.card-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4em; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)); gap: 0.4em; }
 .card-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1em; padding: 0.3em 0.25em 0.4em;
-  border-radius: 12px; background: #f6e5c4; border: 3px solid #b7a07a; text-align: center; font-size: 0.72em; min-width: 0; }
+  border-radius: 12px; background: #f6e5c4; border: 3px solid #b7a07a; text-align: center; font-size: 0.9em; min-width: 0; }
 .card-tile.rar-rare { border-color: #3d86d8; background: #e6f0fb; }
 .card-tile.rar-epic { border-color: #9b4fd6; background: #f2e6fb; }
 .card-tile.unowned { filter: grayscale(1); opacity: 0.55; }
-.card-rar { font-size: 0.8em; font-weight: 900; text-transform: uppercase; color: #6b4a2a; }
+.card-rar { font-size: 0.82em; letter-spacing: 0.02em; font-weight: 900; text-transform: uppercase; color: #6b4a2a; }
 .card-pic { font-size: 1.8em; line-height: 1.15; }
-.card-name { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* names wrap to two lines instead of an ellipsis (T27); the long-press tooltip has the full text */
+.card-name { font-weight: 900; line-height: 1.1; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .card-lv { color: #e0a100; min-height: 1.1em; }
 .card-eff { line-height: 1.1; min-height: 2.2em; }
-.card-prog { color: #6b4a2a; font-size: 0.9em; }
+.card-prog { color: #6b4a2a; font-size: 0.85em; }
+/* T27 tooltips (hover / long-press) */
+.tip { position: fixed; z-index: 60; max-width: min(22em, 80vw); padding: 0.45em 0.7em; border-radius: 10px;
+  background: rgba(33, 20, 10, 0.94); color: #fff4dc; font: 700 max(16px, calc(18px * var(--ui-scale, 1)))/1.3 system-ui, sans-serif;
+  pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.tip.hidden { display: none; }
+.card-tile, [data-tip-key] { -webkit-touch-callout: none; user-select: none; }
 .card-merge { margin-top: 0.2em; font-size: 1em; padding: 0.2em 0.6em; }
 .crate-reveal { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0.5em; background: rgba(255, 244, 220, 0.96); border-radius: 18px; cursor: pointer; }

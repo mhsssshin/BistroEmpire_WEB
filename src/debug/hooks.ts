@@ -1,5 +1,6 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
 import { atlas } from '../ui/atlas';
+import type { Tooltip } from '../ui/Tooltip';
 import { cardPassives } from '../sim/cards';
 import { goldenStarsFrom, stepStars } from '../sim/systems/Stars';
 import type { Clock } from '../core/Clock';
@@ -52,6 +53,7 @@ export interface AppRefs {
   offlineAmount?: number;
   flow?: AdFlow;
   frameLog?: number[] | null;
+  tooltip?: Tooltip;
   investor?: PauseController;
   progress?: Progress;
 }
@@ -82,6 +84,12 @@ export function installHooks(app: AppRefs): void {
     },
     requestAd(kind: AdKind): Promise<AdResult> {
       return app.ads ? app.ads.run(kind) : Promise.resolve({ ok: false, code: 'other' });
+    },
+    /** Tooltip (T27): visible flag, text and bubble box. */
+    tip() {
+      const tp = app.tooltip; if (!tp) return null;
+      const r = tp.el.getBoundingClientRect();
+      return { visible: tp.visible, text: tp.lastText, box: { l: r.left, t: r.top, r: r.right, b: r.bottom } };
     },
     /** Sprite atlas (T26): pages, sprites, draws served, backing scale; `sheet` returns page `i` as a PNG data URL. */
     atlas(sheet?: number) {

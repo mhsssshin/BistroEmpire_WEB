@@ -30,6 +30,7 @@ import { computeOffline } from './sim/offline';
 import { cardPassives } from './sim/cards';
 import { MissionsPanel } from './ui/MissionsPanel';
 import { BoostPanel } from './ui/BoostPanel';
+import { Tooltip } from './ui/Tooltip';
 import { HudExtras } from './ui/HudExtras';
 import { loginRewardText, missionsModel } from './ui/missionsModel';
 import { claimAch, claimDaily, claimable, feedProgress, startDay } from './app/dailyFlow';
@@ -359,6 +360,7 @@ async function boot(): Promise<void> {
     investorCtl.open();
   }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
+  const tooltip = new Tooltip($('hud').parentElement ?? document.body);   // inherits --ui-scale
   const hudExtras = new HudExtras($('hud'), () => openTab('missions'), openInvestor);
   const rewardToast = new StarToast($('hud'), 'reward-toast');
   const rushBanner = new RushBanner($('hud'));
@@ -376,7 +378,7 @@ async function boot(): Promise<void> {
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
   Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress,
-    offline: offlineCtl, offlineAmount: offline.amount, flow, investor: investorCtl, frameLog });
+    offline: offlineCtl, offlineAmount: offline.amount, flow, investor: investorCtl, frameLog, tooltip });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.

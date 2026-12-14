@@ -58,8 +58,11 @@ export class Hud {
     el('span', 'hud-icon gem', gemPill);
     this.gems = el('span', 'hud-val', gemPill);
     this.rate = el('span', 'hud-pill hud-rate', row);
+    // tooltips on hover / long-press (T27)
+    cashPill.dataset.tipKey = 'tip.cash'; gemPill.dataset.tipKey = 'tip.gems'; this.rate.dataset.tipKey = 'tip.rate';
     const goalRow = el('div', 'hud-goalrow', left);
     this.stars = el('div', 'hud-stars', goalRow);
+    this.stars.dataset.tipKey = 'tip.stars';
     this.goal = el('div', 'hud-goal', goalRow);
     this.starGoal = el('div', 'hud-stargoal', left);
     const right = el('div', 'hud-right', this.root);

@@ -41,12 +41,13 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | B3 | English; locale from `systemInfo.locale`, English fallback; good translation | E11, 👁 | ✅ i18n.test (4) · E11 · 👁 `t21_ko_hud_821x462.png`, `t21_ko_upgrades_821x462.png`, `t21_ko_staff_821x462.png` |
 | B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ✅ E03 (event.code, ZQSD, Escape inert, no scroll) |
 | B5 | Loads quickly, no errors or crashes | E01, E28 | ✅ E01 (gameplayStart < 100 ms local), E28 soak no errors (T25) |
-| B6 | Original name, assets and content; no copyrighted brands | 👁 | ⬜ |
+| B6 | Original name, assets and content; no copyrighted brands | 👁 | ✅ all art drawn in code (README credits, T26); venue/card names generic · 👁 `t26_*` |
 | B7 | No custom fullscreen button | E19 | ⬜ |
 | B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
 | B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
 | B10 | Lands in gameplay immediately (0 clicks) | E01 | ✅ E01 (blank venue, gameplayStart ≈ 50 ms) |
 | B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ partial: E02b (floor arrows, no text popups, ends after step 4; skip rules in pads.test); ad buttons equal and immediate: E05 (T23) |
+| B13 | Phone landscape (T27, 800×450 `device=mobile`): tap targets ≥ 44 px, legible panels, tooltips, one-hand tabs, first minute reviewed | E31, E32, E13, E14 + 👁 | ✅ E31: every control in HUD, tab bar, 5 panels, pause, investor ≥ 44×44; panel text ≥ 13 px, card names/effects ≥ 16 px and unclipped (3–4-column card grid, names wrap); long-press tooltip (450 ms, hides on release) · E32 joystick first minute: cash 9 s, pad 12 s · 👁 review notes below |
 | B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ✅ E12 + audio-mute.test (T14) |
 
 ## C. Advertisement
@@ -84,6 +85,17 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ✅ save.test (late-game fixture, corrupt raws), E17 |
 | D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ✅ bench V5 worst case p95 0.24 ms/tick (`tests/bench-report.json`); E28 V3 soak frame p95 3.4 ms, fx peak 72/300, heap +0.6 MB (T25, dev laptop: Microsoft SQ3, Chromium) |
 | D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | 🟡 E23 (happytime on OPEN, progress 20%, context); E20 pending |
+
+### T27 manual review notes (800×450, `device=mobile`, frames `t27_first_*s_800x450.png`, `t27_mobile_*`)
+- 0 s: lands on the cart, grill arrow + floor ring visible, "Cook at the grill" goal; the day-1 gem toast (4 s) sits in the
+  lane and does not cover the grill, the table or the first pad.
+- 10–20 s: first serve, cash pick-up label, the arrow moves to the $30 pad; tab bar badges appear without covering the play area.
+- 30–60 s: third HUD line (`Next ★1 …`) appears. **Found and fixed:** it covered the first station at 800×450 (and the
+  first station of Venues 2–5 at 1920×1080); the camera now scrolls 112 logical px above the venue and 72 below it, with a
+  lower-middle vertical dead zone, so the counter row clears the HUD while the player works it and the queue row clears the tab bar.
+- Panels: all fit in 800×450 and scroll; card names no longer truncate (3–4 columns, wrapped names, 16 px+); long-press
+  (touch) / hover (mouse) on a card, cash, gems, $/s or the star bar shows an explanation. No haptics (none in the web build).
+- Joystick at the left thumb (spawns where the finger lands, above the tab bar); tabs are a bottom thumb row across the width.
 
 ## E. Store & submission (portal, user's step)
 | # | Item | Status |

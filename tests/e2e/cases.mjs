@@ -1579,6 +1579,112 @@ export const cases = {
     }
     return [bad.length === 0, bad.join('; ') || '5 venues × 1920×1080, 821×462, DPR 2: distinct wall/awning bands, backing store 2×, characters + dishes from the sprite atlas at the backing scale (≤ 4 pages), no errors; screens t26_*'];
   },
+  async E31(env) { // T27: phone landscape 800×450 (device=mobile, touch): every control ≥ 44×44 px in the HUD, tab bar, 5 panels, pause and investor; tabs bottom-anchored across the width; long-press tooltips
+    const bad = [];
+    const p = await open(env, { query: `seed=27&device=mobile&clock=${Date.UTC(2026, 11, 15, 9)}`, viewport: { width: 800, height: 450 }, mobile: true });
+    await waitPlaying(p);
+    await adReady(p);
+    const small = (scope) => p.evaluate((scope) => {
+      const root = document.querySelector(scope); if (!root) return ['missing ' + scope];
+      return [...root.querySelectorAll('button, [data-act], [role="button"], .tab')].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed')
+        .map((e) => { const r = e.getBoundingClientRect(); return { e, w: r.width, h: r.height }; })
+        .filter((x) => x.w > 0 && (x.w < 43.5 || x.h < 43.5))
+        .map((x) => `${x.e.id || x.e.className || x.e.tagName}${x.e.dataset.act ? '[' + x.e.dataset.act + ']' : ''} ${x.w.toFixed(0)}×${x.h.toFixed(0)}`);
+    }, scope);
+    const report = (where, list) => { if (list.length) bad.push(`${where}: ${[...new Set(list)].slice(0, 8).join(', ')}`); };
+    report('HUD', await small('.hud-root'));
+    report('tabs', await small('.tabbar'));
+    const reach = await p.evaluate(() => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width, vh: innerHeight, vw: innerWidth }; });
+    if (reach.top < reach.vh * 0.78 || reach.w < reach.vw * 0.7) bad.push(`tab bar not a bottom thumb row ${JSON.stringify(reach)}`);
+    await p.screenshot({ path: 'docs/screens/t27_mobile_hud_800x450.png' });
+    for (const [k, id] of [['Digit1', 'upgrades'], ['Digit2', 'staff'], ['Digit3', 'cards'], ['Digit4', 'boost'], ['Digit5', 'venues']]) {
+      await p.keyboard.press(k); await p.waitForTimeout(60);
+      report(id, await small(`#panel-${id}`));
+      // legibility: no panel text under 13 px; card names and effects ≥ 16 px and never clipped (two lines max)
+      const f = await p.evaluate((id) => {
+        const els = [...document.querySelectorAll(`#panel-${id} *`)].filter((e) => e.offsetParent !== null && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+        const px = (e) => parseFloat(getComputedStyle(e).fontSize);
+        return { min: Math.min(...els.map(px)), tiny: els.filter((e) => px(e) < 13).map((e) => e.className).slice(0, 4),
+          cardSmall: els.filter((e) => /card-(name|eff)/.test(e.className) && px(e) < 16).length,
+          clipped: [...document.querySelectorAll(`#panel-${id} .card-name`)].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent) };
+      }, id);
+      if (f.tiny.length || f.cardSmall || f.clipped.length) bad.push(`${id} text ${JSON.stringify(f)}`);
+      await p.screenshot({ path: `docs/screens/t27_mobile_${id}_800x450.png` });
+      if (id === 'cards') {
+        // long-press a card tile (CDP touch): the tooltip shows its full name while held, inside the viewport; release hides it
+        const tb = await p.evaluate(() => { const r = document.querySelector('#panel-cards .card-tile').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        const cdp = await p.ctx.newCDPSession(p);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tb.x, y: tb.y, id: 1 }] });
+        await p.waitForTimeout(150);
+        const early = await p.evaluate(() => window.__be.tip());
+        await p.waitForTimeout(500);
+        const tip = await p.evaluate(() => window.__be.tip());
+        await p.screenshot({ path: 'docs/screens/t27_longpress_tip_800x450.png' });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await p.waitForTimeout(60);
+        const after = await p.evaluate(() => window.__be.tip());
+        const name = await p.evaluate(() => document.querySelector('#panel-cards .card-tile .card-name').textContent);
+        if (early.visible) bad.push('tooltip before the long-press delay');
+        if (!tip.visible || !tip.text.startsWith(name)) bad.push(`long-press tip ${JSON.stringify(tip)} for ${name}`);
+        else if (tip.box.l < 0 || tip.box.t < 0 || tip.box.r > 800 || tip.box.b > 450) bad.push(`tip outside ${JSON.stringify(tip.box)}`);
+        if (after.visible) bad.push('tip stays after release');
+      }
+    }
+    await p.keyboard.press('Digit5'); await p.waitForTimeout(40);
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(50);
+    report('pause', await small('#pause-menu'));
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(40);
+    await p.click('#hud-investor'); await p.waitForTimeout(50);
+    report('investor', await small('#investor-modal'));
+    await p.click('#investor-modal .inv-no'); await p.waitForTimeout(40);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || '800×450 mobile: all controls ≥ 44×44 px (HUD, tabs, 5 panels, pause, investor); panel text ≥ 13 px, card names/effects ≥ 16 px unclipped; long-press tooltip shows/hides; tab bar is a bottom thumb row; screens t27_mobile_*'];
+  },
+  async E32(env) { // T27: first minute on a phone (800×450, device=mobile) played with the touch joystick; a frame every 10 s for review
+    const bad = [];
+    const p = await open(env, { query: 'seed=1&device=mobile', viewport: { width: 800, height: 450 }, mobile: true });
+    await waitPlaying(p);
+    const cdp = await p.ctx.newCDPSession(p);
+    const A = { x: 170, y: 300 };   // left thumb, above the tab bar
+    let down = false;
+    const stick = async (dx, dy) => {
+      const len = Math.hypot(dx, dy);
+      if (len < 0.15) { if (down) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); down = false; } return; }
+      if (!down) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: A.x, y: A.y, id: 1 }] }); down = true; }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: A.x + (dx / len) * 45, y: A.y + (dy / len) * 45, id: 1 }] });
+    };
+    const target = () => p.evaluate(() => {
+      const be = window.__be, pl = be.player(), cu = be.customers(), k = be.kitchen(), pr = be.progress();
+      const tables = { 'v1-t1': [4, 6], 'v1-t2': [8, 6] };
+      const cash = cu.tables.find((t) => t.cash > 0);
+      if (cash) { const [x, y] = tables[cash.id]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4 }; }
+      const paid = pr.padPaid['v1-pad-table-2'] || 0;
+      if (!pr.padsDone.includes('v1-pad-table-2') && pr.cash + paid >= 30 - 1e-6) return { px: pl.x, py: pl.y, tx: 8.5, ty: 6.5 };
+      const c = cu.list.find((c) => c.phase === 'waiting' && k.carry.includes(c.order));
+      if (c) { const [x, y] = tables[c.table]; return { px: pl.x, py: pl.y, tx: x + 0.5, ty: y - 0.4 }; }
+      return { px: pl.x, py: pl.y, tx: 4.5, ty: 3.3 };
+    });
+    let served = -1, pad = -1;
+    for (let t = 0; t <= 3600; t += 4) {
+      if (t % 600 === 0) {
+        await stick(0, 0); await p.evaluate(() => window.__be.step(1)); await p.waitForTimeout(80);
+        await p.screenshot({ path: `docs/screens/t27_first_${String(t / 60).padStart(2, '0')}s_800x450.png` });
+      }
+      const g = await target();
+      await stick(g.tx - g.px, g.ty - g.py);
+      await p.evaluate(() => window.__be.step(4));
+      const pr = await p.evaluate(() => window.__be.progress());
+      if (served < 0 && pr.cash > 20) served = t;
+      if (pad < 0 && pr.padsDone.includes('v1-pad-table-2')) pad = t;
+    }
+    await stick(0, 0);
+    if (!(served > 0 && served <= 20 * 60)) bad.push(`first cash at ${served / 60} s`);
+    if (!(pad > 0 && pad <= 25 * 60)) bad.push(`first pad at ${pad / 60} s`);
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `phone first minute with the joystick: first cash ${(served / 60).toFixed(1)} s, table pad ${(pad / 60).toFixed(1)} s; frames t27_first_00s…60s_800x450`];
+  },
   async E14(env) { // T25: the 10 CrazyGames sizes at DPR 1 — HUD, tabs, every panel, pause menu and investor modal inside the viewport, HUD blocks do not overlap, text ≥ 18 px
     const bad = [];
     const SIZES = [[907, 510], [1216, 684], [1077, 606], [821, 462], [1366, 768], [1920, 1080], [1536, 864], [1280, 720], [800, 450], [1080, 607]];

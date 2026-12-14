@@ -95,12 +95,14 @@ export class CardsPanel {
       const tile = document.createElement('div');
       tile.className = `card-tile rar-${r.def.rarity}${r.level ? '' : ' unowned'}`;
       tile.dataset.card = r.def.id;
+      // long-press / hover (T27): the full name and effect, which the tile may wrap or clip on small screens
       const stars = r.level ? '★'.repeat(r.level) + '☆'.repeat(CRATE.maxLevel - r.level) : '';
       const prog = !r.level ? t('cards.notFound') : r.need === null ? t('cards.max') : t('cards.dupes', { n: r.dupes, need: r.need });
       tile.innerHTML = `<div class="card-rar">${t(`rarity.${r.def.rarity}`)}</div><div class="card-pic">${portraitOf(r.def)}</div>`
         + `<div class="card-name">${t(r.def.nameKey)}</div><div class="card-lv">${stars}</div>`
         + `<div class="card-eff">${r.effect}</div><div class="card-prog">${prog}</div>`
         + (r.canMerge ? `<button class="btn btn-primary card-merge" data-act="merge" data-card="${r.def.id}" data-i18n="cards.merge">${t('cards.merge')}</button>` : '');
+      tile.dataset.tip = `${t(r.def.nameKey)}: ${r.effect} · ${prog}`;
       this.grid.appendChild(tile);
     }
   }

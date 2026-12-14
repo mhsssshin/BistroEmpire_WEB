@@ -310,6 +310,11 @@ player-visible literals.
   loss); (2) dynamic: tables, stations (with upgrade tier deco), cash stacks, agents, dishes; (3) FX: particles, magnet
   arcs, popups; (4) world labels: order bubbles, bottleneck hint, pad price. HUD and panels are DOM above the canvas.
 - Interpolation: render position = lerp(prev, curr, alpha).
+- Camera (T27): follows the player with a dead zone (x centred ±20%, y 44–68% of the view) and may scroll 112 logical px
+  above the venue and 72 below it (backdrop bands), so the counter row clears the HUD's left block and the bottom rows
+  clear the tab bar at the smallest sizes.
+- Tooltips (T27, `ui/Tooltip.ts`): `data-tip-key` / `data-tip` elements explain themselves on hover (300 ms) or touch
+  long-press (450 ms, shown while held); HUD cash, gems, $/s, stars and every card tile have one.
 - Art (OPEN Q4 default, T26): characters and food icons come from a sprite atlas, environment and UI are drawn in code.
   The atlas (`ui/atlas.ts`) is baked **at runtime** from the vector source art (`agentArt`, `menuArt`, `drawOwner`) at
   the backing-store scale into 1024² pages (shelf packing, walk/bob cycles quantized to 8 frames), so sprites map 1:1
