@@ -66,11 +66,11 @@ node scripts/check_store_assets.mjs` (needs ffmpeg/ffprobe with libx264 on PATH;
 
 ## Check (`node scripts/check_store_assets.mjs`)
 ```
-PASS cover_landscape_1920x1080.png: PNG 1920횞1080, 2456 KB
-PASS cover_portrait_800x1200.png: PNG 800횞1200, 1088 KB
-PASS cover_square_800x800.png: PNG 800횞800, 819 KB
-PASS preview_landscape_1920x1080.mp4: h264 High 1920횞1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.37 MB, audio streams 0, faststart yes
-PASS preview_portrait_1080x1620.mp4: h264 High 1080횞1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 2.62 MB, audio streams 0, faststart yes
+PASS cover_landscape_1920x1080.png: PNG 1920×1080, 2456 KB
+PASS cover_portrait_800x1200.png: PNG 800×1200, 1088 KB
+PASS cover_square_800x800.png: PNG 800×800, 819 KB
+PASS preview_landscape_1920x1080.mp4: h264 High 1920×1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.37 MB, audio streams 0, faststart yes
+PASS preview_portrait_1080x1620.mp4: h264 High 1080×1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 2.62 MB, audio streams 0, faststart yes
 ALL PASSED
 ```
 
