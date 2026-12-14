@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: T23 merged (five rewarded placements). Next: close T22 (B4/B7-V3/B8/B12/B13/B14), then T24. Last plan update: 2026-12-14.
+Status: M4 done (T23–T25). T22: B8/B12 pass after T23; B4/B7-V3/B13/B14 open and need a target decision (BALANCE §4 T22 part 2). Next: T26. Last plan update: 2026-12-14.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -47,8 +47,8 @@ Status: T23 merged (five rewarded placements). Next: close T22 (B4/B7-V3/B8/B12/
 
 ## M4 SDK & Monetization
 - [x] [T23 AdFlow and the five rewarded placements](tasks/T23-rewarded.md) (4f6f0e6)
-- [ ] [T24 Midgame pacing, lifecycle events, ads-unavailable paths](tasks/T24-midgame-lifecycle.md)
-- [ ] [T25 Determinism, responsive and performance suites](tasks/T25-suites.md)
+- [x] [T24 Midgame pacing, lifecycle events, ads-unavailable paths](tasks/T24-midgame-lifecycle.md) (01f76e7)
+- [x] [T25 Determinism, responsive and performance suites](tasks/T25-suites.md) (761f80f)
 
 ## M5 Polish & Art
 - [ ] [T26 Art pass and venue identity](tasks/T26-art.md)
