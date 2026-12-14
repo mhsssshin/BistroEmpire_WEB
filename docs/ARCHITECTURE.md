@@ -250,6 +250,11 @@ off with the inline note until a view showing it opens again (`retry`). Rewards 
 claim directly. `ui/AdButtons.ts rewardOffer()` renders every offer: one grid of equal columns, one class, so the ad
 button and its alternatives are the same box, font and colour by construction. A reward toast (`#reward-toast`) and
 an immediate save follow every payout.
+T24: `AdFlow.canMidgame(sessionSec)` (tutorial done, ≥ 180 s of active play this session, ≥ 30 s wall clock after the
+last rewarded ad, not visiting, ads available) and `midgame()`; main.ts asks it only from the Venue Opening / Star
+Review CONTINUE, while the break is still open, and closes the break when the ad ends or errors (so the call log stays
+`gameplayStop, requestAd:midgame, gameplayStart`). `CrazyGamesAdapter.setPlaying` only forwards changes, so
+gameplayStart / gameplayStop always alternate (E27).
 
 ### 4.8 Venue transition
 ```

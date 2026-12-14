@@ -28,8 +28,8 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ✅ E13 (`device=mobile` on; desktop off until a real touch) · 👁 `core/InputManager.ts` |
 | A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
 | A9 | iOS AudioContext resumed on `touchend`/click | code review; device | 👁 `app/audioWiring.ts` unlock on pointerdown/touchend/click/keydown (T14) / ⏳ device |
-| A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ⬜ / ⏳ |
-| A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ⬜ partial: E01, E20, E16 (pause), E08a (ads), E21 (UPGRADES panel); E27 later |
+| A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ✅ code review (HUD rows, star line, tab bar, toasts pad by `var(--safe-area-inset-*, 0px)`, T24) / ⏳ app device |
+| A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ✅ E01, E20, E16, E08a, E21, E27 (scripted session: tabs, pause, 2 rewarded, blur/focus, reviews + midgame, venue opening — strict alternation; `setPlaying` is idempotent) (T24) |
 | A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ✅ E17, E17b (real SDK local: data.setItem after unlock), E20 / ⏳ portal |
 | A13 | No extra personal data collected (no privacy notice needed) | review | ⬜ |
 
@@ -53,20 +53,20 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | # | Requirement | Test | Status |
 |---|---|---|---|
 | C1 | Only SDK ads | E19 + review | ⬜ |
-| C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ⬜ |
-| C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ⬜ |
+| C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ✅ E10 (T24) |
+| C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ✅ E07 (T24) |
 | C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ E08a, E20, adrunner.test; offers E05/E08 (T23) |
 | C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ✅ E08a, adapter.test; rewarded errors E08 (T23) · midgame/Basic Launch T24 |
 | C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ✅ E12 (stub ad) + audio-mute.test (T14) |
 | C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ✅ E06 + adflow.test (T23) |
-| C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ⬜ |
-| C9 | Rewarded buttons never on an active gameplay screen | E07 + 👁 | ⬜ |
+| C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ✅ E07, adflow.test (T23/T24) |
+| C9 | Rewarded buttons never on an active gameplay screen | E07 + 👁 | ✅ E05 (no offer while playing), 👁 t23 screens (T23) |
 | C10 | Consistent location; not misleading; skip/alternative same size, font, color; shown immediately | E05 | ✅ E05 (5 placements, ±1 px, T23) |
 | C11 | Video icon (and "Ad") on every rewarded button | E05 | ✅ E05 (T23) |
 | C12 | Non-ad alternative for every reward (gems / claim 1× / no thanks) | E05 | ✅ E05 (T23) |
 | C13 | Reward clearly shown on `adFinished`; nothing on `adError` | E26, E08 | ✅ E26, E08, adflow.test (T23) |
-| C14 | Adblock: playable without penalty; blocked features show an inline notice, not a popup; no clickable dead buttons | E09 | ⬜ |
-| C15 | No ads before reasonable gameplay: no rewarded offers before the first-session tutorial ends (~120 s; the Offline 2× offer for returning players is exempt), no midgame in the first 180 s of any session | E07 | ⬜ |
+| C14 | Adblock: playable without penalty; blocked features show an inline notice, not a popup; no clickable dead buttons | E09 | ✅ E09 (T24) |
+| C15 | No ads before reasonable gameplay: no rewarded offers before the first-session tutorial ends (~120 s; the Offline 2× offer for returning players is exempt), no midgame in the first 180 s of any session | E07 | ✅ E06, E07, adflow.test (T23/T24) |
 | C16 | No in-game banners in v1 (OPEN Q8) | review | ⬜ |
 
 ## D. PRD-specific

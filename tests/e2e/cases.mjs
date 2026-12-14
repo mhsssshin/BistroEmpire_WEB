@@ -1446,7 +1446,176 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `investor +${formatN(amt)} toast; boost +5 min toast; +25 gems toast; crate reveal; saved at once`];
   },
+  async E07(env) { // T24: no ad request on tabs/pause/buy/hire/move; midgame only at Star Review / Venue Opening CONTINUE; none < 180 s; none < 30 s after rewarded
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=21&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const ads = async () => (await calls(p)).filter((c) => /^requestAd/.test(c));
+    // ordinary actions: move, tabs, pause, buy, hire → no ad request at all
+    for (const k of ['ArrowRight', 'ArrowDown', 'KeyA']) { await p.keyboard.down(k); await p.evaluate(() => window.__be.step(30)); await p.keyboard.up(k); }
+    await p.evaluate(() => window.__be.grantCash(1e6));
+    for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit5', 'KeyP', 'KeyP']) { await p.keyboard.press(k); await p.waitForTimeout(40); }
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(60);
+    const lv0 = (await be(p, () => window.__be.progress())).levels;
+    await p.click('#panel-upgrades button[data-mode]:not([disabled])').catch(() => bad.push('no buy button'));
+    if (JSON.stringify((await be(p, () => window.__be.progress())).levels) === JSON.stringify(lv0)) bad.push('buy did nothing');
+    await p.keyboard.press('Digit1'); await p.waitForTimeout(40);
+    if ((await be(p, () => window.__be.progress())).panel) bad.push('panel still open');
+    if ((await ads()).length) bad.push('ad on ordinary actions ' + (await ads()));
+    // ★2 review inside the first 180 s → CONTINUE without a midgame
+    await p.evaluate(() => window.__be.stage({ chefs: 0, runners: 0, cashiers: 0, tables: 3, intervalSec: 6, stars: true }));
+    await p.evaluate(() => window.__be.step(5));
+    await review(p, () => window.__be.venuePatch({ hires: { chef: 2 } }));
+    await cont(p);
+    if ((await ads()).length) bad.push('midgame in the first 180 s ' + (await ads()));
+    // past 180 s: ★3 → midgame on CONTINUE, the review stays until it ends, then gameplayStart
+    await p.evaluate(() => window.__be.step(11000));
+    await review(p, () => window.__be.venuePatch({ hires: { runner: 1 } }));
+    const lc0 = lifecycle(await calls(p)).length;
+    await cont(p);
+    let a = await ads();
+    if (a.filter((c) => c === 'requestAd:midgame').length !== 1) bad.push('no midgame at ★3 CONTINUE ' + a);
+    if ((await be(p, () => window.__be.stars())).review || lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStart') bad.push('review not closed after the midgame');
+    if (lifecycle(await calls(p)).slice(lc0).includes('gameplayStart') === false) bad.push('no gameplayStart after the midgame');
+    // rewarded ad, then ★4 within 30 s → no midgame; +31 s → ★5 → midgame
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    await watchAd(p, '#panel-boost [data-act="boost-ad"]');
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(40);
+    const ids = (await ve(p)).stations;
+    await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 6])) }), ids);
+    await cont(p);
+    a = await ads();
+    if (a.filter((c) => c === 'requestAd:midgame').length !== 1) bad.push('midgame within 30 s of a rewarded ad ' + a);
+    await p.evaluate((t) => window.__be.setClock(t + 31e3), (await state(p)).now);
+    await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 15])), earned: 2e5 }), ids);
+    await cont(p);
+    a = await ads();
+    if (a.filter((c) => c === 'requestAd:midgame').length !== 2) bad.push('no midgame at ★5 after 30 s ' + a);
+    if (!pairOk(lifecycle(await calls(p)))) bad.push('lifecycle pairing ' + lifecycle(await calls(p)).join(','));
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `no ads on move/tabs/pause/buy; ★2 < 180 s: none; ★3: midgame; ★4 < 30 s after rewarded: none; ★5: midgame (${a.join(',')})`];
+  },
+  async E09(env) { // T24: ?adblock=1 — rewarded buttons disabled with the inline note (no popup), alternatives work, venue 1 → 2 completes, no reward
+    return adsOffPath(env, 'adblock=1', 'E09');
+  },
+  async E10(env) { // T24: ?adsdisabled=1 (Basic Launch) — midgame error continues at once; no dead ad buttons; venue 1 → 2 completes
+    return adsOffPath(env, 'adsdisabled=1', 'E10');
+  },
+  async E27(env) { // T24: lifecycle pairing over a scripted ~5-min session: never two gameplayStart / gameplayStop in a row
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=22&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await adReady(p);
+    for (const k of ['Digit1', 'Digit2', 'Digit2', 'Digit3', 'KeyP', 'KeyP', 'Digit4']) { await p.keyboard.press(k); await p.waitForTimeout(40); }
+    await watchAd(p, '#panel-boost [data-act="gems-ad"]');
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(40);
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    await watchAd(p, '#investor-modal .inv-ad');
+    await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(60);
+    await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(60);
+    await p.evaluate(() => window.__be.step(4000));
+    await p.evaluate((t) => window.__be.setClock(t + 60e3), (await state(p)).now);
+    const ids = (await ve(p)).stations;
+    await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 6])) }), ids);
+    await cont(p);
+    await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 15])), earned: 2e5 }), ids);
+    await cont(p);
+    await p.evaluate(() => window.__be.grantCash(1e9));
+    await p.keyboard.press('Digit5'); await p.waitForTimeout(80);
+    await p.click('#panel-venues .venue-row[data-venue="corner-diner"] .venue-btn'); await p.waitForTimeout(150);
+    await p.click('#venue-opening .btn-primary'); await p.waitForTimeout(100);
+    for (let i = 0; i < 40 && (await state(p)).blocking; i++) await p.waitForTimeout(50);
+    await p.waitForTimeout(80);
+    const lc = lifecycle(await calls(p));
+    const gp = lc.filter((c) => /^gameplay/.test(c));
+    if (!pairOk(lc)) bad.push('pairing ' + gp.join(','));
+    if (gp[gp.length - 1] !== 'gameplayStart' || (await state(p)).paused) bad.push('not playing at the end ' + JSON.stringify(await state(p)));
+    if ((await ve(p)).current !== 'corner-diner') bad.push('venue 2 not open');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `${gp.length} gameplay events alternate (tabs, pause, 2 rewarded, blur/focus, 2 reviews + midgame, venue opening)`];
+  },
 };
+
+/** gameplayStart / gameplayStop strictly alternate, starting with gameplayStart. */
+function pairOk(lc) {
+  const gp = lc.filter((c) => /^gameplay/.test(c));
+  return gp.every((c, i) => c === (i % 2 ? 'gameplayStop' : 'gameplayStart'));
+}
+/** Patch the venue so the next star lands, then wait for its Star Review. */
+async function review(p, fn, arg) {
+  await p.evaluate(fn, arg);
+  for (let i = 0; i < 20 && !(await be(p, () => window.__be.stars())).review; i++) { await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(60); }
+}
+/** Click CONTINUE on the open Star Review / Venue Opening and wait for any midgame to end. */
+async function cont(p) {
+  const sel = (await be(p, () => window.__be.stars())).review ? '#star-review .star-continue' : '#venue-opening .btn-primary';
+  await p.click(sel).catch(() => {});
+  await p.waitForTimeout(60);
+  for (let i = 0; i < 60 && (await state(p)).blocking; i++) await p.waitForTimeout(50);
+  await p.waitForTimeout(80);
+}
+/** Ads unavailable (adblock / Basic Launch): no popups, ad buttons off with the note, gems work, V1 → V2 completes, 0 rewards. */
+async function adsOffPath(env, flag, id) {
+  const bad = [];
+  const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+  const p = await open(env, { query: `seed=23&clock=${T0}&${flag}`, viewport: { width: 821, height: 462 } });
+  await waitPlaying(p);
+  await adReady(p);
+  await p.evaluate(() => window.__be.step(11000));     // past 180 s: a midgame may be asked at CONTINUE
+  const ids = (await ve(p)).stations;
+  await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 6])) }), ids);
+  const t0 = Date.now();
+  await cont(p);
+  if ((await be(p, () => window.__be.stars())).review || (await state(p)).paused || (await state(p)).blocking) bad.push('stuck after CONTINUE');
+  const contMs = Date.now() - t0;
+  const ao = () => be(p, () => window.__be.adOffers());
+  await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+  let a = await ao();
+  for (const id2 of ['boost', 'gems']) {
+    const o = a.offers.find((x) => x.id === id2);
+    const ad = o?.buttons.find((b) => /offer-ad/.test(b.cls));
+    if (!ad || !ad.disabled || !/Ad unavailable — try again later/.test(o.note)) bad.push(`${id2}: ad button not off with the note ${JSON.stringify(o)}`);
+  }
+  await p.click('#panel-boost [data-act="boost"]'); await p.waitForTimeout(60);
+  if ((await be(p, () => window.__be.missions())).boostTicks !== 300 * 60) bad.push('gem boost did not work');
+  await p.keyboard.press('Digit4'); await p.waitForTimeout(40);
+  a = await ao();
+  if (a.badge) {
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    a = await ao();
+    const inv = a.offers.find((x) => x.id === 'investor');
+    if (!inv?.buttons[0].disabled || !/Ad unavailable/.test(inv.note)) bad.push('investor ad not off ' + JSON.stringify(inv));
+    await p.click('#investor-modal .inv-no'); await p.waitForTimeout(60);
+  }
+  await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+  a = await ao();
+  const cr = a.offers.find((x) => x.id === 'crate');
+  if (!cr?.buttons[0].disabled || !/Ad unavailable/.test(cr.note)) bad.push('crate ad not off ' + JSON.stringify(cr));
+  await p.keyboard.press('Digit3'); await p.waitForTimeout(40);
+  // venue 1 → 2
+  await review(p, (ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 15])), earned: 2e5 }), ids);
+  await cont(p);
+  await p.evaluate(() => window.__be.grantCash(1e9));
+  await p.keyboard.press('Digit5'); await p.waitForTimeout(80);
+  await p.click('#panel-venues .venue-row[data-venue="corner-diner"] .venue-btn'); await p.waitForTimeout(150);
+  await cont(p);
+  const v = await ve(p);
+  if (v.current !== 'corner-diner' || v.opening || (await state(p)).paused) bad.push('venue 2 path ' + JSON.stringify({ current: v.current, opening: v.opening, st: await state(p) }));
+  if (!(await ticksAdvance(p)) && !(await p.evaluate(() => window.__be.step(5)))) bad.push('frozen');
+  const popups = await p.evaluate(() => [...document.querySelectorAll('.modal-backdrop:not(.hidden), .panel-backdrop:not(.hidden)')].map((e) => e.id));
+  if (popups.length) bad.push('popup left open ' + popups);
+  a = await ao();
+  if (a.adsWatched !== 0) bad.push('rewards with ads unavailable ' + a.adsWatched);
+  if (!pairOk(lifecycle(await calls(p)))) bad.push('pairing ' + lifecycle(await calls(p)).join(','));
+  await p.screenshot({ path: `docs/screens/t24_${flag.split('=')[0]}_venue2_821x462.png` });
+  bad.push(...p.errs);
+  await p.ctx.close();
+  return [bad.length === 0, bad.join('; ') || `${flag}: CONTINUE in ${contMs} ms, ad buttons off with the note (boost, gems, investor, crate), gem boost works, V1 → V2 done, 0 rewards, pairing ok`];
+}
 
 /** Tutorial done + past the first-session 120 s, staffed venue earning (investor ready), some gems. */
 async function adReady(p) {

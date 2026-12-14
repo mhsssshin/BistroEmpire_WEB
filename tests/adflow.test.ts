@@ -155,3 +155,23 @@ test('adflow: the gem boost works before the tutorial ends (only the ad is gated
   w.state.gems = 15;
   eq(flow.alternative('boost')?.boostSec, 300); eq(w.state.gems, 0);
 });
+
+test('adflow: midgame pacing — tutorial, first 180 s of a session, 30 s after a rewarded ad, ads unavailable', async () => {
+  const { flow, port, clock } = setup(false);
+  eq(flow.canMidgame(500), false, 'tutorial not done');
+  const s2 = setup();
+  eq(s2.flow.canMidgame(179), false, 'first 180 s');
+  eq(s2.flow.canMidgame(180), true);
+  await s2.flow.watch('boost');
+  eq(s2.flow.canMidgame(600), false, 'right after a rewarded ad');
+  s2.clock.set(NOW + 29_999); eq(s2.flow.canMidgame(600), false);
+  s2.clock.set(NOW + 30_000); eq(s2.flow.canMidgame(600), true);
+  const calls = s2.port.calls;
+  eq(await s2.flow.midgame(600), true); eq(s2.port.calls, calls + 1); eq(s2.flow.midgames, 1);
+  s2.port.next = { ok: false, code: 'adCooldown' } as { ok: boolean };
+  eq(await s2.flow.midgame(600), true, 'an error is a normal end');
+  eq(s2.flow.lastRewardedEnd, NOW, 'a midgame is not a rewarded ad');
+  s2.port.adsAvailable = false;
+  eq(await s2.flow.midgame(600), false, 'ads unavailable: no request');
+  eq(await flow.midgame(500), false); eq(port.calls, 0); void clock;
+});

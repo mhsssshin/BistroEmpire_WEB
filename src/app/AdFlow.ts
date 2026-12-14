@@ -25,7 +25,7 @@ export interface OfferState {
   used: number;
   cap: number;
 }
-export interface AdPort { readonly adsAvailable: boolean; run(kind: 'rewarded'): Promise<{ ok: boolean; code?: string }> }
+export interface AdPort { readonly adsAvailable: boolean; run(kind: 'rewarded' | 'midgame'): Promise<{ ok: boolean; code?: string }> }
 export interface Clockish { now(): number }
 /** What a finished ad (or the gem alternative) paid. */
 export interface Reward { placement: Placement; cash?: number; gems?: number; boostSec?: number; crate?: CrateOutcome }
@@ -100,6 +100,27 @@ export class AdFlow {
     if (p === 'investor' && this.offer(p).visible) return this.pay(p, true);
     return null;
   }
+
+  /**
+   * Midgame (PRD v1.1 §4.2, AGENTS §5.5, T24): asked only by Venue Opening / Star Review CONTINUE. Never before the
+   * tutorial is done, in the first 180 s of a session (active play), within 30 s after a rewarded ad, while visiting,
+   * or when ads are known to be unavailable. Everything else (frequency, `adCooldown`) is the SDK's job.
+   */
+  canMidgame(sessionSec: number): boolean {
+    const a = balance.ads;
+    return this.world.state.tutorial.done && !this.world.viewOnly && this.port.adsAvailable
+      && sessionSec >= a.noMidgameBeforeSec && this.clock.now() - this.lastRewardedEnd >= a.noMidgameAfterRewardedSec * 1000;
+  }
+
+  /** Request the midgame if allowed; resolves when it ended or errored (any error just continues). True if it ran. */
+  async midgame(sessionSec: number): Promise<boolean> {
+    if (!this.canMidgame(sessionSec)) return false;
+    this.midgames++;
+    await this.port.run('midgame');
+    return true;
+  }
+  /** Midgame requests made this session (tests). */
+  midgames = 0;
 
   /** Investor "No thanks": the badge goes away for the cooldown, nothing is paid. */
   declineInvestor(): void { this.save.investor.readyAt = this.clock.now() + balance.investor.cooldownSec * 1000; }

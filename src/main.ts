@@ -243,6 +243,14 @@ async function boot(): Promise<void> {
   const boostView = () => ({ remainingSec: world.state.boostTicks / 60, canGrant: canGrantBoost(world.state), gemCost: balance.boost.gemCost,
     michelin: world.state.michelinLevel, michelinMax: balance.michelin.costs.length, michelinCost: michelinCost(world.state.michelinLevel),
     gems: world.state.gems, adBoost: flow.offer('boost'), adGems: flow.offer('dailyGems'), gemsAmount: balance.dailyGems.amount });
+  /**
+   * CONTINUE of the Venue Opening / Star Review (T24): the only midgame moments (AGENTS §5.5). The ad runs while the
+   * break is still open (no gameplayStart before it), then the break closes; an error or a skipped ad closes at once.
+   */
+  function continueBreak(ctl: PauseController): void {
+    if (!ctl.isOpen || ads.blocking) return;
+    void flow.midgame(activeTicks / 60).then(() => ctl.close());
+  }
   function rollDay(): void {
     const g = startDay(save, world, clock.today(), clock.now());
     if (!g) return;
@@ -250,7 +258,7 @@ async function boot(): Promise<void> {
     const got = loginRewardText(g.day.day) + (g.crate ? ` (${t(g.crate.card.nameKey)})` : '');
     starToast.show(t('login.toast', { n: g.day.day, v: got }), 4000);
   }
-  const opening = new VenueOpening($('modals'), () => openingCtl.close());
+  const opening = new VenueOpening($('modals'), () => continueBreak(openingCtl));
   const openingCtl = new PauseController(engine, sdk, input, opening, () => ads.blocking, 'opening', () => false);
   const visitBar = el('div', 'visit-bar hidden', $('hud'));
   visitBar.id = 'visit-bar';
@@ -301,7 +309,7 @@ async function boot(): Promise<void> {
   // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
   const starToast = new StarToast($('hud'));
   let pendingStar = 0;
-  const review = new StarReview($('modals'), () => reviewCtl.close());
+  const review = new StarReview($('modals'), () => continueBreak(reviewCtl));
   const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
     () => host.open || pauseMenu.open || opening.open || offlineModal.open || investorModal.open);
   function onStars(events: readonly SimEvent[]): void {
