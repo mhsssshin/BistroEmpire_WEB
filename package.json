@@ -14,9 +14,10 @@
     "test:e2e": "node tests/e2e/run.mjs",
     "balance": "node scripts/balance.mjs",
     "bench": "node scripts/bench.mjs",
+    "covers": "node scripts/make_covers.mjs",
+    "check:assets": "node scripts/check_store_assets.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
-    "covers": "node scripts/not_yet.mjs covers T29",
-    "preview:record": "node scripts/not_yet.mjs preview:record T29"
+    "preview:record": "node scripts/record_preview.mjs"
   },
   "devDependencies": {
     "esbuild": "~0.25.12",

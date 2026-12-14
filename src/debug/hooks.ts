@@ -1,5 +1,6 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
 import { atlas } from '../ui/atlas';
+import { coverPng, type CoverKind } from './cover';
 import type { Tooltip } from '../ui/Tooltip';
 import { cardPassives } from '../sim/cards';
 import { goldenStarsFrom, stepStars } from '../sim/systems/Stars';
@@ -85,6 +86,8 @@ export function installHooks(app: AppRefs): void {
     requestAd(kind: AdKind): Promise<AdResult> {
       return app.ads ? app.ads.run(kind) : Promise.resolve({ ok: false, code: 'other' });
     },
+    /** Store cover (T29): PNG data URL of a cover composed from the game art. */
+    cover(kind: CoverKind, scale = 1) { return coverPng(kind, scale); },
     /** Tooltip (T27): visible flag, text and bubble box. */
     tip() {
       const tp = app.tooltip; if (!tp) return null;
@@ -103,6 +106,7 @@ export function installHooks(app: AppRefs): void {
       return {
         id: w.venueDef.id, size: w.venueDef.layout.size, gridVersion: w.grid.version,
         tables: w.state.venue.tables, stationLevels: w.state.venue.stationLevels,
+        tablePos: w.venueDef.layout.tables.map((t) => ({ id: t.id, x: t.pos.x, y: t.pos.y })),
         pads: w.availablePads().map((p) => p.id),
         staticBuilds: r ? r.staticBuilds : 0, camera: r ? { x: r.camera.x, y: r.camera.y } : null,
         hintAt: w.state.hint ? hintAnchor(w.venueDef, w.state.hint.kind, w.state.hint.target) : null,

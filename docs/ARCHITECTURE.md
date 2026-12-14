@@ -74,7 +74,7 @@ src/
   debug/
     hooks.ts               window.__be when ?test=1 (state(), step(n), setClock(ms), give(cash,gems), autopilot(on))
     flags.ts               URL flag parsing (read once at boot)
-scripts/                   zip_release, covers, record_preview, encode_preview, font subset (written in tasks)
+scripts/                   zip_release, bench, balance, make_covers, record_preview, encode_preview.sh, check_store_assets
 tests/                     sim tests, determinism, balance bots, e2e, static server, reports
 ```
 

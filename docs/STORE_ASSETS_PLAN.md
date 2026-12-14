@@ -71,7 +71,7 @@ Draft (final numbers after balance):
   device type, completion percentage, game context); in-game purchases none; multiplayer none; languages EN (+KO).
 
 ## 4. Checklist before upload
-- [ ] 3 covers at exact sizes, reviewed at thumbnail size
-- [ ] 2 videos within spec (ffprobe pasted), first frame = cover
-- [ ] listing.md final, numbers match the build (venues, cards, missions)
-- [ ] screenshots in `docs/screens/` refreshed for README
+- [x] 3 covers at exact sizes, reviewed at thumbnail size (T29, `docs/screens/t29_cover_thumbs.png`)
+- [x] 2 videos within spec (ffprobe pasted), first frame = cover (T29, `scripts/check_store_assets.mjs`)
+- [x] listing.md final, numbers match the build (venues, cards, missions)
+- [x] screenshots in `docs/screens/` refreshed for README (full e2e run, T28/T29)

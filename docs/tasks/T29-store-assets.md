@@ -2,7 +2,7 @@
 
 - **Milestone:** M6
 - **Depends on:** T28
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Produce covers, preview videos and the listing text per STORE_ASSETS_PLAN.
@@ -15,7 +15,7 @@ Produce covers, preview videos and the listing text per STORE_ASSETS_PLAN.
 - store_assets/: 3 covers, 2 preview videos, listing.md; scripts/make_covers.mjs, record_preview.mjs, encode_preview.sh
 
 ## Acceptance criteria
-- [ ] Sizes, durations, codecs exactly as the plan; covers carry only the title; video starts on the cover frame; no cursor, no black bars, no sound
+- [x] Sizes, durations, codecs exactly as the plan; covers carry only the title; video starts on the cover frame; no cursor, no black bars, no sound (`node scripts/check_store_assets.mjs`, listing.md)
 
 ## Tests to add or update
 - ffprobe output recorded in listing.md; images opened and reviewed
