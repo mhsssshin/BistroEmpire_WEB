@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M3, M4 and M5 done (T22 targets relaxed on 2026-12-15). Next: M6 (T28 release QA pass). Last plan update: 2026-12-15.
+Status: M3, M4 and M5 done (T22 targets relaxed on 2026-12-15). Next: T29 store assets. Last plan update: 2026-12-15.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -55,7 +55,7 @@ Status: M3, M4 and M5 done (T22 targets relaxed on 2026-12-15). Next: M6 (T28 re
 - [x] [T27 UX polish and mobile](tasks/T27-ux-mobile.md) (cfa4109)
 
 ## M6 Release
-- [ ] [T28 QA pass](tasks/T28-qa-pass.md)
+- [x] [T28 QA pass](tasks/T28-qa-pass.md) (44f794f)
 - [ ] [T29 Store assets and listing](tasks/T29-store-assets.md)
 - [ ] [T30 Release build and handoff](tasks/T30-release.md)
 
