@@ -35,6 +35,7 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | `npm test` | Node unit/sim tests (`tests/**/*.test.ts`, bundled with esbuild); `ONLY=<regex>` filters |
 | `npm run test:e2e` | Playwright Chromium against `dist/` (`ONLY=<regex>`, `REPORT=<path>` for chunked runs) |
 | `npm run release` | build + `scripts/zip_release.mjs` → `release/bistro-empire-web-v<version>.zip` (index.html at the zip root = the CrazyGames HTML5 upload; fails on absolute URLs, > 1,500 files, > 20 MB) |
+| `node scripts/make_single_html.mjs` | inlines `dist/`'s CSS and JS → `release/single_ready/index.html` (one file, ~240 KB) for portals that refuse `.zip` uploads; fails if a relative reference or > 5 MB survives (run `npm run build` first) |
 | `npm run balance` | balance bots (casual / good / admax, 40 seeds, ≈ 15 min) against `docs/BALANCE.md` → `tests/balance-report.json` |
 | `npm run bench` | sim tick benchmark, Venue 5 worst case (budget p95 ≤ 2 ms) → `tests/bench-report.json` |
 | `npm run covers` | the 3 store covers from the game art → `store_assets/` (needs `dist/`) |
@@ -42,12 +43,16 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | `npm run check:assets` | cover sizes and ffprobe checks of the videos |
 
 **Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 240 KB unpacked,
-≈ 77 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). 194 unit tests, 43 e2e cases,
-35/35 balance rows (40 seeds).
+≈ 77 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
+`release/single_ready/index.html` (239.4 KB). 194 unit tests, 43 e2e cases, 35/35 balance rows (40 seeds).
 
 ## Upload to CrazyGames / CrazyGames 업로드
 1. `npm run release` → upload `release/bistro-empire-web-v1.0.0.zip` in the
    [developer portal](https://developer.crazygames.com/) as an **HTML5** game (index.html is at the zip root).
+   If the uploader refuses the `.zip`, `node scripts/make_single_html.mjs` (after `npm run build`) writes
+   `release/single_ready/index.html` — the same build with the CSS and JS inlined (239.4 KB, the CrazyGames SDK is the
+   only external file) — and that single file is what you upload. Both were checked against the e2e suite
+   (42/43; E33's WebKit smoke needs a WebKit install, the build itself is unchanged).
 2. Settings: **orientation landscape**, **mobile yes**, **Progress save: "Yes, using the Data module from the CrazyGames
    SDK"**, SDK v3, in-game purchases none, multiplayer none, languages English (+ Korean).
 3. Listing: copy title, short description, description, controls, tags and category from
