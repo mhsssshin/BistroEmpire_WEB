@@ -74,7 +74,7 @@ src/
   debug/
     hooks.ts               window.__be when ?test=1 (state(), step(n), setClock(ms), give(cash,gems), autopilot(on))
     flags.ts               URL flag parsing (read once at boot)
-scripts/                   zip_release, covers, record_preview, encode_preview, font subset, atlas (written in tasks)
+scripts/                   zip_release, covers, record_preview, encode_preview, font subset (written in tasks)
 tests/                     sim tests, determinism, balance bots, e2e, static server, reports
 ```
 
@@ -310,8 +310,13 @@ player-visible literals.
   loss); (2) dynamic: tables, stations (with upgrade tier deco), cash stacks, agents, dishes; (3) FX: particles, magnet
   arcs, popups; (4) world labels: order bubbles, bottleneck hint, pad price. HUD and panels are DOM above the canvas.
 - Interpolation: render position = lerp(prev, curr, alpha).
-- Art (OPEN Q4 default): characters and food icons from a sprite atlas (`public/assets/atlas.png` + json), environment
-  and UI drawn in code. Fallback: everything vector-drawn in code so the game works before art lands.
+- Art (OPEN Q4 default, T26): characters and food icons come from a sprite atlas, environment and UI are drawn in code.
+  The atlas (`ui/atlas.ts`) is baked **at runtime** from the vector source art (`agentArt`, `menuArt`, `drawOwner`) at
+  the backing-store scale into 1024² pages (shelf packing, walk/bob cycles quantized to 8 frames), so sprites map 1:1
+  to device pixels at DPR 1 and 2 and add no download; a scale or stage-layout change drops the pages (D-005). Each
+  venue has its own environment theme (`ui/venueEnv.ts`: floor, service lane, wall and windows, awning, counter, side
+  edging, street edge, sign, table colours) in its PRD §3.2 palette. The title wordmark is `ui/wordmark.ts` (pause
+  menu; covers in T29).
 
 ## 6. Input
 - Keyboard: `KeyW/ArrowUp`, `KeyA/ArrowLeft`, `KeyS/ArrowDown`, `KeyD/ArrowRight` (event.code ⇒ AZERTY-safe),

@@ -48,6 +48,7 @@ Balance: `BOTS=good SEEDS=10 npm run balance` (V1 sessions + full V1→V5 games,
 | juice.test.ts | (T14) shared particle pool ≤ 300 under event floods; overshoot spring |
 | i18n.test.ts | (T21) key parity EN/KO (English-only `.one` plural forms) and identical placeholders; locale pick: setting > SDK locale (`ko-*` → ko, `en`, `fr-FR`, empty, `kok-IN` → en); interpolation, plural, English fallback logged once, unknown code → English; lint: no text literals in `ui/`, `app/`, `main.ts` (textContent/title literals, HTML text, aria-label, fillText) |
 | format.test.ts | number formatting boundaries |
+| venueTheme.test.ts | (T26) every venue has its own environment theme: floor, lane, wall, awning, edging, street edge and table colours all differ |
 | determinism.test.ts | (T25) recorded Venue 1 3-min good-bot session (moves + logged purchase commands) and Venue 5 2-min session (all pads, full upgraded staff, Lunch Rush) replay through the real Engine with identical per-tick hashes at 30/60/144/165/240 Hz, 50–200 Hz jitter and a 0.3 s hitch |
 
 ## 2. Determinism
@@ -104,6 +105,7 @@ Defaults: `?test=1&manual=1&nosdk=1&adfast=1` unless the test says otherwise; co
 | E25 | (T19) CARDS tab (`3`): 12 tiles, odds "Common 70% · Rare 25% · Epic 5%", a break; free crate → reveal (NEW CARD!, skippable), timer = clock + 4 h saved at once, button "Free in 4h 00m"; `__be.cardsPatch` → MERGE Lv1→2 (runners +8%), gem crate −30◆ (Lv5 duplicate pays gems); reload at +3 h "Free in 1h 00m", +4 h ready. Screens `t19_crate_reveal_821x462`, `t19_cards_821x462`, `t19_cards_1920x1080` |
 | E26 | (T23) Every rewarded reward pays and shows a confirmation (toast for cash / boost / gems, crate reveal), counted in `stats.adsWatched` and saved at once |
 | E27 | (T24) Lifecycle pairing over a scripted 5-minute session (tabs, pause, 2 rewarded, blur/focus, reviews + midgame, venue opening): never two gameplayStart or two gameplayStop in a row |
+| E30 | (T26) Art pass: the 5 venues staged with full staff at 1920×1080 and 821×462 (DPR 1) and 821×462 at DPR 2: mean colour of the wall/awning band differs between every pair of venues; backing store 2× at DPR 2; characters and dishes drawn from the sprite atlas at the backing scale (≥ 10 sprites, ≤ 4 pages); no errors. Screens `t26_<venue>_1920x1080`, `t26_<venue>_821x462`, `t26_street-cart_dpr2_821x462`, `t26_skyline-bistro_dpr2_821x462`, atlas sheet `t26_atlas_page0` |
 | E29 | (T20) Daily missions + login calendar by local date: day 1 → 3 missions + ◆10 toast; `__be.missionPatch` finishes one → HUD badge 1 → panel (a break) → CLAIM pays and saves, badge clears; calendar 7 days, 25 achievements; BOOST tab (`4`): 3 × 15◆ → 15 min cap, then disabled with the 10-min note, HUD pill; Michelin ◆100 → Lv1; next date: new missions + login day 2 crate; clock back: nothing re-granted. Screens `t20_missions_821x462`, `t20_missions_1920x1080`, `t20_boost_821x462`, `t20_boost_1920x1080` |
 | E28 | (T25) Soak 10 min at venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, JS heap growth < 20 MB, frame time p95 logged |
 

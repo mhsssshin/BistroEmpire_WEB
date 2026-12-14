@@ -1,5 +1,6 @@
 // E2E cases (TEST_PLAN §4). Each returns [pass, detail]. IDs match the test plan.
 import { open } from './lib.mjs';
+import { writeFileSync } from 'node:fs';
 
 const be = (p, expr) => p.evaluate(expr);
 const state = (p) => p.evaluate(() => window.__be.state());
@@ -1537,6 +1538,46 @@ export const cases = {
     bad.push(...p.errs);
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `${gp.length} gameplay events alternate (tabs, pause, 2 rewarded, blur/focus, 2 reviews + midgame, venue opening)`];
+  },
+  async E30(env) { // T26: art pass — every venue at 1920×1080 and 821×462 (and DPR 2) has its own environment, no errors
+    const bad = [];
+    const IDS = ['street-cart', 'corner-diner', 'night-market', 'harbor-sushi', 'skyline-bistro'];
+    const looks = {};
+    for (const [w, h, dpr] of [[1920, 1080, 1], [821, 462, 1], [821, 462, 2]]) {
+      const p = await open(env, { query: 'seed=26', viewport: { width: w, height: h }, dpr });
+      await waitPlaying(p);
+      for (const id of IDS) {
+        await p.evaluate((id) => window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 3, venue: id }), id);
+        await p.evaluate(() => window.__be.step(900)); await p.waitForTimeout(120);
+        if (dpr === 1) await p.screenshot({ path: `docs/screens/t26_${id}_${w}x${h}.png` });
+        else if (id === 'street-cart' || id === 'skyline-bistro') await p.screenshot({ path: `docs/screens/t26_${id}_dpr2_${w}x${h}.png` });
+        // the wall/awning band of the canvas: mean colour per venue
+        const m = await p.evaluate(() => {
+          const cv = document.getElementById('stage'); const g = cv.getContext('2d');
+          const d = g.getImageData(0, Math.round(cv.height * 0.08), cv.width, Math.round(cv.height * 0.12)).data;
+          let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+          return { rgb: [r / n, gg / n, b / n], w: cv.width, cssW: cv.getBoundingClientRect().width };
+        });
+        if (dpr === 2 && Math.abs(m.w - 2 * m.cssW) > 2) bad.push(`${id} DPR 2 canvas ${m.w} for ${m.cssW} css px`);
+        const at = await p.evaluate(() => window.__be.atlas());
+        if (at.disabled || at.sprites < 10 || at.hits === 0 || at.pages > 4) bad.push(`${id} ${w}x${h}@${dpr} atlas ${JSON.stringify(at)}`);
+        if (Math.abs(at.scale * 1280 - m.w) > 2) bad.push(`${id} atlas scale ${at.scale} for a ${m.w} px canvas`);
+        if (w === 1920 && id === 'skyline-bistro') {
+          const png = (await p.evaluate(() => window.__be.atlas(0))).png;
+          if (png) writeFileSync('docs/screens/t26_atlas_page0.png', Buffer.from(png.split(',')[1], 'base64'));
+          else bad.push('no atlas page');
+        }
+        if (w === 1920) looks[id] = m.rgb;
+      }
+      bad.push(...p.errs);
+      await p.ctx.close();
+    }
+    for (let i = 0; i < IDS.length; i++) for (let j = i + 1; j < IDS.length; j++) {
+      const a = looks[IDS[i]], b = looks[IDS[j]];
+      const dist = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      if (dist < 12) bad.push(`${IDS[i]} and ${IDS[j]} look alike (wall band Δ ${dist.toFixed(1)})`);
+    }
+    return [bad.length === 0, bad.join('; ') || '5 venues × 1920×1080, 821×462, DPR 2: distinct wall/awning bands, backing store 2×, characters + dishes from the sprite atlas at the backing scale (≤ 4 pages), no errors; screens t26_*'];
   },
   async E14(env) { // T25: the 10 CrazyGames sizes at DPR 1 — HUD, tabs, every panel, pause menu and investor modal inside the viewport, HUD blocks do not overlap, text ≥ 18 px
     const bad = [];

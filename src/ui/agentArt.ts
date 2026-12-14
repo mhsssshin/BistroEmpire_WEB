@@ -1,8 +1,10 @@
-// Vector placeholder art for customers, order bubbles and table cash (T06; OPEN Q4 fallback, atlas in T26).
+// Vector source art for customers, staff, order bubbles and table cash (T06/T11). The renderer draws characters and
+// dish icons through the sprite atlas (atlas.ts, T26), which bakes these functions at the backing-store scale.
 // World logical pixels, 1 tile = 64. (wx, wy) is the agent's feet-centre anchor at the middle of its tile.
 import { FONT, rr, shadow } from './venueArt';
 import { formatCash } from './format';
 import { drawMenuIcon } from './menuArt';
+import { spriteDish } from './atlas';
 
 export { drawMenuIcon };
 
@@ -32,9 +34,9 @@ export function drawCustomer(c: CanvasRenderingContext2D, wx: number, wy: number
  * shirt with a red bow tie, Cashier in a green vest with a visor. (wx, wy) = feet centre, world px.
  */
 export function drawStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: 'chef' | 'runner' | 'cashier',
-  face: 1 | -1, walkPhase: number, busy = false): void {
+  face: 1 | -1, walkPhase: number, busy = false, bobPhase = walkPhase): void {
   const ph = walkPhase > 0 ? Math.sin((walkPhase / 8) * Math.PI) : 0;
-  const bob = busy ? Math.abs(Math.sin(walkPhase / 6)) * 2 : 0;
+  const bob = busy ? Math.abs(Math.sin(bobPhase / 6)) * 2 : 0;
   if (role !== 'chef') {
     shadow(c, wx, wy + 16, 14, 5);
     c.fillStyle = '#2f3440';
@@ -81,7 +83,7 @@ export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: num
     c.strokeStyle = f > 0.5 ? '#3fb950' : f > 0.25 ? '#f2b632' : '#e5484d';
     c.beginPath(); c.arc(bx, by, r - 1, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke();
   }
-  drawMenuIcon(c, icon, bx, by);
+  spriteDish(c, icon, bx, by);
 }
 
 /** Station cooking progress: a ring that fills clockwise over the appliance. */
@@ -98,7 +100,7 @@ export function drawReadyDishes(c: CanvasRenderingContext2D, x: number, y: numbe
     const cx = x * 64 + 14 + k * 18, cy = y * 64 + 54;
     c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.ellipse(cx, cy + 5, 10, 3.5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 2, 10, 5, 0, 0, Math.PI * 2); c.fill();
-    c.save(); c.translate(cx, cy - 3); c.scale(0.7, 0.7); drawMenuIcon(c, icon, 0, 0); c.restore();
+    spriteDish(c, icon, cx, cy - 3, 0.7);
   }
 }
 
@@ -108,7 +110,7 @@ export function drawCarry(c: CanvasRenderingContext2D, wx: number, wy: number, i
     const cy = wy - 4 - k * 12, cx = wx + 16;
     c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 4, 11, 4.5, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = 'rgba(0, 0, 0, 0.15)'; c.lineWidth = 1; c.stroke();
-    c.save(); c.translate(cx, cy - 1); c.scale(0.6, 0.6); drawMenuIcon(c, icon, 0, 0); c.restore();
+    spriteDish(c, icon, cx, cy - 1, 0.6);
   });
 }
 

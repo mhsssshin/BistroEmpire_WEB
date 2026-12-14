@@ -1,4 +1,5 @@
 // window.__be test hooks, installed only with ?test=1 (AGENTS §6). Read-mostly; the few mutators exist for e2e.
+import { atlas } from '../ui/atlas';
 import { cardPassives } from '../sim/cards';
 import { goldenStarsFrom, stepStars } from '../sim/systems/Stars';
 import type { Clock } from '../core/Clock';
@@ -81,6 +82,11 @@ export function installHooks(app: AppRefs): void {
     },
     requestAd(kind: AdKind): Promise<AdResult> {
       return app.ads ? app.ads.run(kind) : Promise.resolve({ ok: false, code: 'other' });
+    },
+    /** Sprite atlas (T26): pages, sprites, draws served, backing scale; `sheet` returns page `i` as a PNG data URL. */
+    atlas(sheet?: number) {
+      return { pages: atlas.pageCount, sprites: atlas.spriteCount, baked: atlas.baked, hits: atlas.hits, disabled: atlas.disabled,
+        scale: atlas.currentScale, png: sheet === undefined ? null : atlas.pageCanvas(sheet)?.toDataURL('image/png') ?? null };
     },
     /** Venue / grid / renderer facts for layout tests (T04). */
     venue() {

@@ -9,7 +9,7 @@ import type { SimEvent } from '../sim/events';
 import { progressOf } from '../sim/systems/Stations';
 import { chefStations } from '../sim/systems/Staff';
 import {
-  cashTier, drawCarry, drawGuideArrow, drawStaff, drawCookRing, drawCriticMark, drawCustomer, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
+  cashTier, drawCarry, drawGuideArrow, drawCookRing, drawCriticMark, drawOrderBubble, drawPatienceBar, drawReadyDishes, drawSadEmote, drawTableCash,
 } from './agentArt';
 import { Juice } from './Juice';
 import { arrowTarget } from './guide';
@@ -18,7 +18,8 @@ import { getLocale, t } from '../data/locales';
 import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
 import { Camera } from './Camera';
-import { T, drawOwner, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
+import { atlas, spriteCustomer, spriteOwner, spriteStaff } from './atlas';
+import { T, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
 interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContext2D): void }
 
@@ -94,6 +95,7 @@ export class Renderer {
     }
 
     this.ensureStatic(world);
+    atlas.setScale(this.stage.scale, this.stage.layoutVersion);
     const s = this.stage.scale;
     const camX = Math.round(this.camera.x * s) / s, camY = Math.round(this.camera.y * s) / s;
     if (this.staticCanvas) c.drawImage(this.staticCanvas, -camX, -camY, worldW, worldH);
@@ -113,7 +115,7 @@ export class Renderer {
       if (chefs.includes(id)) {
         // the chef stands behind the counter: drawn just before the station so the appliance hides the body
         const cx = (slot.pos.x + 0.5) * T, cy = slot.pos.y * T + 4, busy = !!run && run.cooked > 0;
-        items.push({ sortY: slot.pos.y - 0.01, sortX: slot.pos.x, draw: (k) => drawStaff(k, cx, cy, 'chef', 1, world.tickCount, busy) });
+        items.push({ sortY: slot.pos.y - 0.01, sortX: slot.pos.x, draw: (k) => spriteStaff(k, cx, cy, 'chef', 1, world.tickCount, busy) });
       }
       items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => {
         drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent, milestonesReached(level, st.milestones));
@@ -125,7 +127,7 @@ export class Renderer {
     for (const tb of def.layout.tables) {
       const ts = v.tables.find((x) => x.id === tb.id);
       if (!ts?.unlocked) continue;
-      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean, cashTier(ts.cash, def.priceMult, balance.cashTiers)); } });
+      items.push({ sortY: tb.pos.y, sortX: tb.pos.x, draw: (k) => { drawTable(k, tb.pos.x, tb.pos.y, def.id); drawTableCash(k, tb.pos.x, tb.pos.y, ts.cash, !ts.clean, cashTier(ts.cash, def.priceMult, balance.cashTiers)); } });
     }
     this.pushCustomers(world, alpha, items, labels);
     this.pushStaff(world, alpha, items);
@@ -135,7 +137,7 @@ export class Renderer {
       items.push({ sortY: pad.pos.y - 0.5, sortX: pad.pos.x, draw: (k) => drawPad(k, pad, pad.cost * def.costMult, pulse, accent) });
     }
     // agents stand on their tile row: sort by feet (y in tiles, minus the half tile tables/stations are drawn from)
-    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => { drawOwner(k, px, py, def.palette.accent2, pl.face, pl.walk); drawCarry(k, px, py, pl.carry.map((s) => stationById(s)?.icon ?? '')); } });
+    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => { spriteOwner(k, px, py, def.palette.accent2, pl.face, pl.walk); drawCarry(k, px, py, pl.carry.map((s) => stationById(s)?.icon ?? '')); } });
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
     // world labels (order bubbles, emotes) above every body so a table in front never hides them
@@ -158,7 +160,7 @@ export class Renderer {
       const x = (pv ? pv.x + (a.x - pv.x) * alpha : a.x) * T, y = (pv ? pv.y + (a.y - pv.y) * alpha : a.y) * T;
       const moving = a.path.length > 0;
       items.push({ sortY: y / T - 0.5, sortX: x / T, draw: (k) => {
-        drawStaff(k, x, y, role, a.face, moving ? tick + a.id * 3 : busy ? tick : 0, busy && !moving);
+        spriteStaff(k, x, y, role, a.face, moving ? tick + a.id * 3 : busy ? tick : 0, busy && !moving);
         if (icons.length) drawCarry(k, x, y, icons);
       } });
     };
@@ -186,7 +188,7 @@ export class Renderer {
       const frac = cu.phase === 'waiting' ? cu.patience / cu.patienceMax : null;
       items.push({
         sortY: y / T - 0.5, sortX: x / T,
-        draw: (k) => drawCustomer(k, x, y, cu.look, face, moving ? tick + cu.id * 5 : 0, seated),
+        draw: (k) => spriteCustomer(k, x, y, cu.look, face, moving ? tick + cu.id * 5 : 0, seated),
       });
       const cr = cu.critic;
       if (cr && !cu.sad) {

@@ -78,6 +78,8 @@ html, body {
   background: #fff4dc; color: #3b2412; border-radius: 18px; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25);
   display: flex; flex-direction: column; gap: 0.6em; font-size: max(18px, calc(24px * var(--ui-scale, 1))); }
 .modal-title { margin: 0 0 0.2em; text-align: center; font-size: 1.35em; }
+/* T26: title wordmark (canvas 640×384 backing store, 5:3) */
+.wordmark { display: block; width: 7.5em; height: 4.5em; margin: -0.4em auto 0; }
 .modal-x { position: absolute; right: 0.3em; top: 0.3em; width: max(44px, 1.9em); height: max(44px, 1.9em);
   border: 0; border-radius: 50%; background: transparent; color: #3b2412; font-size: 1em; cursor: pointer; }
 .btn { font: inherit; font-weight: 800; min-height: max(44px, 2.2em); border: 0; border-radius: 12px; cursor: pointer;

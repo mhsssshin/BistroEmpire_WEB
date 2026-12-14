@@ -2,7 +2,7 @@
 
 - **Milestone:** M5
 - **Depends on:** T25
-- **Status:** todo
+- **Status:** done — atlas baked at runtime from code art (D-005); venue themes; wordmark
 
 ## Goal
 Replace placeholders with a consistent, high-quality look per venue (OPEN Q4 default: atlas for characters/food, code for environment).
@@ -16,8 +16,8 @@ Replace placeholders with a consistent, high-quality look per venue (OPEN Q4 def
 - Title wordmark used in game and covers
 
 ## Acceptance criteria
-- [ ] Consistent style across venues; no blurry sprites at DPR 1/2; build ≤ 5 MB
-- [ ] All art original or license-documented in README credits
+- [x] Consistent style across venues; no blurry sprites at DPR 1/2; build ≤ 5 MB (E30, `t26_*`; zip 70 KB)
+- [x] All art original or license-documented in README credits
 
 ## Tests to add or update
 - screenshots of all venues at 1920×1080 and 821×462 reviewed

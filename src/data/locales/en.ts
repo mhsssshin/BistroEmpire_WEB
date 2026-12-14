@@ -28,6 +28,7 @@ export const en: Record<string, string> = {
   'staff.chef': 'Hire a Chef',
   'staff.runner': 'Hire a Runner',
   'staff.cashier': 'Hire a Cashier',
+  'title.tagline': 'Street to Skyline',
   'pause.title': 'Paused',
   'pause.resume': 'Resume',
   'pause.soundOn': 'Sound: On',

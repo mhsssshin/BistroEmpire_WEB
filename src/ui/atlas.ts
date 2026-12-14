@@ -1,0 +1,138 @@
+// Sprite atlas (T26, OPEN Q4 default: atlas for characters and food). Sprites are baked at runtime from the vector
+// art in agentArt/menuArt/venueArt at the stage's backing-store scale (CSS size × DPR, DPR capped at 2), so they are
+// pixel-sharp at DPR 1 and 2 and cost 0 bytes of download. Baking happens once per sprite and scale, into 1024² pages
+// with shelf packing; a scale change (resize, DPR change) or a lost context drops every page.
+// Walk/bob cycles are quantized to 8 frames per cycle (a frame lasts 2 ticks at 60 Hz).
+import { drawCustomer, drawMenuIcon, drawStaff } from './agentArt';
+import { drawOwner } from './venueArt';
+
+const PAGE = 1024;
+const PAD = 2;
+
+interface Sprite { page: number; sx: number; sy: number; sw: number; sh: number; x0: number; y0: number; w: number; h: number }
+
+export class SpriteAtlas {
+  private pages: HTMLCanvasElement[] = [];
+  private sprites = new Map<string, Sprite>();
+  private scale = 0;
+  private shelfX = 0;
+  private shelfY = 0;
+  private shelfH = 0;
+  /** Sprites baked since the last scale change (tests). */
+  baked = 0;
+  /** Draws served from the atlas (tests). */
+  hits = 0;
+  /** Set when a 2D context could not be made: callers fall back to direct vector drawing. */
+  disabled = false;
+
+  private version = -1;
+
+  /** Called every frame: a new backing scale or stage layout (resize, DPR, restored context) drops every page. */
+  setScale(s: number, layoutVersion = 0): void {
+    if (s === this.scale && layoutVersion === this.version) return;
+    this.scale = s; this.version = layoutVersion;
+    this.reset();
+  }
+
+  reset(): void {
+    this.pages = []; this.sprites.clear();
+    this.shelfX = 0; this.shelfY = 0; this.shelfH = 0; this.baked = 0;
+  }
+
+  get pageCount(): number { return this.pages.length; }
+  get currentScale(): number { return this.scale; }
+  get spriteCount(): number { return this.sprites.size; }
+  /** Page canvases (tests and the atlas review sheet). */
+  pageCanvas(i: number): HTMLCanvasElement | undefined { return this.pages[i]; }
+
+  /**
+   * Draw sprite `key` with its anchor at world (wx, wy). The box (x0, y0, w, h) is in world px relative to the anchor
+   * and must contain everything `paint` draws around (0, 0).
+   */
+  draw(c: CanvasRenderingContext2D, key: string, wx: number, wy: number, x0: number, y0: number, w: number, h: number,
+    paint: (k: CanvasRenderingContext2D) => void): void {
+    const s = this.scale;
+    let sp = this.sprites.get(key);
+    if (!sp && !this.disabled && s > 0) sp = this.bake(key, x0, y0, w, h, paint) ?? undefined;
+    const page = sp ? this.pages[sp.page] : undefined;
+    if (!sp || !page) {   // fallback: vector draw
+      c.save(); c.translate(wx, wy); paint(c); c.restore();
+      return;
+    }
+    this.hits++;
+    // snap to backing-store pixels so the baked texels map 1:1 (no resampling blur)
+    const dx = Math.round((wx + sp.x0) * s) / s - PAD / s, dy = Math.round((wy + sp.y0) * s) / s - PAD / s;
+    c.drawImage(page, sp.sx, sp.sy, sp.sw, sp.sh, dx, dy, sp.sw / s, sp.sh / s);
+  }
+
+  private bake(key: string, x0: number, y0: number, w: number, h: number, paint: (k: CanvasRenderingContext2D) => void): Sprite | null {
+    const s = this.scale;
+    const sw = Math.ceil(w * s) + PAD * 2, sh = Math.ceil(h * s) + PAD * 2;
+    if (sw > PAGE || sh > PAGE) return null;
+    if (this.pages.length === 0 || this.shelfX + sw > PAGE) { this.shelfX = 0; this.shelfY += this.shelfH; this.shelfH = 0; }
+    if (this.pages.length === 0 || this.shelfY + sh > PAGE) {
+      const cv = document.createElement('canvas');
+      cv.width = PAGE; cv.height = PAGE;
+      if (!cv.getContext('2d')) { this.disabled = true; return null; }
+      this.pages.push(cv);
+      this.shelfX = 0; this.shelfY = 0; this.shelfH = 0;
+    }
+    const pi = this.pages.length - 1;
+    const g = this.pages[pi]!.getContext('2d')!;
+    const sx = this.shelfX, sy = this.shelfY;
+    g.save();
+    g.beginPath(); g.rect(sx, sy, sw, sh); g.clip();
+    g.setTransform(s, 0, 0, s, sx + PAD - x0 * s, sy + PAD - y0 * s);
+    paint(g);
+    g.restore();
+    this.shelfX += sw; this.shelfH = Math.max(this.shelfH, sh);
+    const sp: Sprite = { page: pi, sx, sy, sw, sh, x0, y0, w, h };
+    this.sprites.set(key, sp);
+    this.baked++;
+    return sp;
+  }
+}
+
+export const atlas = new SpriteAtlas();
+
+const FRAMES = 8;
+/** Quantize a cycle phase `t` of period `period` to one of 8 frames: returns [frame, phase at that frame]. */
+function frame(t: number, period: number): [number, number] {
+  const f = Math.floor((((t % period) + period) % period) / period * FRAMES) % FRAMES;
+  return [f, (f * period) / FRAMES];
+}
+
+/** Customer sprite (look × facing × seated × 8 walk frames + idle). */
+export function spriteCustomer(c: CanvasRenderingContext2D, wx: number, wy: number, look: number, face: 1 | -1,
+  walkPhase: number, seated: boolean): void {
+  const [f, ph] = walkPhase > 0 ? frame(walkPhase, 18) : [-1, 0];
+  const qp = f < 0 ? 0 : ph === 0 ? 18 : ph;   // phase 0 means idle to drawCustomer; a full cycle is the same pose
+  atlas.draw(c, `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, wx, wy, -22, -34, 44, 60,
+    (k) => drawCustomer(k, 0, 0, look, face, qp, seated));
+}
+
+/** Staff sprite (role × facing × walk frame × busy-bob frame). */
+export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: 'chef' | 'runner' | 'cashier',
+  face: 1 | -1, walkPhase: number, busy: boolean): void {
+  // drawStaff: legs swing with sin(walk/8·π) (period 16), a busy body bobs with |sin(walk/6)| (period 6π)
+  const [fw, pw] = walkPhase > 0 ? frame(walkPhase, 16) : [-1, 0];
+  const [fb, pb] = busy && walkPhase > 0 ? frame(walkPhase, 6 * Math.PI) : [-1, 0];
+  const wp = fw < 0 ? 0 : pw === 0 ? 16 : pw;
+  atlas.draw(c, `st|${role}|${face}|${fw}|${fb}`, wx, wy, -24, -52, 48, 78,
+    (k) => drawStaff(k, 0, 0, role, face, wp, busy, fb < 0 ? 0 : pb));
+}
+
+/** Owner sprite (accent × facing × 8 walk frames + idle). */
+export function spriteOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string, face: 1 | -1, walk: number): void {
+  const [f, ph] = walk > 0 ? frame(walk, 20) : [-1, 0];
+  const qp = f < 0 ? 0 : ph === 0 ? 20 : ph;
+  atlas.draw(c, `ow|${accent}|${face}|${f}`, wx, wy, -24, -54, 48, 82, (k) => drawOwner(k, 0, 0, accent, face, qp));
+}
+
+/** Dish icon sprite at a given size factor (bubbles 1, ready dishes 0.7, carried 0.6). */
+export function spriteDish(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number, size = 1): void {
+  atlas.draw(c, `di|${icon}|${size}`, cx, cy, -16 * size, -16 * size, 32 * size, 32 * size, (k) => {
+    if (size !== 1) k.scale(size, size);
+    drawMenuIcon(k, icon, 0, 0);
+  });
+}

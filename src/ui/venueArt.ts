@@ -2,6 +2,7 @@
 // lands). All functions draw in world logical pixels (1 tile = 64). 2.5D: objects have a top face and a darker
 // front face; their sort key is the tile row they stand on.
 import { drawMenuIcon } from './menuArt';
+import { drawAwning, drawCounterCell, drawEdge, drawFloorTile, drawLaneTile, drawSign, drawStreetEdge, drawWall, themeOf } from './venueEnv';
 import { t } from '../data/locales';
 import type { DecorKind, PadDef, VenueDef } from '../data/types';
 import { formatCash } from './format';
@@ -37,68 +38,31 @@ export function drawStaticVenue(c: CanvasRenderingContext2D, v: VenueDef): void 
   const map = v.layout.map;
   const at = (x: number, y: number) => map[y]?.[x] ?? '#';
 
-  // plaza paving
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    c.fillStyle = shade(p.floor, (x + y) % 2 ? -0.04 : 0.03);
-    c.fillRect(x * T, y * T, T, T);
-    c.fillStyle = shade(p.floor, -0.12);
-    c.fillRect(x * T, y * T + T - 2, T, 2);
-    c.fillRect(x * T + T - 2, y * T, 2, T);
-  }
-  // service lane boards (row behind the counter is the cart; the lane is the first walkable row)
+  const th = themeOf(v.id);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) drawFloorTile(c, th, p, x, y);
+  // service lane (the first walkable row, in front of the counter)
   const lane = 3;
-  for (let x = 1; x < w - 1; x++) {
-    c.fillStyle = shade('#b07a45', x % 2 ? -0.05 : 0.02);
-    c.fillRect(x * T, lane * T, T, T);
-    c.fillStyle = shade('#b07a45', -0.25);
-    for (let k = 1; k < 4; k++) c.fillRect(x * T, lane * T + k * 16, T, 1.5);
-  }
-  // back wall: shop front with windows
-  c.fillStyle = p.wall;
-  c.fillRect(0, 0, w * T, 2 * T);
-  c.fillStyle = shade(p.wall, -0.18);
-  for (let y = 8; y < 2 * T; y += 16) for (let x = (y / 16) % 2 ? 0 : 24; x < w * T; x += 48) c.fillRect(x, y, 2, 14);
-  for (let y = 16; y < 2 * T; y += 16) c.fillRect(0, y, w * T, 1.5);
-  c.fillStyle = '#ffe9b3';
-  for (const wx of [1.2, 5.2, 13.6, 17.2]) { rr(c, wx * T, 10, 1.6 * T, 44, 6); c.fill(); }
-  c.fillStyle = 'rgba(255,255,255,0.35)';
-  for (const wx of [1.2, 5.2, 13.6, 17.2]) c.fillRect(wx * T + 10, 16, 18, 32);
-  // awning stripes with a scalloped edge
-  const aTop = 62, aBot = 2 * T + 6;
-  for (let i = 0; i * 32 < w * T; i++) {
-    c.fillStyle = i % 2 ? '#fff4dc' : p.accent;
-    c.fillRect(i * 32, aTop, 32, aBot - aTop);
-    c.beginPath(); c.arc(i * 32 + 16, aBot, 16, 0, Math.PI); c.fill();
-  }
-  c.fillStyle = 'rgba(0,0,0,0.12)';
-  c.fillRect(0, aTop, w * T, 6);
-  // counter row (cart body): top face + front face
-  const cy = 2 * T;
+  for (let x = 1; x < w - 1; x++) drawLaneTile(c, th, x, lane);
+  drawWall(c, th, p, w);
+  drawAwning(c, th, p, w);
+  // counter row: top face + front face; wall cells in the row are closed side cabinets
   for (let x = 0; x < w; x++) {
     const ch = at(x, 2);
-    // wall cells in the cart row are its closed side cabinets: same body, no work surface
-    c.fillStyle = ch === '#' ? '#b98552' : '#e0b07a'; c.fillRect(x * T, cy + 10, T, 34);
-    c.fillStyle = '#8a5530'; c.fillRect(x * T, cy + 44, T, 20);
-    c.fillStyle = '#6d4123'; c.fillRect(x * T, cy + 44, T, 3);
+    drawCounterCell(c, th, x, ch === '#');
     if (ch === 'R') drawRegister(c, x, 2, p.accent2);
   }
-  // side planters and the street fence
-  for (let y = 3; y < h - 1; y++) for (const x of [0, w - 1]) drawPlanter(c, x, y);
+  // side edging and the street edge with the door
+  for (let y = 3; y < h - 1; y++) for (const x of [0, w - 1]) drawEdge(c, th, p, x, y);
   for (let x = 0; x < w; x++) {
     if (at(x, h - 1) === 'D') {
       c.fillStyle = p.accent2; rr(c, x * T + 4, (h - 1) * T + 6, T - 8, T - 12, 6); c.fill();
       c.fillStyle = shade(p.accent2, 0.3);
       for (let k = 0; k < 3; k++) c.fillRect(x * T + 10, (h - 1) * T + 16 + k * 12, T - 20, 4);
-    } else drawFence(c, x, h - 1);
+    } else drawStreetEdge(c, th, p, x, h - 1);
   }
   for (const d of v.layout.decor) if (d.tierFromStar === undefined) drawDecor(c, d.kind, d.pos.x, d.pos.y, p.accent);
   // OPEN SHOP sign on the awning (decorative; the first input starts the game, PRD §2.2)
-  const sx = (w * T) / 2, sy = 34;
-  c.fillStyle = '#5a3418'; rr(c, sx - 120, sy - 22, 240, 46, 10); c.fill();
-  c.fillStyle = '#fff4dc'; rr(c, sx - 112, sy - 16, 224, 34, 8); c.fill();
-  c.fillStyle = '#5a3418';
-  c.font = `800 24px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(t('world.open-shop'), sx, sy + 2);
+  drawSign(c, th, t('world.open-shop'), (w * T) / 2, 34, FONT);
 }
 
 function drawRegister(c: CanvasRenderingContext2D, x: number, y: number, color: string): void {
@@ -108,26 +72,6 @@ function drawRegister(c: CanvasRenderingContext2D, x: number, y: number, color: 
   c.fillStyle = color; rr(c, px + 8, py + 24, 48, 16, 4); c.fill();
   c.fillStyle = '#2b2b33';
   for (let k = 0; k < 3; k++) c.fillRect(px + 16 + k * 12, py + 16, 8, 4);
-}
-
-function drawPlanter(c: CanvasRenderingContext2D, x: number, y: number): void {
-  const px = x * T, py = y * T;
-  c.fillStyle = '#7a4a26'; c.fillRect(px + 4, py + 30, T - 8, 30);
-  c.fillStyle = '#5e3818'; c.fillRect(px + 4, py + 54, T - 8, 6);
-  c.fillStyle = '#4f9a4a';
-  for (const [ox, oy, r] of [[18, 26, 14], [36, 20, 16], [48, 30, 12], [28, 36, 12]] as const) {
-    c.beginPath(); c.arc(px + ox, py + oy, r, 0, Math.PI * 2); c.fill();
-  }
-  c.fillStyle = '#6fbf5f';
-  c.beginPath(); c.arc(px + 32, py + 16, 8, 0, Math.PI * 2); c.fill();
-}
-
-function drawFence(c: CanvasRenderingContext2D, x: number, y: number): void {
-  const px = x * T, py = y * T;
-  c.fillStyle = '#9b6a3c';
-  c.fillRect(px, py + 18, T, 8); c.fillRect(px, py + 38, T, 8);
-  c.fillStyle = '#7d5330';
-  for (const ox of [6, 30, 54]) c.fillRect(px + ox - 3, py + 8, 6, 48);
 }
 
 function drawDecor(c: CanvasRenderingContext2D, kind: DecorKind, x: number, y: number, accent: string): void {
@@ -233,18 +177,20 @@ function drawStationTier(c: CanvasRenderingContext2D, px: number, py: number, ti
   }
 }
 
-export function drawTable(c: CanvasRenderingContext2D, x: number, y: number): void {
+/** Table with two stools, in the venue's furniture colours (T26: venueEnv theme). */
+export function drawTable(c: CanvasRenderingContext2D, x: number, y: number, venueId = 'street-cart'): void {
+  const f = themeOf(venueId).table;
   const cx = x * T + T / 2, cy = y * T + T / 2;
   shadow(c, cx, cy + 18, 30, 10);
   // stools left and right
   for (const ox of [-30, 30]) {
-    c.fillStyle = '#7d5330'; c.fillRect(cx + ox - 3, cy + 2, 6, 16);
-    c.fillStyle = '#d9572b'; c.beginPath(); c.ellipse(cx + ox, cy + 2, 11, 7, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = f.leg; c.fillRect(cx + ox - 3, cy + 2, 6, 16);
+    c.fillStyle = f.seat; c.beginPath(); c.ellipse(cx + ox, cy + 2, 11, 7, 0, 0, Math.PI * 2); c.fill();
   }
-  c.fillStyle = '#6d4123'; c.fillRect(cx - 4, cy - 4, 8, 22);
-  c.fillStyle = '#b98a5a'; c.beginPath(); c.ellipse(cx, cy - 2, 26, 14, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#f5ead6'; c.beginPath(); c.ellipse(cx, cy - 6, 25, 13, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(217, 87, 43, 0.55)'; c.lineWidth = 2;
+  c.fillStyle = f.leg; c.fillRect(cx - 4, cy - 4, 8, 22);
+  c.fillStyle = f.rim; c.beginPath(); c.ellipse(cx, cy - 2, 26, 14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = f.top; c.beginPath(); c.ellipse(cx, cy - 6, 25, 13, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = f.line; c.lineWidth = 2;
   c.beginPath(); c.ellipse(cx, cy - 6, 18, 9, 0, 0, Math.PI * 2); c.stroke();
 }
 

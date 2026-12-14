@@ -29,6 +29,7 @@ export const ko: Record<string, string> = {
   'staff.chef': '셰프 고용',
   'staff.runner': '서버 고용',
   'staff.cashier': '캐셔 고용',
+  'title.tagline': '거리에서 스카이라인까지',
   'pause.title': '일시정지',
   'pause.resume': '계속하기',
   'pause.soundOn': '소리: 켜짐',
