@@ -1,2 +1,10 @@
 # shell scripts must keep LF endings (bash on Windows checkouts with core.autocrlf)
 *.sh text eol=lf
+# binary assets must never go through a line-ending pass (a CRLF pass corrupted the preview videos and contact
+# sheets on 2026-12-15; `fix(assets): restore preview videos and contact sheets corrupted by a line-ending pass`)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.ico binary
+*.woff2 binary

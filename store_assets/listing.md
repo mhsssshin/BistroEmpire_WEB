@@ -40,7 +40,8 @@ Tycoon, Idle, Restaurant, Cooking, Management, Simulation, Casual, Upgrade, Mobi
 Simulation (secondary: Clicker / Idle) — pick the closest available in the portal.
 
 ## Submission settings
-- Upload `release/bistro-empire-web-v1.0.0.zip` as HTML5 (index.html at the zip root, relative paths).
+- Upload `release/bistro-empire-web-v1.0.0.zip` as HTML5 (index.html at the zip root, relative paths). If the uploader
+  refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 239.4 KB).
 - Orientation: landscape. Mobile: yes. Languages: English (+ Korean, chosen from `systemInfo.locale`).
 - Progress save: "Yes, using the Data module from the CrazyGames SDK".
 - SDK v3: loading/gameplay events, happytime (venue opening), midgame + rewarded ads, data module, settings mute,
@@ -52,10 +53,11 @@ Simulation (secondary: Clicker / Idle) — pick the closest available in the por
 | `cover_landscape_1920x1080.png` | Owner-chef with a tray of sizzling skewers, coins flying, Street Cart fading into the skyline, title |
 | `cover_portrait_800x1200.png` | Title over the skyline, hero below |
 | `cover_square_800x800.png` | Hero bust with the tray, title at the bottom |
-| `preview_landscape_1920x1080.mp4` | 18.1 s: cover → first serve, cash and $30 table pad → staffed cart with a Lunch Rush → Neon Night Market with a VIP critic → Skyline Grand Bistro |
+| `preview_landscape_1920x1080.mp4` | 18.1 s: title cover → first serve, cash and $30 table pad → staffed cart with a Lunch Rush → Neon Night Market with a VIP critic → Skyline Grand Bistro |
 | `preview_portrait_1080x1620.mp4` | Same footage in a 2:3 card: cover backdrop with the title, full gameplay band, native close-up band (no black bars) |
 
-Covers carry only the title (scene text such as signs and prices is not drawn). Reviewed at full size and at
+Covers carry only the title — the "Street to Skyline" tagline ribbon is in the pause-menu wordmark only (covers and the
+video intro pass `{ tagline: false }`) — and scene text (signs, prices) is not drawn. Reviewed at full size and at
 thumbnail size (`docs/screens/t29_cover_thumbs.png`); video frames reviewed on contact sheets
 (`docs/screens/t29_preview_landscape_sheet.jpg`, `t29_preview_portrait_sheet.jpg`).
 
@@ -66,11 +68,11 @@ node scripts/check_store_assets.mjs` (needs ffmpeg/ffprobe with libx264 on PATH;
 
 ## Check (`node scripts/check_store_assets.mjs`)
 ```
-PASS cover_landscape_1920x1080.png: PNG 1920×1080, 2456 KB
-PASS cover_portrait_800x1200.png: PNG 800×1200, 1088 KB
-PASS cover_square_800x800.png: PNG 800×800, 819 KB
-PASS preview_landscape_1920x1080.mp4: h264 High 1920×1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.37 MB, audio streams 0, faststart yes
-PASS preview_portrait_1080x1620.mp4: h264 High 1080×1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 2.62 MB, audio streams 0, faststart yes
+PASS cover_landscape_1920x1080.png: PNG 1920×1080, 2442 KB
+PASS cover_portrait_800x1200.png: PNG 800×1200, 1062 KB
+PASS cover_square_800x800.png: PNG 800×800, 809 KB
+PASS preview_landscape_1920x1080.mp4: h264 High 1920×1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.38 MB, audio streams 0, faststart yes
+PASS preview_portrait_1080x1620.mp4: h264 High 1080×1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 2.65 MB, audio streams 0, faststart yes
 ALL PASSED
 ```
 
@@ -87,7 +89,7 @@ color_range=tv
 r_frame_rate=30/1
 nb_frames=543
 duration=18.100000
-size=3536924
+size=3545258
 $ ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,profile,width,height,pix_fmt,color_range,r_frame_rate,nb_frames -of default=nw=1 store_assets/preview_portrait_1080x1620.mp4
 codec_name=h264
 profile=High
@@ -99,5 +101,5 @@ color_range=tv
 r_frame_rate=30/1
 nb_frames=543
 duration=18.100000
-size=2742120
+size=2783178
 ```

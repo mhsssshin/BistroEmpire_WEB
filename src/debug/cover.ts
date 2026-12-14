@@ -18,9 +18,10 @@ interface Layout {
 }
 
 const LAYOUTS: Record<CoverKind, Layout> = {
-  landscape: { w: 1920, h: 1080, scene: { s: 1.55, x: -60, y: -120 }, hero: { x: 560, y: 1010, s: 8.2 }, mark: { x: 1390, y: 470, w: 860 }, skyline: 'right' },
-  portrait: { w: 800, h: 1200, scene: { s: 1.25, x: -260, y: 260 }, hero: { x: 400, y: 1130, s: 6.6 }, mark: { x: 400, y: 255, w: 700 }, skyline: 'top' },
-  square: { w: 800, h: 800, scene: { s: 1.1, x: -180, y: -20 }, hero: { x: 380, y: 440, s: 4.8 }, mark: { x: 400, y: 640, w: 520 }, skyline: 'right' },
+  // mark.y is nudged down vs the ribboned wordmark so the title alone stays optically centred in the same space
+  landscape: { w: 1920, h: 1080, scene: { s: 1.55, x: -60, y: -120 }, hero: { x: 560, y: 1010, s: 8.2 }, mark: { x: 1390, y: 517, w: 860 }, skyline: 'right' },
+  portrait: { w: 800, h: 1200, scene: { s: 1.25, x: -260, y: 260 }, hero: { x: 400, y: 1130, s: 6.6 }, mark: { x: 400, y: 293, w: 700 }, skyline: 'top' },
+  square: { w: 800, h: 800, scene: { s: 1.1, x: -180, y: -20 }, hero: { x: 380, y: 440, s: 4.8 }, mark: { x: 400, y: 668, w: 520 }, skyline: 'right' },
 };
 
 /** Deterministic pseudo-random in [0, 1) (art only). */
@@ -66,7 +67,7 @@ export function drawCover(c: CanvasRenderingContext2D, kind: CoverKind): void {
   // 6. title wordmark
   c.save();
   c.shadowColor = 'rgba(40, 15, 5, 0.45)'; c.shadowBlur = 24; c.shadowOffsetY = 8;
-  drawWordmark(c, L.mark.x, L.mark.y, L.mark.w);
+  drawWordmark(c, L.mark.x, L.mark.y, L.mark.w, { tagline: false });
   c.restore();
 }
 
