@@ -3,7 +3,7 @@
 Each milestone ends with a playable build, green tests and updated docs. Work the task cards in order; a card may
 start only when the cards in its "Depends on" are done. Tick a card with its commit SHA: `- [x] T05 … (abc1234)`.
 
-Status: M4 done (T23–T25). T22: B8/B12 pass after T23; B4/B7-V3/B13/B14 open and need a target decision (BALANCE §4 T22 part 2). Next: T26. Last plan update: 2026-12-14.
+Status: M3 and M4 done (T22 closed with the targets relaxed on 2026-12-15). Next: T26. Last plan update: 2026-12-14.
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
@@ -43,7 +43,7 @@ Status: M4 done (T23–T25). T22: B8/B12 pass after T23; B4/B7-V3/B13/B14 open a
 - [x] [T19 Cards and crates](tasks/T19-cards.md) (97dca2b)
 - [x] [T20 Missions, achievements, login calendar, gems, Michelin](tasks/T20-missions-gems.md) (0cbc070)
 - [x] [T21 Localization EN/KO](tasks/T21-i18n.md) (a292d80)
-- [ ] [T22 Balance pass: full game](tasks/T22-balance-full.md)
+- [x] [T22 Balance pass: full game](tasks/T22-balance-full.md) (1993f63)
 
 ## M4 SDK & Monetization
 - [x] [T23 AdFlow and the five rewarded placements](tasks/T23-rewarded.md) (4f6f0e6)
