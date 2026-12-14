@@ -7,6 +7,7 @@ import type { Engine } from '../core/Engine';
 import type { InputManager } from '../core/InputManager';
 import type { SaveManager, SaveV1 } from '../core/SaveManager';
 import type { AdRunner } from '../app/AdRunner';
+import type { AdFlow, Placement } from '../app/AdFlow';
 import type { AudioManager } from '../core/AudioManager';
 import type { MuteSetting, PauseController } from '../app/PauseController';
 import type { Autosave, Progress } from '../app/progress';
@@ -48,6 +49,8 @@ export interface AppRefs {
   opening?: PauseController;
   offline?: PauseController;
   offlineAmount?: number;
+  flow?: AdFlow;
+  investor?: PauseController;
   progress?: Progress;
 }
 
@@ -204,6 +207,41 @@ export function installHooks(app: AppRefs): void {
       return { open: app.offline?.isOpen ?? false, amount: app.offlineAmount ?? 0, text: q('#offline-modal')?.textContent ?? '',
         claim: box('#offline-modal .off-claim'), ad: box('#offline-modal .off-ad'), note: q('#offline-modal .ad-note')?.textContent ?? '' };
     },
+    /**
+     * Rewarded offers (E05/E06/E08/E26): AdFlow state of the five placements, every RewardOffer on screen (button
+     * boxes, fonts, colours, labels, inline note), the investor badge / modal and the reward toast.
+     */
+    adOffers() {
+      const f = app.flow;
+      const places: Placement[] = ['boost', 'investor', 'offline', 'dailyGems', 'crate'];
+      const visible = (e: Element | null) => !!e && (e as HTMLElement).offsetParent !== null;
+      const offers = [...document.querySelectorAll('[data-offer]')].filter(visible).map((o) => ({
+        id: (o as HTMLElement).dataset.offer,
+        buttons: [...o.querySelectorAll('button')].map((b) => {
+          const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+          return { cls: b.className, text: b.textContent ?? '', w: r.width, h: r.height, x: r.x, y: r.y,
+            font: `${cs.fontSize} ${cs.fontWeight} ${cs.fontFamily}`, color: cs.color, bg: cs.backgroundColor, disabled: b.disabled };
+        }),
+        note: document.querySelector(`[data-offer-note="${(o as HTMLElement).dataset.offer}"]`)?.textContent ?? '',
+      }));
+      const toast = document.querySelector('#reward-toast:not(.hidden)');
+      return { state: f ? Object.fromEntries(places.map((p) => [p, f.offer(p)])) : null, offers,
+        badge: visible(document.querySelector('#hud-investor')), investorOpen: app.investor?.isOpen ?? false,
+        investorAmount: f ? f.investorAmount() : 0, toast: toast ? toast.textContent : null,
+        lastRewardedEnd: f ? f.lastRewardedEnd : null, adsWatched: app.save?.stats.adsWatched ?? 0,
+        canvasButtons: document.querySelectorAll('#stage button, canvas button').length };
+    },
+    /** Test mutator (E06): set the investor / crate ad timers, today's ad gems or the boost ticks. */
+    adPatch(p: { investorReadyAt?: number; crateAdReadyAt?: number; adGemsUsed?: number; boostTicks?: number; gems?: number }) {
+      const s = app.save, w = app.world;
+      if (!s || !w) return false;
+      if (p.investorReadyAt !== undefined) s.investor.readyAt = p.investorReadyAt;
+      if (p.crateAdReadyAt !== undefined) s.crates.adReadyAt = p.crateAdReadyAt;
+      if (p.adGemsUsed !== undefined) s.daily.adGemsUsed = p.adGemsUsed;
+      if (p.boostTicks !== undefined) w.state.boostTicks = p.boostTicks;
+      if (p.gems !== undefined) w.state.gems = p.gems;
+      return true;
+    },
     /** Cards (E25): collection, crate timers, perks, panel tiles and the crate reveal. */
     cards() {
       const s = app.save, w = app.world;
@@ -233,7 +271,7 @@ export function installHooks(app: AppRefs): void {
         missionRows: rows('#panel-missions .mis-body > .upg-list:first-of-type .mis-row'),
         calendar: [...document.querySelectorAll('#panel-missions .cal-day')].map((e) => e.className),
         achRows: rows('#panel-missions .mis-body > .upg-list:last-of-type .mis-row'),
-        boostBtn: (() => { const b = q('#panel-boost .boost-gem') as HTMLButtonElement | null; return b ? { text: b.textContent, enabled: !b.disabled } : null; })(),
+        boostBtn: (() => { const b = q('#panel-boost [data-act="boost"]') as HTMLButtonElement | null; return b ? { text: b.textContent, enabled: !b.disabled } : null; })(),
         michelinBtn: (() => { const b = q('#panel-boost .michelin-buy') as HTMLButtonElement | null; return b ? { text: b.textContent, enabled: !b.disabled } : null; })(),
         boostText: q('#panel-boost .boost-row')?.textContent ?? '' };
     },

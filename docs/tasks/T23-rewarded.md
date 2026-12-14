@@ -2,7 +2,7 @@
 
 - **Milestone:** M4
 - **Depends on:** T22
-- **Status:** todo
+- **Status:** done
 
 ## Goal
 Implement the rewarded placements exactly as PRD v1.1 §4.1 with QA-safe UI.
@@ -18,10 +18,10 @@ Implement the rewarded placements exactly as PRD v1.1 §4.1 with QA-safe UI.
 - Spinner/blocker, mute on adStarted, reward toast on adFinished, inline note on error
 
 ## Acceptance criteria
-- [ ] Every offer: ad button and alternative have identical bounding boxes (± 1 px) and are visible immediately
-- [ ] Reward only on adFinished; adError/timeout gives nothing and resumes
-- [ ] No offers before the first-session tutorial is done (~120 s; Offline 2× on return is exempt); boost ad disabled while remaining > 10 min; investor badge hidden during cooldown
-- [ ] No ad button anywhere on the canvas
+- [x] Every offer: ad button and alternative have identical bounding boxes (± 1 px) and are visible immediately
+- [x] Reward only on adFinished; adError/timeout gives nothing and resumes
+- [x] No offers before the first-session tutorial is done (~120 s; Offline 2× on return is exempt); boost ad disabled while remaining > 10 min; investor badge hidden during cooldown
+- [x] No ad button anywhere on the canvas
 
 ## Tests to add or update
 - tests/adflow.test.ts (fake adapter, all outcomes)

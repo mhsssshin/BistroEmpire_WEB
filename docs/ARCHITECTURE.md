@@ -239,6 +239,17 @@ Midgame (VenueOpening / StarReview CONTINUE):
   if (sessionSec < 180 || !tutorialDone || now - lastRewardedEnd < 30 s) skip
   else requestAd('midgame', …) ; any adError -> continue
 ```
+T23 implementation: `app/AdFlow.ts` (DOM-free, fake-port tests in `tests/adflow.test.ts`) owns the five placements —
+`offer(p)` → `{visible, enabled, note: unavailable|wait|cap, waitMs, used, cap}`, `watch(p)` (one `AdRunner.run`
+per reward; pays only on `ok`), `alternative(p)` (◆15 boost, ◆20 investor, ◆30 crate, CLAIM 1×), `declineInvestor()`.
+Gates: no offer (except Offline 2×) until the tutorial is done and, in a first session, 120 s of play; boost ad only
+while ≤ 10 min remain (timer note); investor hidden during its 300 s cooldown (badge `#hud-investor`, no countdown);
+daily gems 5/day (`n/5`); crate ad every 2 h (timer note). An ad error (not `busy`) turns that placement's ad button
+off with the inline note until a view showing it opens again (`retry`). Rewards are granted through the sim command
+`grant` (boost / gems / cash, optional gem cost) so World state changes only through commands; offline 2× adds the
+claim directly. `ui/AdButtons.ts rewardOffer()` renders every offer: one grid of equal columns, one class, so the ad
+button and its alternatives are the same box, font and colour by construction. A reward toast (`#reward-toast`) and
+an immediate save follow every payout.
 
 ### 4.8 Venue transition
 ```

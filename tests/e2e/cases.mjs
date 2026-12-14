@@ -1137,7 +1137,7 @@ export const cases = {
     await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
     m = await mi();
     if (!m.boostBtn?.enabled || !m.michelinBtn?.enabled || !/◆100/.test(m.michelinBtn.text)) bad.push('boost tab ' + JSON.stringify([m.boostBtn, m.michelinBtn]));
-    for (let i = 0; i < 3; i++) { await p.click('#panel-boost .boost-gem'); await p.waitForTimeout(40); }
+    for (let i = 0; i < 3; i++) { await p.click('#panel-boost [data-act="boost"]'); await p.waitForTimeout(40); }
     m = await mi();
     if (m.boostTicks !== 15 * 3600 || m.gems !== 55 || m.boostBtn.enabled || m.michelinBtn.enabled || !/10 min or less/.test(m.boostText) || !/15:00/.test(m.boostPill ?? '')) bad.push('boost ' + JSON.stringify([m.boostTicks, m.gems, m.boostBtn, m.boostText, m.boostPill]));
     await p.evaluate(() => window.__be.cardsPatch({ gems: 150 }));
@@ -1274,4 +1274,192 @@ export const cases = {
     // persisted user mute survives a reload (fresh page, same storage via the stub's localStorage)
     return [bad.length === 0, bad.join('; ') || `SDK mute wins (M ignored, ${locked}); listener flips live; ad mute ${samples.map((x) => (x ? 1 : 0)).join('')}; rush fx peak ${pr.fxPeak}/300, voices ${a.live}/24, started ${a.started}`];
   },
+  async E05(env) { // T23: the 5 rewarded offers — ad button and alternative(s) same box (±1 px), font, colours; ▶ + "Ad" + reward; shown at first paint; none on the canvas
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=11&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await adReady(p);
+    const check = async (id, n, shot) => {
+      const a = await be(p, () => window.__be.adOffers());
+      const o = a.offers.find((x) => x.id === id);
+      if (!o) { bad.push(`${id}: offer not shown ${JSON.stringify(a.offers.map((x) => x.id))}`); return; }
+      if (o.buttons.length !== n) bad.push(`${id}: ${o.buttons.length} buttons`);
+      const ad = o.buttons.find((b) => /offer-ad/.test(b.cls));
+      if (!ad || !/▶/.test(ad.text) || !/\bAd\b/.test(ad.text) || !/[$◆+]|CRATE|2×/.test(ad.text)) bad.push(`${id}: ad label "${ad?.text}"`);
+      for (const b of o.buttons) {
+        if (Math.abs(b.w - ad.w) > 1 || Math.abs(b.h - ad.h) > 1 || b.font !== ad.font || b.color !== ad.color || b.bg !== ad.bg || b.disabled) {
+          bad.push(`${id}: unequal ${JSON.stringify([ad, b])}`);
+        }
+        if (b.h < 44) bad.push(`${id}: button ${b.h}px < 44`);
+      }
+      if (shot) await p.screenshot({ path: `docs/screens/${shot}.png` });
+    };
+    // nothing on the canvas while playing: no offer visible
+    const idle = await be(p, () => window.__be.adOffers());
+    if (idle.offers.length || idle.canvasButtons) bad.push('offer visible during play ' + JSON.stringify(idle.offers));
+    if (!idle.badge) bad.push('investor badge not shown when ready');
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    await check('investor', 3, 't23_investor_821x462');
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(120);
+    await check('investor', 3, 't23_investor_1920x1080');
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(120);
+    await p.click('#investor-modal .inv-no'); await p.waitForTimeout(60);
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    await check('boost', 2);
+    await check('gems', 2, 't23_boost_shop_821x462');
+    await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(120);
+    await check('boost', 2, 't23_boost_shop_1920x1080');
+    await p.setViewportSize({ width: 821, height: 462 }); await p.waitForTimeout(120);
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    await check('crate', 2, 't23_cards_crate_821x462');
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(60);
+    // offline 2× on return
+    await p.evaluate(() => window.__be.save(true));
+    const sv = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    await p.goto(p.url().replace(/&clock=\d+/, '') + `&clock=${sv.lastSavedAt + 2 * 3600e3}`); await waitPlaying(p); await p.waitForTimeout(120);
+    await check('offline', 2, 't23_offline_821x462');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || 'investor (3), boost (2), daily gems (2), crate (2), offline (2): equal boxes/fonts/colours, ▶ Ad + reward, none during play'];
+  },
+  async E06(env) { // T23: gates — none before the tutorial/120 s; daily gems 5/5 cap with note; crate ad timer; boost ad off while > 10 min; investor badge hidden in cooldown
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=12&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    const ao = () => be(p, () => window.__be.adOffers());
+    const offer = (a, id) => a.offers.find((x) => x.id === id);
+    // first session, tutorial running: no offers at all (gem boost alone), no badge
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    let a = await ao();
+    if (offer(a, 'boost')?.buttons.length !== 1 || offer(a, 'gems') || a.badge) bad.push('offers before the tutorial ' + JSON.stringify(a.offers));
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(40);
+    await adReady(p);
+    // daily gems: 4 used → one more → 5/5, disabled with the note
+    await p.evaluate(() => window.__be.adPatch({ adGemsUsed: 4 }));
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    a = await ao();
+    if (!/4\/5/.test(offer(a, 'gems')?.buttons[0].text ?? '')) bad.push('gems label ' + JSON.stringify(offer(a, 'gems')));
+    await watchAd(p, '#panel-boost [data-act="gems-ad"]');
+    a = await ao();
+    const g = offer(a, 'gems');
+    if (!g || !g.buttons[0].disabled || !/5\/5/.test(g.buttons[0].text) || !/tomorrow/.test(g.note) || a.state.dailyGems.used !== 5) bad.push('gems cap ' + JSON.stringify([g, a.state.dailyGems]));
+    // boost: > 10 min left → ad off with the timer; gem button stays
+    await p.evaluate(() => window.__be.adPatch({ boostTicks: 11 * 3600, gems: 50 }));
+    await p.keyboard.press('Digit4'); await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    a = await ao();
+    const b = offer(a, 'boost');
+    if (!b || !b.buttons[0].disabled || !/Ad ready in 1:00/.test(b.note) || a.state.boost.enabled) bad.push('boost > 10 min ' + JSON.stringify(b));
+    await p.screenshot({ path: 'docs/screens/t23_caps_boost_821x462.png' });
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(40);
+    // crate ad → 2 h timer on the button note
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    await watchAd(p, '#panel-cards .crate-ad');
+    await p.click('#panel-cards .crate-reveal').catch(() => {}); await p.waitForTimeout(60);
+    a = await ao();
+    const c = offer(a, 'crate');
+    if (!c || !c.buttons[0].disabled || !/Ad ready in 2:00:00|Ad ready in 1:59:5\d/.test(c.note)) bad.push('crate timer ' + JSON.stringify(c));
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(40);
+    // investor: taken → hidden during the 5 min cooldown (no timer shown), back after it
+    a = await ao();
+    if (!a.badge) bad.push('investor badge missing');
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    await watchAd(p, '#investor-modal .inv-ad');
+    a = await ao();
+    if (a.badge || a.investorOpen) bad.push('badge visible in cooldown');
+    await p.evaluate((t) => window.__be.setClock(t + 299e3), (await state(p)).now); await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(80);
+    if ((await ao()).badge) bad.push('badge before 300 s');
+    await p.evaluate((t) => window.__be.setClock(t + 2e3), (await state(p)).now); await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(80);
+    a = await ao();
+    if (!a.badge) bad.push('badge not back after the cooldown ' + JSON.stringify([a.state.investor, a.investorAmount, (await state(p)).now]));
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || 'no offers before the tutorial; daily gems 5/5 + note; boost ad off > 10 min with timer; crate 2 h timer; investor hidden 300 s'];
+  },
+  async E08(env) { // T23: ?adfail=1 — rewarded → spinner gone, inline "Ad unavailable — try again later", no reward, game resumes
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=13&clock=${T0}&adfail=1`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await adReady(p);
+    const ao = () => be(p, () => window.__be.adOffers());
+    await p.evaluate(() => window.__be.adPatch({ gems: 0 }));
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    const g0 = (await ve(p)).gems;
+    await watchAd(p, '#panel-boost [data-act="boost-ad"]');
+    let a = await ao();
+    const b = a.offers.find((x) => x.id === 'boost');
+    const st = await state(p);
+    if (st.blocking || !st.paused) bad.push('after the error: ' + JSON.stringify(st));
+    if (!b || !b.buttons[0].disabled || !/Ad unavailable — try again later/.test(b.note)) bad.push('boost note ' + JSON.stringify(b));
+    if (a.state.boost.enabled || (await be(p, () => window.__be.missions())).boostTicks !== 0 || (await ve(p)).gems !== g0 || a.toast) bad.push('reward on error');
+    await p.screenshot({ path: 'docs/screens/t23_aderror_821x462.png' });
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(60);
+    if (!(await ticksAdvance(p))) { await p.evaluate(() => window.__be.step(10)); }
+    if ((await state(p)).paused) bad.push('game did not resume');
+    // investor: error → stays open, note, nothing paid; No thanks still works
+    const cash0 = (await ve(p)).cash;
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    await watchAd(p, '#investor-modal .inv-ad');
+    a = await ao();
+    const inv = a.offers.find((x) => x.id === 'investor');
+    if (!a.investorOpen || !inv?.buttons[0].disabled || !/Ad unavailable/.test(inv.note) || (await ve(p)).cash !== cash0) bad.push('investor error ' + JSON.stringify(inv));
+    await p.click('#investor-modal .inv-no'); await p.waitForTimeout(60);
+    if ((await ao()).investorOpen || (await state(p)).paused) bad.push('No thanks did not close');
+    if (lifecycle(await calls(p)).slice(-1)[0] !== 'gameplayStart') bad.push('no gameplayStart at the end');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || 'boost + investor ad errors: spinner gone, inline note, no reward, No thanks / close resume play'];
+  },
+  async E26(env) { // T23: each finished rewarded ad pays and shows a toast (investor cash, boost, daily gems, crate reveal, offline 2×)
+    const bad = [];
+    const T0 = Date.UTC(2026, 11, 14, 9, 0, 0);
+    const p = await open(env, { query: `seed=14&clock=${T0}`, viewport: { width: 821, height: 462 } });
+    await waitPlaying(p);
+    await adReady(p);
+    const ao = () => be(p, () => window.__be.adOffers());
+    let a = await ao();
+    const amt = a.investorAmount, c0 = (await ve(p)).cash, w0 = a.adsWatched;
+    await p.click('#hud-investor'); await p.waitForTimeout(60);
+    await watchAd(p, '#investor-modal .inv-ad');
+    a = await ao();
+    if (!/^\+\$/.test(a.toast ?? '') || Math.abs((await ve(p)).cash - c0 - amt) > 1e-6 * amt || a.investorOpen) bad.push(`investor toast "${a.toast}" ${amt}`);
+    await p.screenshot({ path: 'docs/screens/t23_reward_toast_821x462.png' });
+    await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+    await watchAd(p, '#panel-boost [data-act="boost-ad"]');
+    a = await ao();
+    if (!/2× boost/.test(a.toast ?? '') || (await be(p, () => window.__be.missions())).boostTicks !== 300 * 60) bad.push(`boost toast "${a.toast}"`);
+    const gm = (await ve(p)).gems;
+    await watchAd(p, '#panel-boost [data-act="gems-ad"]');
+    a = await ao();
+    if (!/\+25 gems/.test(a.toast ?? '') || (await ve(p)).gems !== gm + 25) bad.push(`gems toast "${a.toast}"`);
+    await p.keyboard.press('Digit3'); await p.waitForTimeout(80);
+    await watchAd(p, '#panel-cards .crate-ad');
+    const cd = await be(p, () => window.__be.cards());
+    if (!cd.reveal || cd.crates.opened !== 1) bad.push('crate reveal ' + JSON.stringify(cd.crates));
+    a = await ao();
+    if (a.adsWatched !== w0 + 4 || !(a.lastRewardedEnd > 0)) bad.push('ads watched ' + a.adsWatched);
+    const sv = JSON.parse(await p.evaluate(() => window.__be.readSave()));
+    if (sv.stats.adsWatched !== a.adsWatched || sv.daily.adGemsUsed !== 1) bad.push('rewards not saved at once');
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `investor +${formatN(amt)} toast; boost +5 min toast; +25 gems toast; crate reveal; saved at once`];
+  },
 };
+
+/** Tutorial done + past the first-session 120 s, staffed venue earning (investor ready), some gems. */
+async function adReady(p) {
+  await p.evaluate(() => window.__be.stage({ chefs: 2, runners: 1, cashiers: 1, tables: 4, intervalSec: 3 }));
+  for (let i = 0; i < 8; i++) { await p.evaluate(() => window.__be.step(1000)); await p.waitForTimeout(10); }
+  await p.evaluate(() => window.__be.adPatch({ gems: 100 }));
+  await p.evaluate(() => window.__be.step(2));
+  await p.waitForTimeout(60);
+}
+/** Click an ad button and wait until the ad request resolved. */
+async function watchAd(p, sel) {
+  await p.click(sel);
+  await p.waitForTimeout(50);
+  for (let i = 0; i < 60 && (await state(p)).blocking; i++) await p.waitForTimeout(50);
+  await p.waitForTimeout(60);
+}

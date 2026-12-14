@@ -46,7 +46,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
 | B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
 | B10 | Lands in gameplay immediately (0 clicks) | E01 | ✅ E01 (blank venue, gameplayStart ≈ 50 ms) |
-| B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ partial: E02b (floor arrows, no text popups, ends after step 4; skip rules in pads.test); ad buttons E05 later |
+| B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ partial: E02b (floor arrows, no text popups, ends after step 4; skip rules in pads.test); ad buttons equal and immediate: E05 (T23) |
 | B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ✅ E12 + audio-mute.test (T14) |
 
 ## C. Advertisement
@@ -55,16 +55,16 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | C1 | Only SDK ads | E19 + review | ⬜ |
 | C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ⬜ |
 | C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ⬜ |
-| C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ mechanism (E08a, E20, adrunner.test) · offers in T23 |
-| C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ✅ mechanism (E08a, adapter.test) · offers in T23 |
+| C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ E08a, E20, adrunner.test; offers E05/E08 (T23) |
+| C5 | Unfilled/`adCooldown` errors continue the game | E08, E10 | ✅ E08a, adapter.test; rewarded errors E08 (T23) · midgame/Basic Launch T24 |
 | C6 | Mute only when the ad actually starts (`adStarted`), unmute after | E12 | ✅ E12 (stub ad) + audio-mute.test (T14) |
-| C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ⬜ |
+| C7 | Rewarded not offered too often: timers or hidden buttons; daily cap 5 for gems | E06 | ✅ E06 + adflow.test (T23) |
 | C8 | No chained ads for one reward; no midgame right after rewarded (30 s) | E07, adflow.test | ⬜ |
 | C9 | Rewarded buttons never on an active gameplay screen | E07 + 👁 | ⬜ |
-| C10 | Consistent location; not misleading; skip/alternative same size, font, color; shown immediately | E05 | ⬜ |
-| C11 | Video icon (and "Ad") on every rewarded button | E05 | ⬜ |
-| C12 | Non-ad alternative for every reward (gems / claim 1× / no thanks) | E05 | ⬜ |
-| C13 | Reward clearly shown on `adFinished`; nothing on `adError` | E26, E08 | ⬜ |
+| C10 | Consistent location; not misleading; skip/alternative same size, font, color; shown immediately | E05 | ✅ E05 (5 placements, ±1 px, T23) |
+| C11 | Video icon (and "Ad") on every rewarded button | E05 | ✅ E05 (T23) |
+| C12 | Non-ad alternative for every reward (gems / claim 1× / no thanks) | E05 | ✅ E05 (T23) |
+| C13 | Reward clearly shown on `adFinished`; nothing on `adError` | E26, E08 | ✅ E26, E08, adflow.test (T23) |
 | C14 | Adblock: playable without penalty; blocked features show an inline notice, not a popup; no clickable dead buttons | E09 | ⬜ |
 | C15 | No ads before reasonable gameplay: no rewarded offers before the first-session tutorial ends (~120 s; the Offline 2× offer for returning players is exempt), no midgame in the first 180 s of any session | E07 | ⬜ |
 | C16 | No in-game banners in v1 (OPEN Q8) | review | ⬜ |

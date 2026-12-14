@@ -2,169 +2,187 @@
  "E00": {
   "pass": true,
   "detail": "canvas 1280x720 errors=0",
-  "ms": 846,
-  "at": "2026-12-14T00:35:06.169Z"
+  "ms": 1014,
+  "at": "2026-12-14T13:25:24.860Z"
  },
  "E00b": {
   "pass": true,
   "detail": "ok: 821x462, 1920x1080, 800x450, 1000x700, 1400x500 @1; 907x510, 1216x684 @2/@3",
-  "ms": 3051,
-  "at": "2026-12-14T00:35:09.220Z"
+  "ms": 3250,
+  "at": "2026-12-14T13:25:28.111Z"
  },
  "E00c": {
   "pass": true,
-  "detail": "ready 64 ms env=disabled adsAvailable=false errors=0",
-  "ms": 328,
-  "at": "2026-12-14T00:35:09.548Z"
+  "detail": "ready 82 ms env=disabled adsAvailable=false errors=0",
+  "ms": 364,
+  "at": "2026-12-14T13:25:28.475Z"
  },
  "E01": {
   "pass": true,
-  "detail": "gameplayStart at 68 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
-  "ms": 1039,
-  "at": "2026-12-14T00:35:10.587Z"
+  "detail": "gameplayStart at 72 ms; lifecycle init:stub,loadingStart,loadingStop,gameplayStart; ticks +25/0.4 s; centre→canvas true; pixel 193,137,86; errors=0",
+  "ms": 997,
+  "at": "2026-12-14T13:25:29.472Z"
  },
  "E08a": {
   "pass": true,
   "detail": "nosdk=1&adfail=1→unfilled; nosdk=1&adblock=1→adblock; nosdk=1&adsdisabled=1→adsDisabled; sdk-blocked→adsDisabled",
-  "ms": 3657,
-  "at": "2026-12-14T00:35:14.245Z"
+  "ms": 3853,
+  "at": "2026-12-14T13:25:33.326Z"
  },
  "E18": {
   "pass": true,
-  "detail": "ticks running +19, blurred +0, focused +18, hidden +0, visible +18; lifecycle unchanged true",
-  "ms": 2087,
-  "at": "2026-12-14T00:35:16.332Z"
+  "detail": "ticks running +20, blurred +0, focused +18, hidden +0, visible +18; lifecycle unchanged true",
+  "ms": 2132,
+  "at": "2026-12-14T13:25:35.458Z"
  },
  "E20": {
   "pass": true,
   "detail": "boot init:local,loadingStart,data.getItem,loadingStop,gameplayStart,progress:0,context,data.setItem | ad {\"ok\":true} gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart | env local data sdk | errors=0",
-  "ms": 8417,
-  "at": "2026-12-14T00:35:24.750Z"
+  "ms": 8512,
+  "at": "2026-12-14T13:25:43.971Z"
  },
  "E04": {
   "pass": true,
   "detail": "builds 821→1920: 1→2; DPR2 resize 1→2, DPR→1 3; door→lane 9 tiles",
-  "ms": 2075,
-  "at": "2026-12-14T00:35:26.826Z"
+  "ms": 2215,
+  "at": "2026-12-14T13:25:46.186Z"
  },
  "E03": {
   "pass": true,
   "detail": "no scroll, 6 keys prevented; D +4.00 tiles/60 ticks; AZERTY ZQSD ok; Escape inert; drag ok; camera.y 48.0",
-  "ms": 1554,
-  "at": "2026-12-14T00:35:28.381Z"
+  "ms": 1675,
+  "at": "2026-12-14T13:25:47.861Z"
  },
  "E13": {
   "pass": true,
   "detail": "mobile: drag +2.00 tiles, joystick at 200,300 ⌀75px; desktop: off → on after touch",
-  "ms": 1274,
-  "at": "2026-12-14T00:35:29.656Z"
+  "ms": 1543,
+  "at": "2026-12-14T13:25:49.405Z"
  },
  "E04c": {
   "pass": true,
   "detail": "paid 1, table1 $15.625 dirty; queue 6; spawned 7",
-  "ms": 1055,
-  "at": "2026-12-14T00:35:30.712Z"
+  "ms": 1254,
+  "at": "2026-12-14T13:25:50.659Z"
  },
  "E02": {
   "pass": true,
   "detail": "first serve 4.73 s, cash banked 9.20 s ($32.5), cooked 2",
-  "ms": 2339,
-  "at": "2026-12-14T00:35:33.051Z"
+  "ms": 3258,
+  "at": "2026-12-14T13:25:53.917Z"
  },
  "E02b": {
   "pass": true,
   "detail": "steps 1→2→3→4→5; $30 pad at 11.9 s; arrow gone; 821: cash 22px goal 18px, 800: cash 22px goal 18px, 1920: cash 51px goal 33px",
-  "ms": 2888,
-  "at": "2026-12-14T00:35:35.939Z"
+  "ms": 3813,
+  "at": "2026-12-14T13:25:57.730Z"
  },
  "E16": {
   "pass": true,
   "detail": "pause: ticks +0 while open, Escape inert, resume +18; lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; mute saved; SDK mute locked",
-  "ms": 2337,
-  "at": "2026-12-14T00:35:38.277Z"
+  "ms": 2628,
+  "at": "2026-12-14T13:26:00.358Z"
  },
  "E17": {
   "pass": true,
   "detail": "unlock → data.setItem; reload restored {\"cash\":160,\"gems\":10,\"padsDone\":[\"v1-pad-table-2\"],\"padPaid\":{\"v1-pad-table-3\":30},\"hires\":{\"chef\":0,\"runner\":0,\"cashier\":0},\"tables\":[\"v1-t1\",\"v1-t2\"],\"step\":1,\"done\":false,\"muted\":true}; save 2069 B; corrupt → backup + fresh",
-  "ms": 2304,
-  "at": "2026-12-14T00:35:40.581Z"
+  "ms": 2587,
+  "at": "2026-12-14T13:26:02.946Z"
  },
  "E17b": {
   "pass": true,
   "detail": "env local data sdk; unlocked true; calls after: data.setItem; errors=0",
-  "ms": 2032,
-  "at": "2026-12-14T00:35:42.613Z"
+  "ms": 2183,
+  "at": "2026-12-14T13:26:05.130Z"
  },
  "E21": {
   "pass": true,
   "detail": "U → stop, ticks +0, Escape inert; ×1 Lv2, ×10 Lv12, MAX Lv19 ($209.22 left); lifecycle gameplayStop,gameplayStart,gameplayStop,gameplayStart; saved Lv19; fonts 18/18/22px",
-  "ms": 4508,
-  "at": "2026-12-14T00:35:47.121Z"
+  "ms": 4691,
+  "at": "2026-12-14T13:26:09.821Z"
  },
  "E22": {
   "pass": true,
   "detail": "toast \"Star 1\", review for ★2 (break, P blocked, CONTINUE resumes), ★3 waits for the panel; reload keeps 3★ / 3 GS",
-  "ms": 2390,
-  "at": "2026-12-14T00:36:19.874Z"
+  "ms": 2428,
+  "at": "2026-12-14T13:26:43.236Z"
  },
  "E21b": {
   "pass": true,
   "detail": "pads hired 1/1/1; panel: chef #2 $1.5K, runner #2 $8K, runner speed+carry $1,150; chef #3 blocked; tab switch silent; player idle 14.0 s: served +2, banked +$15",
-  "ms": 25736,
-  "at": "2026-12-14T00:36:12.857Z"
+  "ms": 25812,
+  "at": "2026-12-14T13:26:35.635Z"
  },
  "E21c": {
   "pass": true,
   "detail": "hints kitchen@v1-churros, food@v1-churros, tables@v1-t1, seats@v1-pad-table-2; STAFF dot for kitchen/food/tables, none for seats",
-  "ms": 2712,
-  "at": "2026-12-14T00:36:15.570Z"
+  "ms": 3020,
+  "at": "2026-12-14T13:26:38.655Z"
  },
  "E21d": {
   "pass": true,
   "detail": "lunch banner \"🍔 LUNCH RUSH! 2× customers · 28s\" 18px, pointer-events none; critic banner \"⭐ VIP FOOD CRITIC! Serve within 60s\"; critic served in time",
-  "ms": 1914,
-  "at": "2026-12-14T00:36:17.484Z"
+  "ms": 2152,
+  "at": "2026-12-14T13:26:40.808Z"
  },
  "E12": {
   "pass": true,
-  "detail": "SDK mute wins (M ignored, hud-btn hud-mute off); listener flips live; ad mute 000111111000000; rush fx peak 12/300, voices 7/24, started 34",
-  "ms": 4123,
-  "at": "2026-12-14T00:36:39.644Z"
+  "detail": "SDK mute wins (M ignored, hud-btn hud-mute off); listener flips live; ad mute 000111111000000; rush fx peak 17/300, voices 6/24, started 32",
+  "ms": 4155,
+  "at": "2026-12-14T13:27:04.071Z"
  },
  "E23": {
   "pass": true,
   "detail": "5★ + fee → OPEN; diner opens with $1,440, GS 5, royalty 1.23/s, happytime; visit V1 view-only, save unchanged; reload in V2",
-  "ms": 4267,
-  "at": "2026-12-14T00:36:24.141Z"
+  "ms": 4438,
+  "at": "2026-12-14T13:26:47.674Z"
  },
  "E24": {
   "pass": true,
   "detail": "4 min: none; 2 h: 31395.00 (=7200×(auto×0.1+royalty)), equal buttons, Ad 2× paid and saved; 30 h capped to 8 h; ad error → inline note, 1× paid",
-  "ms": 3087,
-  "at": "2026-12-14T00:36:27.228Z"
+  "ms": 3417,
+  "at": "2026-12-14T13:26:51.092Z"
  },
  "E25": {
   "pass": true,
   "detail": "odds shown; free crate → accountant-mia (reveal, skippable), 4 h timer saved and survives reloads; gem crate 30◆; merge Lv1→2",
-  "ms": 2665,
-  "at": "2026-12-14T00:36:29.893Z"
+  "ms": 2812,
+  "at": "2026-12-14T13:26:53.904Z"
  },
  "E26": {
   "pass": true,
-  "detail": "day 1: 3 missions, login ◆10; mission claim +15◆ via the HUD badge, saved; boost 3×15◆ → 15 min cap, 10-min rule; Michelin 1; day 2: new missions + crate; clock back: nothing",
-  "ms": 2573,
-  "at": "2026-12-13T23:31:46.708Z"
+  "detail": "investor +730.52 toast; boost +5 min toast; +25 gems toast; crate reveal; saved at once",
+  "ms": 3893,
+  "at": "2026-12-14T13:27:17.583Z"
  },
  "E29": {
   "pass": true,
   "detail": "day 1: 3 missions, login ◆10; mission claim +10◆ via the HUD badge, saved; boost 3×15◆ → 15 min cap, 10-min rule; Michelin 1; day 2: new missions + crate; clock back: nothing",
-  "ms": 2583,
-  "at": "2026-12-14T00:36:32.476Z"
+  "ms": 2712,
+  "at": "2026-12-14T13:26:56.616Z"
  },
  "E11": {
   "pass": true,
   "detail": "en-US / fr-FR → English, ko-KR → Korean; Korean fits at 821×462 (HUD, 5 tabs, missions); toggle → English live, saved, survives reload",
-  "ms": 3045,
-  "at": "2026-12-14T00:36:35.521Z"
+  "ms": 3300,
+  "at": "2026-12-14T13:26:59.916Z"
+ },
+ "E05": {
+  "pass": true,
+  "detail": "investor (3), boost (2), daily gems (2), crate (2), offline (2): equal boxes/fonts/colours, ▶ Ad + reward, none during play",
+  "ms": 3097,
+  "at": "2026-12-14T13:27:07.168Z"
+ },
+ "E06": {
+  "pass": true,
+  "detail": "no offers before the tutorial; daily gems 5/5 + note; boost ad off > 10 min with timer; crate 2 h timer; investor hidden 300 s",
+  "ms": 4096,
+  "at": "2026-12-14T13:28:30.591Z"
+ },
+ "E08": {
+  "pass": true,
+  "detail": "boost + investor ad errors: spinner gone, inline note, no reward, No thanks / close resume play",
+  "ms": 2847,
+  "at": "2026-12-14T13:27:13.690Z"
  }
 }

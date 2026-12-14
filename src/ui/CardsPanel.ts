@@ -1,13 +1,16 @@
 // CARDS panel (tab 3 / `3`, PRD v1.1 §3.3 G11 + §4.1 #5, T19): the free crate (timer when not ready), the gem crate
 // (◆30), the odds as shown in the PRD, and the 12 cards with level, duplicates and MERGE. Opening a crate shows a
-// short reveal over the panel (tap or CONTINUE skips it). Same look and pause flow as the other panels.
+// short reveal over the panel (tap or CONTINUE skips it). Same look and pause flow as the other panels. T23: the
+// gem crate and the ▶ Ad crate (2 h timer) are one RewardOffer — equal buttons, inline note for timer / unavailable.
 import { t } from '../data/locales';
 import type { CrateOutcome } from '../app/cardFlow';
+import type { OfferState } from '../app/AdFlow';
+import { adLabel, offerNote, rewardOffer, type OfferOption } from './AdButtons';
 import { CRATE } from '../data/cards';
 import type { CardDef } from '../data/types';
 import { effectText, type CardsModel } from './cardsModel';
 
-export interface CardsHandlers { onFree(): void; onGem(): void; onMerge(id: string): void; onClose(): void }
+export interface CardsHandlers { onFree(): void; onGem(): void; onAd(): void; onMerge(id: string): void; onClose(): void }
 
 const PORTRAIT: Record<string, string> = {
   shoe: '👟', knife: '🔪', smile: '😊', tray: '🍽️', chef: '👩‍🍳', bowtie: '🤵', megaphone: '📣', ledger: '📒',
@@ -49,6 +52,7 @@ export class CardsPanel {
       if (!b || b.disabled) return;
       if (b.dataset.act === 'free') h.onFree();
       else if (b.dataset.act === 'gem') h.onGem();
+      else if (b.dataset.act === 'crate-ad') h.onAd();
       else if (b.dataset.act === 'merge') h.onMerge(b.dataset.card ?? '');
     });
     this.reveal.addEventListener('click', () => this.hideReveal());   // short and skippable
@@ -72,16 +76,19 @@ export class CardsPanel {
       + `<button class="btn btn-primary reveal-ok" data-i18n="cards.continue">${t('cards.continue')}</button>`;
   }
 
-  update(m: CardsModel, gems: number): void {
+  update(m: CardsModel, gems: number, ad: OfferState): void {
     if (!this.shown) return;
-    const key = JSON.stringify([m.rows.map((r) => [r.level, r.dupes, r.canMerge]), m.free, m.gem, gems]);
+    const note = ad.visible ? offerNote(ad) : '';
+    const key = JSON.stringify([m.rows.map((r) => [r.level, r.dupes, r.canMerge]), m.free, m.gem, gems, ad.visible, ad.enabled, note]);
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.gems.textContent = String(Math.floor(gems));
+    const opts: OfferOption[] = [];
+    if (ad.visible) opts.push({ act: 'crate-ad', ad: true, cls: 'crate-ad', enabled: ad.enabled, html: adLabel(`📦 ${t('cards.gem')}`) });
+    opts.push({ act: 'gem', cls: 'crate-gem', enabled: m.gem.ok, html: `📦 ${t('cards.gem')} ◆${m.gem.cost}` });
     this.crates.innerHTML = `<button class="btn crate-btn crate-free" data-act="free"${m.free.ready ? '' : ' disabled'}>`
       + `<span class="crate-ic">📦</span><span>${m.free.ready ? t('cards.free') : t('cards.freeIn', { v: m.free.left })}</span></button>`
-      + `<button class="btn crate-btn crate-gem" data-act="gem"${m.gem.ok ? '' : ' disabled'}>`
-      + `<span class="crate-ic">📦</span><span>${t('cards.gem')} ◆${m.gem.cost}</span></button>`
+      + `<div class="crate-offer">${rewardOffer('crate', opts, note)}</div>`
       + `<div class="crate-odds">${m.odds}</div>`;
     this.grid.innerHTML = '';
     for (const r of m.rows) {

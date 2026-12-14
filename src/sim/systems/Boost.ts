@@ -34,6 +34,17 @@ export function buyMichelin(s: BoostWorld): boolean {
   return true;
 }
 
+/** A reward (T23): the rewarded ad pays it free, the gem alternative pays `gemCost`. Nothing changes if not allowed. */
+export function applyGrant(s: BoostWorld & { cash: number },
+  g: { what: 'boost' | 'gems' | 'cash'; amount: number; gemCost?: number }): boolean {
+  const cost = g.gemCost ?? 0;
+  if (cost > s.gems || !(g.amount >= 0) || !Number.isFinite(g.amount)) return false;
+  if (g.what === 'boost' && !canGrantBoost(s)) return false;
+  s.gems -= cost;
+  if (g.what === 'boost') grantBoost(s); else if (g.what === 'gems') s.gems += g.amount; else s.cash += g.amount;
+  return true;
+}
+
 /** Profit and move speed multiplier while boosted. */
 export const boostMult = (s: BoostWorld): number => (s.boostTicks > 0 ? balance.boost.mult : 1);
 export function stepBoost(s: BoostWorld): void { if (s.boostTicks > 0) s.boostTicks--; }

@@ -13,7 +13,7 @@ import { runCommand } from './execute';
 import { buildVenueState, type VenueState } from './venueState';
 import { globalMult } from './economy';
 import { NO_PERKS, type Perks } from './cards';
-import { boostMult, buyBoost, buyMichelin, stepBoost } from './systems/Boost';
+import { applyGrant, boostMult, buyBoost, buyMichelin, stepBoost } from './systems/Boost';
 import { stepStars } from './systems/Stars';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
@@ -174,6 +174,7 @@ export class World {
     if (this.viewOnly) return { ok: false };
     if (cmd.kind === 'buyBoost') return { ok: buyBoost(this.state) };
     if (cmd.kind === 'buyMichelin') return { ok: buyMichelin(this.state) };
+    if (cmd.kind === 'grant') return { ok: applyGrant(this.state, cmd) };
     const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return { ok: false };
     return runCommand(cmd, { state: this.state, venue: v, def, emit: (e) => this.emit(e), hire: (r) => this.hire(r) });

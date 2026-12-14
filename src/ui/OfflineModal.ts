@@ -3,6 +3,7 @@
 // offer is allowed before the tutorial ends). Ads unavailable → the Ad button is disabled with an inline note, no
 // popup. Closed only by claiming. A break while open (controller in main.ts).
 import { t } from '../data/locales';
+import { adLabel, rewardOffer } from './AdButtons';
 import { formatCash } from './format';
 
 export interface OfflineView { awayText: string; capped: boolean; capHours: number; amount: number; ready: number; adOk: boolean }
@@ -38,10 +39,10 @@ export class OfflineModal {
       + `<div class="sr-row">${t(v.capped ? 'offline.awayCapped' : 'offline.away', { v: v.awayText, h: v.capHours })}</div>`
       + `<div class="off-amount"><span class="hud-icon coin"></span>${formatCash(v.amount)}</div>`
       + (v.ready > 0 ? `<div class="sr-row off-ready">${t('offline.ready', { n: v.ready })}</div>` : '')
-      + '<div class="off-btns">'
-      + `<button class="btn off-btn off-claim" data-i18n="offline.claim">${t('offline.claim')}</button>`
-      + `<button class="btn off-btn off-ad"${v.adOk ? '' : ' disabled'}><span class="ad-ic">▶</span> ${t('offline.claim2x')}</button>`
-      + '</div><div class="ad-note"></div>';
+      + rewardOffer('offline', [
+        { act: 'claim', cls: 'off-btn off-claim', enabled: true, html: t('offline.claim') },
+        { act: 'claim2x', cls: 'off-btn off-ad', ad: true, enabled: v.adOk, html: adLabel(`2× +${formatCash(v.amount * 2)}`) },
+      ], v.adOk ? '' : t('ad.unavailable'));
   }
 
   /** While an ad runs both buttons wait; after an error the Ad button stays off with the inline note. */

@@ -13,6 +13,8 @@ export type Command =
   | { kind: 'skipTutorial' }
   /** Gem purchases (T20): 2× boost for 15◆, next Michelin level. */
   | { kind: 'buyBoost' }
-  | { kind: 'buyMichelin' };
+  | { kind: 'buyMichelin' }
+  /** A reward (T23): rewarded ad (gemCost 0) or its gem alternative — +5 min boost, gems, or cash. */
+  | { kind: 'grant'; what: 'boost' | 'gems' | 'cash'; amount: number; gemCost?: number };
 
 export interface CommandResult { ok: boolean; levels?: number; cost?: number }

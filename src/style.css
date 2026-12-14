@@ -160,6 +160,15 @@ html, body {
 /* equal size, font and contrast for the free and the ad option (AGENTS §5.4) */
 .off-btn { flex: 1 1 0; min-width: 0; background: #f2b632; color: #3b2412; font-size: 1em; white-space: nowrap; }
 .ad-ic { font-size: 0.85em; }
+/* RewardOffer (T23): ad and alternatives share one grid of equal columns, one font and one colour (AGENTS §5.4) */
+.offer { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0.5em; }
+.offer-btn { min-width: 0; min-height: max(44px, 2.4em); padding: 0.25em 0.4em; background: #f2b632; color: #3b2412; font-size: 1em;
+  font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.offer-btn:disabled { background: #e0d2b8; color: #8d7a63; opacity: 1; }
+.shop-block { display: flex; flex-direction: column; gap: 0.25em; padding: 0.4em 0.2em; border-top: 2px solid #e2cda6; }
+.shop-title { font-weight: 900; color: #8a4b12; }
+.investor-card { align-items: stretch; text-align: center; width: min(92vw, 28em); box-sizing: border-box; }
+.hud-investor { font-size: max(20px, calc(26px * var(--ui-scale, 1))); background: #f2b632; }
 .ad-note { min-height: 1.2em; font-size: 0.85em; font-weight: 700; color: #8a2d12; }
 .staff-badge { width: 2.6em; height: 2.6em; flex: none; border-radius: 50%; color: #fff; font-weight: 900;
   display: flex; align-items: center; justify-content: center; font-size: 0.9em; }
@@ -180,6 +189,8 @@ html, body {
 .crate-btn { display: flex; align-items: center; gap: 0.4em; font-weight: 900; padding: 0.35em 0.8em; }
 .crate-ic { font-size: 1.2em; }
 .crate-odds { flex: 1 1 12em; color: #6b4a2a; font-size: 0.8em; text-align: right; }
+.crate-offer { flex: 2 1 18em; min-width: 0; }
+.crate-offer .ad-note { min-height: 0; }
 .card-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4em; }
 .card-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1em; padding: 0.3em 0.25em 0.4em;
   border-radius: 12px; background: #f6e5c4; border: 3px solid #b7a07a; text-align: center; font-size: 0.72em; min-width: 0; }
@@ -215,6 +226,6 @@ html, body {
 .hud-missions { position: relative; font-size: max(20px, calc(26px * var(--ui-scale, 1))); }
 .hud-badge { position: absolute; top: -0.25em; right: -0.25em; min-width: 1.3em; height: 1.3em; border-radius: 1em; background: #e5533d;
   color: #fff; font-size: 0.55em; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-.hud-badge.hidden, .hud-boost.hidden { display: none; }
+.hud-badge.hidden, .hud-boost.hidden, .hud-investor.hidden { display: none; }
 .hud-boost { color: #ffd166; font-weight: 900; }
 .boost-ic { display: flex; align-items: center; justify-content: center; font-size: 1.6em; }

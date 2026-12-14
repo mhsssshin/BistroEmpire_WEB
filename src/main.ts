@@ -2,6 +2,9 @@
 // assets and the app state machine between "Engine.start" and "gameplayStart".
 import './style.css';
 import { AdRunner } from './app/AdRunner';
+import { AdFlow, type Placement, type Reward } from './app/AdFlow';
+import { InvestorModal } from './ui/InvestorModal';
+import { formatCash } from './ui/format';
 import { MuteSetting, PauseController } from './app/PauseController';
 import { Autosave, Progress, SAVE_EVENTS } from './app/progress';
 import { FakeClock, SystemClock } from './core/Clock';
@@ -95,12 +98,15 @@ async function boot(): Promise<void> {
   const joystick = new Joystick($('hud'));
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
-  let renderTime = 0;
+  let renderTime = 0, activeTicks = 0;
+  // First session only (no tutorial done in the loaded save): no rewarded offers in its first 120 s (AGENTS §5.4).
+  const firstSession = !save.tutorial.done;
   const engine = new Engine(
     { raf: (cb) => requestAnimationFrame(cb), now: () => performance.now() },
     {
       beforeFrame: () => { stage.check(); },
       tick: () => {
+        activeTicks++;
         const intent = input.intent();                     // sampled per tick: same intent for every tick of a frame
         inputLog?.push(world.tickCount, intent);
         world.tick(intent);
@@ -137,6 +143,24 @@ async function boot(): Promise<void> {
   const audio = new AudioManager(createAudioContext);
   audio.setUserMute(save.settings.userMute);
   const ads = new AdRunner(sdk, engine, new Blocker($('blocker')), audio);
+  // Rewarded placements (T23, PRD v1.1 §4.1): offers, gates and rewards; the runner owns spinner/pause/mute.
+  const flow = new AdFlow({ get adsAvailable() { return sdk.adsAvailable; }, run: (k) => ads.run(k) }, clock, save, world,
+    () => Math.max(rate.perSec, world.autoIncomePerSec()), () => (firstSession ? activeTicks / 60 : null));
+  /** Reward toast + save at once; a failed ad leaves the inline note on the offer (refreshPanels). */
+  function rewarded(r: Reward | null): void {
+    if (r) {
+      const text = r.cash !== undefined ? t('reward.cash', { v: formatCash(r.cash) }) : r.gems !== undefined ? t('reward.gems', { n: r.gems })
+        : r.boostSec !== undefined ? t('reward.boost') : '';
+      if (text) rewardToast.show(text, 2500);
+      if (r.crate) { cratesOpened++; cardsPanel.showReveal(r.crate); }
+      autosave.flushNow();
+    }
+    refreshPanels();
+  }
+  function watch(p: Placement, after: (r: Reward | null) => void = rewarded): void {
+    void flow.watch(p).then(after);
+    refreshPanels();
+  }
   // HUD, mute and pause (T08). The setting is saved and obeys the SDK mute.
   const mute = new MuteSetting(sdk, () => save.settings.userMute,
     (v) => { save.settings.userMute = v; audio.setUserMute(v); autosave.request(); });
@@ -189,7 +213,7 @@ async function boot(): Promise<void> {
   });
   // CARDS (T19): free crate on the wall clock, gem crate, merges; perks follow the collection; saved at once.
   const cardsPanel = new CardsPanel($('panels'), {
-    onFree: () => crate('free'), onGem: () => crate('gems'),
+    onFree: () => crate('free'), onGem: () => rewarded(flow.alternative('crate')), onAd: () => watch('crate'),
     onMerge: (id) => { if (merge(save, world, id)) autosave.flushNow(); refreshPanels(); },
     onClose: () => panel?.close(),
   });
@@ -209,13 +233,16 @@ async function boot(): Promise<void> {
     onClose: () => panel?.close(),
   });
   const boostPanel = new BoostPanel($('panels'), {
-    onBoost: () => { if (world.execute({ kind: 'buyBoost' }).ok) autosave.flushNow(); refreshPanels(); },
+    onBoost: () => rewarded(flow.alternative('boost')),
+    onBoostAd: () => watch('boost'),
+    onGemsAd: () => watch('dailyGems'),
+    onMissions: () => openTab('missions'),
     onMichelin: () => { if (world.execute({ kind: 'buyMichelin' }).ok) { autosave.flushNow(); reportProgress(); } refreshPanels(); },
     onClose: () => panel?.close(),
   });
   const boostView = () => ({ remainingSec: world.state.boostTicks / 60, canGrant: canGrantBoost(world.state), gemCost: balance.boost.gemCost,
     michelin: world.state.michelinLevel, michelinMax: balance.michelin.costs.length, michelinCost: michelinCost(world.state.michelinLevel),
-    gems: world.state.gems });
+    gems: world.state.gems, adBoost: flow.offer('boost'), adGems: flow.offer('dailyGems'), gemsAmount: balance.dailyGems.amount });
   function rollDay(): void {
     const g = startDay(save, world, clock.today(), clock.now());
     if (!g) return;
@@ -249,8 +276,9 @@ async function boot(): Promise<void> {
     if (venuesPanel.open) venuesPanel.update(venueRows(world, save), world.state.cash);
     if (missionsPanel.open) missionsPanel.update(missionsModel(save, world.venueDef?.priceMult ?? 1), world.state.gems);
     if (boostPanel.open) boostPanel.update(boostView());
-    hudExtras.update(claimable(save, world), world.state.boostTicks / 60);
-    if (cardsPanel.open) cardsPanel.update(cardsModel(save, world.state.gems, clock.now()), world.state.gems);
+    hudExtras.update(claimable(save, world), world.state.boostTicks / 60, flow.offer('investor').visible && !investorModal.open);
+    if (cardsPanel.open) cardsPanel.update(cardsModel(save, world.state.gems, clock.now()), world.state.gems, flow.offer('crate'));
+    if (investorModal.open) investorModal.set(investorView());
     const visiting = world.viewOnly ? t('visit.bar', { name: t(world.venueDef?.nameKey ?? '') }) : '';
     if (visitText.textContent !== visiting) { visitText.textContent = visiting; visitBar.classList.toggle('hidden', !visiting); }
     if (!world.state.tutorial.done) return;
@@ -261,12 +289,13 @@ async function boot(): Promise<void> {
   }
   function openTab(id: TabId): void {
     if (host.open && current === id) { panel?.close(); return; }
+    flow.retry();                                          // a view opening again may try a failed ad once more
     if (host.open) { host.hide(); current = id; host.show(); refreshPanels(); return; }
     current = id;
     panel?.open();
   }
-  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open || opening.open || offlineModal.open);
-  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open || opening.open || offlineModal.open,
+  pause = new PauseController(engine, sdk, input, pauseMenu, () => ads.blocking, 'pause', () => host.open || review.open || opening.open || offlineModal.open || investorModal.open);
+  panel = new PauseController(engine, sdk, input, host, () => ads.blocking, 'panel', () => pauseMenu.open || review.open || opening.open || offlineModal.open || investorModal.open,
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
   // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
@@ -274,14 +303,14 @@ async function boot(): Promise<void> {
   let pendingStar = 0;
   const review = new StarReview($('modals'), () => reviewCtl.close());
   const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
-    () => host.open || pauseMenu.open || opening.open || offlineModal.open);
+    () => host.open || pauseMenu.open || opening.open || offlineModal.open || investorModal.open);
   function onStars(events: readonly SimEvent[]): void {
     for (const e of events) {
       if (e.type !== 'StarEarned') continue;
       if (e.star >= 2) pendingStar = e.star; else starToast.show(t('star.toast', { n: e.star }));
       reportProgress();
     }
-    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !opening.open && !offlineModal.open && !ads.blocking) {
+    if (pendingStar && !review.open && !host.open && !pauseMenu.open && !opening.open && !offlineModal.open && !investorModal.open && !ads.blocking) {
       review.set(starReviewModel(world, pendingStar, rate.perSec));
       reviewCtl.open();
       pendingStar = 0;
@@ -289,21 +318,37 @@ async function boot(): Promise<void> {
   }
   // Offline return (T18): a break with CLAIM 1× / Ad · CLAIM 2× (reward only on adFinished); the claim is saved at once.
   const offlineModal = new OfflineModal($('modals'), {
-    onClaim: () => claimOffline(1),
+    onClaim: () => claimOffline(flow.alternative('offline')),
     onClaim2x: () => {
       offlineModal.setBusy(true);
-      void ads.run('rewarded').then((res) => { if (res.ok) claimOffline(2); else offlineModal.adUnavailable(); });
+      void flow.watch('offline').then((r) => { if (r) claimOffline(r); else offlineModal.adUnavailable(); });
     },
   });
   const offlineCtl = new PauseController(engine, sdk, input, offlineModal, () => ads.blocking, 'offline', () => false);
-  function claimOffline(mult: 1 | 2): void {
-    if (!offlineModal.open) return;
-    world.state.cash += offline.amount * mult;
+  function claimOffline(r: Reward | null): void {
+    if (!offlineModal.open || !r) return;
     offlineCtl.close();
-    autosave.flushNow();
+    rewarded(r);
+  }
+  // Cash Investor (T23, OPEN Q3 default): HUD badge when ready → a paused modal with Ad / ◆20 / No thanks.
+  const investorModal = new InvestorModal($('modals'), {
+    onAd: () => watch('investor', (r) => { if (r) investorCtl.close(); rewarded(r); }),
+    onGems: () => { const r = flow.alternative('investor'); if (r) investorCtl.close(); rewarded(r); },
+    onNo: () => { flow.declineInvestor(); investorCtl.close(); autosave.request(); refreshPanels(); },
+  });
+  const investorView = () => ({ amount: flow.investorAmount(), gemCost: balance.investor.gemCost, gems: world.state.gems,
+    ad: flow.offer('investor') });
+  const investorCtl = new PauseController(engine, sdk, input, investorModal, () => ads.blocking, 'investor',
+    () => host.open || pauseMenu.open || review.open || opening.open || offlineModal.open);
+  function openInvestor(): void {
+    if (!flow.offer('investor').visible) return;
+    flow.retry('investor');
+    investorModal.set(investorView());
+    investorCtl.open();
   }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
-  const hudExtras = new HudExtras($('hud'), () => openTab('missions'));
+  const hudExtras = new HudExtras($('hud'), () => openTab('missions'), openInvestor);
+  const rewardToast = new StarToast($('hud'), 'reward-toast');
   const rushBanner = new RushBanner($('hud'));
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
@@ -319,7 +364,7 @@ async function boot(): Promise<void> {
   pauseMenu.setMute(mute.muted, mute.locked);
   bindAudio(audio, sdk, window, document, () => pauseMenu.setMute(mute.muted, mute.locked));
   Object.assign(app, { audio, clock, saves, save, world, engine, ads, renderer, input, inputLog, pause, mute, autosave, panel, review: reviewCtl, opening: openingCtl, progress,
-    offline: offlineCtl, offlineAmount: offline.amount });
+    offline: offlineCtl, offlineAmount: offline.amount, flow, investor: investorCtl });
   // Held keys and drags are dropped when the page is suspended so nothing walks on by itself after refocus.
   bindLifecycle(engine, window, document, (suspended) => { if (suspended) input.reset(); });
   // Persist on the way out. Never write before the first read (AGENTS §5.8): load() ran above.
@@ -333,6 +378,7 @@ async function boot(): Promise<void> {
   reportProgress();
   rollDay();                                               // daily missions + login reward (T20)
   if (offline.amount > 0) {                                // -> gameplayStop while open (ARCHITECTURE §3)
+    flow.offline = offline.amount;
     offlineModal.set({ awayText: awayText(offline.awaySec), capped: offline.awaySec > offline.paidSec,
       capHours: Math.round(offline.paidSec / 3600), amount: offline.amount,
       ready: upgradesReady(world, world.state.cash + offline.amount), adOk: sdk.adsAvailable });

@@ -47,10 +47,10 @@ export class StarToast {
   readonly el: HTMLDivElement;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, id = 'star-toast') {
     this.el = document.createElement('div');
     this.el.className = 'star-toast hidden';
-    this.el.id = 'star-toast';
+    this.el.id = id;
     parent.appendChild(this.el);
   }
 
