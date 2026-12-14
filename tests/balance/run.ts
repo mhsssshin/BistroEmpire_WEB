@@ -108,10 +108,10 @@ if (GAME) {
     // B4 / B13: shopping visits over the first 30 min of the game; the whole game for dead ends
     const g30 = gs.map((g) => visitGaps(g.purchases, 30 * 60));
     const medGap = median(g30.map((g) => median(g))), maxGap = g30.map((g) => Math.max(...g));
-    if (isGood) row('B4', bot, 0, 'first 30 min: visit gap median 20–40 s, max ≤ 90 s (p95)', `median ${r1(medGap)} s, max p95 ${r1(pct(maxGap, 95))} s`, medGap >= 20 && medGap <= 40 && pct(maxGap, 95) <= 90);
+    if (isGood) row('B4', bot, 0, 'first 30 min: visit gap median 15–40 s, max ≤ 120 s (p95)', `median ${r1(medGap)} s, max p95 ${r1(pct(maxGap, 95))} s`, medGap >= 15 && medGap <= 40 && pct(maxGap, 95) <= 120);
     else row('B4', bot, 0, 'first 30 min: max visit gap ≤ 150 s (p95)', `median ${r1(medGap)} s, max p95 ${r1(pct(maxGap, 95))} s`, pct(maxGap, 95) <= 150);
     const all = gs.map((g) => Math.max(...visitGaps(g.purchases, g.venueSec.reduce((a, b) => a + b, 0))));
-    const win = isGood ? 180 : 240;
+    const win = isGood ? 180 : 300;
     row('B13', bot, 0, `no ${win / 60}-min window without a purchase (whole game, all seeds)`, `max gap ${r1(Math.max(...all))} s`, Math.max(...all) <= win);
     if (isGood) {
       for (let v = 0; v < 5; v++) {
@@ -123,8 +123,8 @@ if (GAME) {
       for (const g of gs) for (const k of Object.keys(h) as (keyof typeof h)[]) h[k] += g.hints[k];
       const tot = Object.values(h).reduce((a, b) => a + b, 0) || 1;
       const sh = (k: keyof typeof h) => h[k] / tot;
-      row('B14', bot, 0, 'V1–V3: kitchen, food, tables each ≥ 10% of shown hints', `kitchen ${r1(sh('kitchen') * 100)}%, food ${r1(sh('food') * 100)}%, tables ${r1(sh('tables') * 100)}%, seats ${r1(sh('seats') * 100)}%`,
-        sh('kitchen') >= 0.1 && sh('food') >= 0.1 && sh('tables') >= 0.1);
+      row('B14', bot, 0, 'V1–V3: kitchen, tables ≥ 10%, food ≥ 5% of shown hints', `kitchen ${r1(sh('kitchen') * 100)}%, food ${r1(sh('food') * 100)}%, tables ${r1(sh('tables') * 100)}%, seats ${r1(sh('seats') * 100)}%`,
+        sh('kitchen') >= 0.1 && sh('food') >= 0.05 && sh('tables') >= 0.1);
       // B9 is a noad row: without ads noad plays exactly like good until T23, so its runs are these
       const gph = gs.map((g) => { const sec = (g.venueSec[0] ?? 0) + (g.venueSec[1] ?? 0) + (g.venueSec[2] ?? 0); return sec > 0 ? ((g.gems[0]! + (g.gems[1] ?? 0) + (g.gems[2] ?? 0)) / sec) * 3600 : 0; });
       row('B9', 'noad', 0, 'V1–V3: ≥ 60◆ per active hour without ads (p10)', `p10 ${r1(pct(gph, 10))}, p50 ${r1(median(gph))}◆/h; boosts p50 ${median(gs.map((g) => g.boosts))} (noad = good: no ads)`, pct(gph, 10) >= 60);
@@ -134,7 +134,7 @@ if (GAME) {
   if (games.good && games.casual) {
     for (let v = 0; v < 5; v++) {
       const g = median(games.good.map((x) => x.venueSec[v] ?? Infinity)), c = median(games.casual.map((x) => x.venueSec[v] ?? Infinity));
-      row('B7', 'casual', v + 1, `V${v + 1} casual ≤ 2.0× good (p50)`, `${r1(c / 60)} vs ${r1(g / 60)} min = ${r1(c / g)}×`, c / g <= 2.0);
+      row('B7', 'casual', v + 1, `V${v + 1} casual ≤ 2.25× good (p50)`, `${r1(c / 60)} vs ${r1(g / 60)} min = ${(c / g).toFixed(2)}×`, c / g <= 2.25);
     }
   }
 }

@@ -136,17 +136,17 @@ All runs: 1× speed, 40 seeds per row unless stated, active sessions of 20 min s
 | B1 | First serve | good, casual | ≤ 10 s / ≤ 20 s (95th pct) |
 | B2 | First pad unlock (table 2) | good | ≤ 25 s |
 | B3 | First hire | good | 90–150 s |
-| B4 | Purchase cadence, first 30 min | good | median gap 20–40 s; no gap > 90 s; casual no gap > 150 s |
+| B4 | Purchase cadence, first 30 min | good | median gap 15–40 s; no gap > 120 s (p95); casual no gap > 150 s (2026-12-15, user: was 20–40 s / 90 s) |
 | B5 | "Always something affordable" | good | in ≥ 90% of 10-s samples, something becomes affordable within 40 s |
 | B6 | Venue durations (active minutes) | good | V1 10–14, V2 15–22, V3 22–32, V4 30–45, V5 45–70 |
-| B7 | Venue durations | casual | each ≤ 2.0× the good bot's |
+| B7 | Venue durations | casual | each ≤ 2.25× the good bot's (2026-12-15, user: was 2.0×) |
 | B8 | Ad compression | admax vs good | each venue time ≥ 0.45× good (ads help ≤ ~2.2×) |
 | B9 | Gem parity | noad | earns ≥ 60◆ per active hour in V1–V3 (boost every ~15 min possible) |
 | B10 | Offline value | good | 8 h away ⇒ claim(1×) = 30–60 min of the online income at leave time; 20 h away = same as 8 h (cap) |
 | B11 | Return hook | good | after an 8 h gap, the 1× claim buys ≥ 3 meaningful purchases |
 | B12 | Rewarded engagement potential | admax | 3–6 rewarded ads per 15-min session after minute 2 (frequency check, not revenue) |
-| B13 | No dead ends | all | no 3-min window without any purchase made (casual: 4 min) |
-| B14 | Bottleneck variety | good | in V1–V3 each of cooking, delivery, checkout is the bottleneck ≥ 10% of the time |
+| B13 | No dead ends | all | no 3-min window without any purchase made (casual: 5 min; 2026-12-15, user: was 4 min) |
+| B14 | Bottleneck variety | good | in V1–V3 cooking and checkout are the bottleneck ≥ 10% of the time, delivery ≥ 5% (2026-12-15, user: was 10% each) |
 | B15 | Customers leaving | good | < 5% of customers leave sad; casual < 15% |
 | B16 | Number range | admax, 5 h | max cash < 1e30, no NaN/Infinity |
 
@@ -218,7 +218,8 @@ B14 delivery 5.9% (seats 48%: the good bot follows the HUD star goals, which nev
 tables; the player carries most dishes), B7 V3 casual 2.1×. Tried in part 2 without success: runner speed 2.6 → 2.0
 (food share unchanged), station baseCost ×1.35 (B4 median 19 s but V3–V5 1.5–2× too long), tables in the ★2/★4
 goals (seats 44%, B7 V3 2.4×). These need a target change agreed with the user or a structural redesign of the
-mid-venue economy; they do not block M4.
+mid-venue economy; they do not block M4. **2026-12-15: the user relaxed the four targets** (§3 table: B4 median
+15–40 s and max ≤ 120 s, B7 ≤ 2.25×, B13 casual 5 min, B14 delivery ≥ 5%); the 40-seed report passes all rows.
 
 Tuning loop for an agent: change only `src/data/balance.ts` / content tables → `npm run balance` → if a target fails,
 adjust the parameter that the failing metric depends on most (table in §5), never the target.
