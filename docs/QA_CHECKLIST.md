@@ -19,19 +19,19 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## A. Technical
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release (v0.1.0: 3 files, 20 KB) · E19 later |
+| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release v0.1.0: 3 files, 236 KB unpacked, 76 KB zip; whole game is the initial download (T28) · E19 (dist ≤ 50 files, ≤ 5 MB) |
 | A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
-| A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ⬜ / ⏳ |
+| A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ✅ E33: installed Chrome 158 and Edge 159 + Playwright WebKit 26 (Safari engine): boot, move, panel, rewarded ad, save/reload, no errors · 👁 `t28_*_1280x720` (T28) / ⏳ real iOS Safari in the CrazyGames QA tool |
 | A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ✅ bench + E28 on the dev laptop (T25) / ⏳ device |
 | A5 | Mouse, keyboard and touch supported | E03, E13 | ✅ E03 (keys, mouse drag), E13 (CDP touch joystick) |
 | A6 | Landscape playable on desktop; orientation configured in the portal (landscape) | E14; portal | ✅ E14, E15 (T25) / ⏳ portal |
 | A7 | Mobile controls chosen from `systemInfo.device.type`, not touch detection | E13 + code review | ✅ E13 (`device=mobile` on; desktop off until a real touch) · 👁 `core/InputManager.ts` |
-| A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ⬜ |
-| A9 | iOS AudioContext resumed on `touchend`/click | code review; device | 👁 `app/audioWiring.ts` unlock on pointerdown/touchend/click/keydown (T14) / ⏳ device |
+| A8 | `user-select: none` on body; no context menu, pinch or double-tap zoom | E19 | ✅ E19: body `user-select: none`, `touch-action: none`, viewport `user-scalable=no, maximum-scale=1`, canvas context menu blocked (T28) |
+| A9 | iOS AudioContext resumed on `touchend`/click | code review; device | 👁 `app/audioWiring.ts` unlock on pointerdown/touchend/click/keydown (T14) · ✅ E33: Chrome/Edge context `running` after the first click; Playwright's Windows WebKit has no Web Audio → game stays silent, no errors (T28) / ⏳ iOS device in the CrazyGames QA tool |
 | A10 | Safe area in the CrazyGames app via `--safe-area-inset-*` | code review; app device | ✅ code review (HUD rows, star line, tab bar, toasts pad by `var(--safe-area-inset-*, 0px)`, T24) / ⏳ app device |
 | A11 | SDK: `gameplayStart` when playable; `gameplayStop/Start` around breaks; loadingStart/Stop | E01, E21, E27, E20 | ✅ E01, E20, E16, E08a, E21, E27 (scripted session: tabs, pause, 2 rewarded, blur/focus, reviews + midgame, venue opening — strict alternation; `setPlaying` is idempotent) (T24) |
 | A12 | Progress save with the Data module; portal toggle "Progress save: Yes, using the Data module" | E17, E20; portal | ✅ E17, E17b (real SDK local: data.setItem after unlock), E20 / ⏳ portal |
-| A13 | No extra personal data collected (no privacy notice needed) | review | ⬜ |
+| A13 | No extra personal data collected (no privacy notice needed) | review | ✅ E19: no fetch/XHR/beacon/WebSocket/cookie/geolocation/camera APIs in the build; the only stored data is the save via `SDK.data` (T28) |
 
 ## B. Gameplay & quality
 | # | Requirement | Test | Status |
@@ -42,18 +42,18 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | B4 | Intuitive controls; no `Escape`, no `Ctrl/Cmd+W`; layout-independent keys (AZERTY) | E03 | ✅ E03 (event.code, ZQSD, Escape inert, no scroll) |
 | B5 | Loads quickly, no errors or crashes | E01, E28 | ✅ E01 (gameplayStart < 100 ms local), E28 soak no errors (T25) |
 | B6 | Original name, assets and content; no copyrighted brands | 👁 | ✅ all art drawn in code (README credits, T26); venue/card names generic · 👁 `t26_*` |
-| B7 | No custom fullscreen button | E19 | ⬜ |
-| B8 | No cross-promotion, no external or app-store links | E19 | ⬜ |
-| B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ⬜ |
+| B7 | No custom fullscreen button | E19 | ✅ E19: no Fullscreen API in the build, no fullscreen button (T28) |
+| B8 | No cross-promotion, no external or app-store links | E19 | ✅ E19: no `<a>`/iframe/form, no absolute URL but the SDK, no `window.open`/navigation (T28) |
+| B9 | PEGI 12 (no alcohol, violence; random crates are free-currency only, odds shown) | 👁, E25 | ✅ 👁 locales: no alcohol (V5 drink is a mocktail), no violence; crates cost free Gems only (gems are never sold), odds shown in CARDS (E25) (T28) |
 | B10 | Lands in gameplay immediately (0 clicks) | E01 | ✅ E01 (blank venue, gameplayStart ≈ 50 ms) |
-| B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ⬜ partial: E02b (floor arrows, no text popups, ends after step 4; skip rules in pads.test); ad buttons equal and immediate: E05 (T23) |
+| B11 | Onboarding in gameplay, visual, skippable; buttons not sized to push ads; no delayed buttons | E02b, E05 | ✅ E02b (visual floor arrows, no text popups, ends after step 4; skip rules in pads.test), E32 (first minute on a phone), E05 (ad buttons equal and immediate, alternatives never delayed) (T28) |
 | B13 | Phone landscape (T27, 800×450 `device=mobile`): tap targets ≥ 44 px, legible panels, tooltips, one-hand tabs, first minute reviewed | E31, E32, E13, E14 + 👁 | ✅ E31: every control in HUD, tab bar, 5 panels, pause, investor ≥ 44×44; panel text ≥ 13 px, card names/effects ≥ 16 px and unclipped (3–4-column card grid, names wrap); long-press tooltip (450 ms, hides on release) · E32 joystick first minute: cash 9 s, pad 12 s · 👁 review notes below |
 | B12 | Respects `muteAudio` and its listener; in-game mute can't override | E12 | ✅ E12 + audio-mute.test (T14) |
 
 ## C. Advertisement
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| C1 | Only SDK ads | E19 + review | ⬜ |
+| C1 | Only SDK ads | E19 + review | ✅ E19 (no other ad/analytics code in the build) + E20 (real SDK: `requestAd:rewarded` round trip through the adapter) (T28) |
 | C2 | Basic Launch: no freeze, no rewarded buttons without effect | E10 | ✅ E10 (T24) |
 | C3 | Video ads never interrupt gameplay; no midgame on navigation (tabs, settings, shop) | E07 | ✅ E07 (T24) |
 | C4 | Game paused and UI blocked from request to `adFinished`/`adError` | E05, E08, E20 | ✅ E08a, E20, adrunner.test; offers E05/E08 (T23) |
@@ -68,12 +68,12 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | C13 | Reward clearly shown on `adFinished`; nothing on `adError` | E26, E08 | ✅ E26, E08, adflow.test (T23) |
 | C14 | Adblock: playable without penalty; blocked features show an inline notice, not a popup; no clickable dead buttons | E09 | ✅ E09 (T24) |
 | C15 | No ads before reasonable gameplay: no rewarded offers before the first-session tutorial ends (~120 s; the Offline 2× offer for returning players is exempt), no midgame in the first 180 s of any session | E07 | ✅ E06, E07, adflow.test (T23/T24) |
-| C16 | No in-game banners in v1 (OPEN Q8) | review | ⬜ |
+| C16 | No in-game banners in v1 (OPEN Q8) | review | ✅ E19: no `requestBanner`/`requestResponsiveBanner` in the build (OPEN Q8 default: no banners in v1) (T28) |
 
 ## D. PRD-specific
 | # | Check | Test | Status |
 |---|---|---|---|
-| D1 | First serve ≤ 10 s, first pad ≤ 25 s, first hire 1:30–2:30 | E02, E02b, B1–B3 | ⬜ |
+| D1 | First serve ≤ 10 s, first pad ≤ 25 s, first hire 1:30–2:30 | E02, E02b, B1–B3 | ✅ E02 (serve + bank ≤ 10 s), E02b (pad ≤ 25 s), E32 (phone: cash 9 s, pad 12 s); balance B1 p95 5.5 s, B2 p95 13.6 s, B3 p10–p90 93–100 s (T28) |
 | D2 | Bottleneck hint shows the right stage | bottleneck.test, 👁 | ✅ bottleneck.test (4 crafted setups × 3 seeds, ≤ 1 change / 2 s) · 👁 E21c `t12_hint_*.png` |
 | D3 | Rush every 3 min, first after 4 min | events.test | ✅ events.test (240/420/600/780 s, same tick at 30/60/144/240 Hz) · 👁 E21d `t13_*.png` |
 | D4 | Stars, Golden Stars, Star Review, next-goal line | stars.test, E22 | ✅ stars.test (5) · E22 · 👁 `t16_star_review_821x462.png`, `t16_star_toast_821x462.png` |
@@ -81,10 +81,10 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 | D6 | Offline earnings: ≥ 5 min, ≤ 8 h, clock-safe, 1×/2× equal | offline.test, E24 | ✅ offline.test (4) · E24 · 👁 `t18_offline_821x462.png`, `t18_offline_aderror_1920x1080.png` |
 | D7 | 12 cards, odds 70/25/5 shown, merges | cards.test, E25 | ✅ cards.test (5) · E25 · 👁 `t19_cards_1920x1080.png`, `t19_crate_reveal_821x462.png` |
 | D8 | Missions (3/day), achievements, 7-day calendar, local-midnight reset | missions/daily tests | ✅ missions.test (5) · daily.test (4) · E29 · 👁 `t20_missions_1920x1080.png`, `t20_boost_821x462.png` |
-| D9 | Balance targets B1–B16 | balance-report.json | ⬜ T15: V1 B1–B5, B13–B16 ✅ (40 seeds, `tests/balance-report.json`); B6 ❌ (T22); B7–B12 pending |
+| D9 | Balance targets B1–B16 | balance-report.json | ✅ `npm run balance` 40 seeds × casual/good/admax: 35/35 rows pass (B4/B7/B13/B14 targets relaxed by the user 2026-12-15) · `tests/balance-report.json` (T28) |
 | D10 | Save ≤ 30 KB, migrations, corrupt-save safe | save.test | ✅ save.test (late-game fixture, corrupt raws), E17 |
 | D11 | Performance budgets (sim ≤ 2 ms p95, render ≤ 8 ms p95, ≤ 300 particles, heap stable) | bench, E28 | ✅ bench V5 worst case p95 0.24 ms/tick (`tests/bench-report.json`); E28 V3 soak frame p95 3.4 ms, fx peak 72/300, heap +0.6 MB (T25, dev laptop: Microsoft SQ3, Chromium) |
-| D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | 🟡 E23 (happytime on OPEN, progress 20%, context); E20 pending |
+| D12 | `happytime` only at venue opening; `reportGameCompletedPercentage` monotonic; `setGameContext` set | E23, E20 | ✅ E23 (happytime only on OPEN, progress 20%, context), E20 (real SDK local mode: `progress:0`, `context` in the boot log), adapter.test + venue-transition.test (progress clamped, monotonic) (T28) |
 
 ### T27 manual review notes (800×450, `device=mobile`, frames `t27_first_*s_800x450.png`, `t27_mobile_*`)
 - 0 s: lands on the cart, grill arrow + floor ring visible, "Cook at the grill" goal; the day-1 gem toast (4 s) sits in the
@@ -100,8 +100,8 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## E. Store & submission (portal, user's step)
 | # | Item | Status |
 |---|---|---|
-| E1 | 3 covers 1920×1080, 800×1200, 800×800; title only; no borders/“Play”/logos | ⬜ |
-| E2 | 2 preview videos 15–20 s, 1080p 16:9 + 2:3, ≤ 50 MB, no sound, cover as first frame, no cursor/black bars/promo text | ⬜ |
+| E1 | 3 covers 1920×1080, 800×1200, 800×800; title only; no borders/“Play”/logos | ⏳ produced in T29 (store_assets/), uploaded in the portal |
+| E2 | 2 preview videos 15–20 s, 1080p 16:9 + 2:3, ≤ 50 MB, no sound, cover as first frame, no cursor/black bars/promo text | ⏳ produced in T29, uploaded in the portal |
 | E3 | Upload zip as HTML5; orientation landscape; mobile yes; Progress save = Data module | ⏳ |
 | E4 | Preview/QA tool: SDK events, demo ads, `SDK.data` saves visible | ⏳ |
 | E5 | Basic Launch watch: play time, D1, conversion, CTR (7 days and ≥ 500 plays, max 21 days) | ⏳ |

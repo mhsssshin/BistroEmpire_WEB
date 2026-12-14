@@ -1,6 +1,8 @@
 // E2E cases (TEST_PLAN §4). Each returns [pass, detail]. IDs match the test plan.
 import { open } from './lib.mjs';
-import { writeFileSync } from 'node:fs';
+import { chromium, webkit } from 'playwright';
+import { writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 const be = (p, expr) => p.evaluate(expr);
 const state = (p) => p.evaluate(() => window.__be.state());
@@ -156,6 +158,91 @@ export const cases = {
     return [ok, `ticks running +${running}, blurred +${blurred}, focused +${focused}, hidden +${hidden}, visible +${visible}; lifecycle unchanged ${before === afterLife}`];
   },
 
+  async E19(env) { // T28 hygiene: built files (dist/) and the running page — only the SDK URL, no links, no fullscreen, no other ad/tracking code, no banners, no data collection; selection/zoom/context menu off
+    const bad = [];
+    const files = [];
+    const walk = (d) => { for (const f of readdirSync(d)) { const q = join(d, f); if (statSync(q).isDirectory()) walk(q); else files.push(q); } };
+    walk('dist');
+    const total = files.reduce((n, f) => n + statSync(f).size, 0);
+    if (files.length > 50) bad.push(`${files.length} files (target ≤ 50)`);
+    if (total > 5 * 1024 * 1024) bad.push(`dist ${(total / 1048576).toFixed(2)} MB (target ≤ 5 MB)`);
+    const text = files.filter((f) => /\.(html|js|css)$/.test(f)).map((f) => [f, readFileSync(f, 'utf8')]);
+    for (const [f, src] of text) {
+      // absolute URLs other than the SDK (XML/SVG namespaces in inline SVG are identifiers, not requests)
+      const urls = [...src.matchAll(/https?:\/\/[^\s"'`)<>]+/g)].map((m) => m[0])
+        .filter((u) => !u.startsWith('https://sdk.crazygames.com/crazygames-sdk-v3.js') && !/^http:\/\/www\.w3\.org\//.test(u));
+      if (urls.length) bad.push(`${f}: absolute URLs ${[...new Set(urls)].slice(0, 3).join(' ')}`);
+      if (/<a[\s>]/i.test(src) || /createElement\(\s*["']a["']\s*\)/.test(src)) bad.push(`${f}: link element`);
+      if (/requestFullscreen|webkitRequestFullscreen|fullscreenEnabled/.test(src)) bad.push(`${f}: fullscreen API`);
+      if (/adsbygoogle|googlesyndication|doubleclick|imasdk|googletag|gtag\(|google-analytics|facebook\.net|applovin|unityads/i.test(src)) bad.push(`${f}: third-party ad/analytics code`);
+      if (/requestBanner|requestResponsiveBanner/.test(src)) bad.push(`${f}: banner request (OPEN Q8: none in v1)`);
+      if (/sendBeacon|XMLHttpRequest|\bfetch\(|WebSocket\(|geolocation|getUserMedia|document\.cookie/.test(src)) bad.push(`${f}: network / personal-data API`);
+      if (/window\.open\(|location\.href\s*=/.test(src)) bad.push(`${f}: navigation away`);
+    }
+    const p = await open(env, { query: 'seed=19', viewport: { width: 1280, height: 720 } });
+    await waitPlaying(p);
+    const page = await p.evaluate(() => {
+      const b = getComputedStyle(document.body), vp = document.querySelector('meta[name=viewport]')?.content ?? '';
+      const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      document.getElementById('stage').dispatchEvent(ev);
+      return { links: document.querySelectorAll('a, iframe, form').length, userSelect: b.userSelect || b.webkitUserSelect, touch: b.touchAction,
+        noZoom: /user-scalable=no/.test(vp) && /maximum-scale=1/.test(vp), ctxBlocked: ev.defaultPrevented, fsButtons: [...document.querySelectorAll('button')].filter((x) => /full\s*screen|⛶/i.test(x.textContent + (x.getAttribute('aria-label') ?? ''))).length };
+    });
+    if (page.links) bad.push(`${page.links} link/iframe/form elements`);
+    if (page.userSelect !== 'none') bad.push(`body user-select ${page.userSelect}`);
+    if (page.touch !== 'none') bad.push(`body touch-action ${page.touch}`);
+    if (!page.noZoom) bad.push('viewport allows zoom');
+    if (!page.ctxBlocked) bad.push('context menu not blocked on the canvas');
+    if (page.fsButtons) bad.push('fullscreen button');
+    // only SDK ads: every ad the game asks for goes through the adapter (call log)
+    const sdkLog = await p.evaluate(() => window.__be.sdk.calls.map((c) => c.name ?? c));
+    bad.push(...p.errs);
+    await p.ctx.close();
+    return [bad.length === 0, bad.join('; ') || `dist ${files.length} files ${(total / 1024).toFixed(0)} KB: only the SDK URL, no links/fullscreen/banners/3rd-party ad or analytics/network or personal-data APIs; page: no links, user-select/touch-action none, zoom off, context menu blocked; SDK log ${sdkLog.length} calls`];
+  },
+  async E33(env) { // T28 (QA A3): smoke in installed Chrome and Edge and in Playwright WebKit (Safari engine): boot, move, a panel, a rewarded ad, save + reload, no errors
+    const bad = [], done = [], skipped = [], audio = [];
+    const engines = [['chrome', () => chromium.launch({ channel: 'chrome' })], ['msedge', () => chromium.launch({ channel: 'msedge' })], ['webkit', () => webkit.launch()]];
+    for (const [name, launch] of engines) {
+      let b;
+      try { b = await launch(); } catch { skipped.push(name); continue; }
+      try {
+        const p = await open({ ...env, browser: b }, { query: 'seed=33', viewport: { width: 1280, height: 720 } });
+        if (await waitPlaying(p, 10000) === null) { bad.push(`${name}: no gameplayStart ${p.errs.join(' | ')}`); continue; }
+        // first gesture creates/resumes the AudioContext (QA A9: WebKit/iOS need a gesture)
+        const a0 = await p.evaluate(() => window.__be.audio().state);
+        await p.mouse.click(640, 400); await p.waitForTimeout(150);
+        const a1 = await p.evaluate(() => window.__be.audio().state);
+        // Playwright's Windows WebKit has no Web Audio: then the game must simply stay silent without errors
+        const hasAudio = await p.evaluate(() => typeof (window.AudioContext || window.webkitAudioContext) === 'function');
+        if (hasAudio ? a0 === 'running' || a1 !== 'running' : a1 !== 'none') bad.push(`${name}: audio ${a0} → ${a1} after a click (Web Audio ${hasAudio})`);
+        audio.push(`${name} ${hasAudio ? a1 : 'no Web Audio, silent'}`);
+        const x0 = (await p.evaluate(() => window.__be.player())).x;
+        await p.keyboard.down('KeyD'); await p.evaluate(() => window.__be.step(60)); await p.keyboard.up('KeyD');
+        const x1 = (await p.evaluate(() => window.__be.player())).x;
+        if (!(x1 > x0 + 1)) bad.push(`${name}: moved ${(x1 - x0).toFixed(2)}`);
+        await adReady(p);
+        await p.keyboard.press('Digit4'); await p.waitForTimeout(80);
+        const open4 = await p.evaluate(() => !document.getElementById('panel-boost').classList.contains('hidden'));
+        if (!open4) bad.push(`${name}: BOOST panel did not open`);
+        await watchAd(p, '#panel-boost [data-act="boost-ad"]');
+        const st = await p.evaluate(() => window.__be.adOffers());
+        if (!(st.adsWatched >= 1)) bad.push(`${name}: rewarded ad not paid ${JSON.stringify(st.adsWatched)}`);
+        await p.keyboard.press('Digit4'); await p.waitForTimeout(60);
+        await p.evaluate(() => window.__be.step(300)); await p.waitForTimeout(100);
+        await p.screenshot({ path: `docs/screens/t28_${name}_1280x720.png` });
+        const cash = await p.evaluate(() => { window.__be.save(true); return window.__be.state().cash; });
+        await p.reload(); await waitPlaying(p, 10000); await p.waitForTimeout(100);
+        const after = await p.evaluate(() => window.__be.state().cash);
+        if (Math.abs(after - cash) > 1e-6) bad.push(`${name}: reload cash ${cash} → ${after}`);
+        if (p.errs.length) bad.push(`${name}: ${p.errs.join(' | ')}`);
+        done.push(`${name} ${b.version()}`);
+        await p.ctx.close();
+      } finally { await b.close(); }
+    }
+    if (!done.length) bad.push('no browser launched');
+    return [bad.length === 0, bad.join('; ') || `${done.join(', ')}: boot, audio after the first click (${audio.join(', ')}), move, BOOST + rewarded ad paid, save/reload, no errors${skipped.length ? `; not installed: ${skipped.join(', ')}` : ''}; screens t28_*_1280x720`];
+  },
   async E20(env) { // real CrazyGames SDK v3 in local mode (needs network): call log and a rewarded ad round trip
     const p = await open(env, { defaults: false, sdk: 'real', query: 'test=1' });
     const ready = await waitPlaying(p, 15000);

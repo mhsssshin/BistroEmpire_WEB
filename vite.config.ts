@@ -10,6 +10,8 @@ export default defineConfig({
     sourcemap: false,
     outDir: 'dist',
     emptyOutDir: true,
+    // one JS chunk: the modulepreload polyfill would only add a fetch() of our own file (T28 hygiene, E19)
+    modulePreload: { polyfill: false },
   },
   server: { port: 5173 },
 });

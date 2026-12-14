@@ -46,7 +46,7 @@ Prerequisites: Node ≥ 20, then `npm install` and `npx playwright install chrom
 | [docs/DATA_SCHEMAS.md](docs/DATA_SCHEMAS.md) | TypeScript interfaces for content data and the save file, card list |
 | [docs/BALANCE.md](docs/BALANCE.md) | Economy model, formulas, start values, targets B1–B16, balance bots |
 | [docs/MILESTONES.md](docs/MILESTONES.md) | M0–M6 plan and the 30 task cards in [docs/tasks/](docs/tasks/) |
-| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Unit, determinism, balance, e2e (E00–E32), performance |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Unit, determinism, balance, e2e (E00–E33), performance |
 | [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md) | CrazyGames requirements (verified 2026-12-12) + PRD checks, with status |
 | [docs/STORE_ASSETS_PLAN.md](docs/STORE_ASSETS_PLAN.md) | Covers, preview videos, listing text |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
