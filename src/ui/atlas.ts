@@ -10,6 +10,8 @@ const PAGE = 1024;
 const PAD = 2;
 
 interface Sprite { page: number; sx: number; sy: number; sw: number; sh: number; x0: number; y0: number; w: number; h: number }
+/** One sprite to bake: key, box around the anchor (world px) and the vector paint. */
+export interface BakeJob { key: string; x0: number; y0: number; w: number; h: number; paint: (k: CanvasRenderingContext2D) => void }
 
 export class SpriteAtlas {
   private pages: HTMLCanvasElement[] = [];
@@ -34,8 +36,26 @@ export class SpriteAtlas {
     this.reset();
   }
 
+  private queue: BakeJob[] = [];
+  /** Queue sprites to bake ahead of use (pump() bakes them within a per-frame time budget). */
+  prewarm(jobs: readonly BakeJob[]): void { this.queue.push(...jobs); }
+  /** Sprites still waiting to be pre-baked (tests). */
+  get pending(): number { return this.queue.length; }
+  /**
+   * Bake queued sprites until `budgetMs` of wall time is spent (art pass: illustrated sprites cost more to bake, so
+   * baking them on first use made frame-time spikes; the queue spreads that work over the first frames of a venue).
+   */
+  pump(budgetMs: number, now: () => number): void {
+    if (this.disabled || this.scale <= 0) return;
+    const t0 = now();
+    while (this.queue.length > 0 && now() - t0 < budgetMs) {
+      const j = this.queue.shift()!;
+      if (!this.sprites.has(j.key)) this.bake(j.key, j.x0, j.y0, j.w, j.h, j.paint);
+    }
+  }
+
   reset(): void {
-    this.pages = []; this.sprites.clear();
+    this.pages = []; this.sprites.clear(); this.queue = [];
     this.shelfX = 0; this.shelfY = 0; this.shelfH = 0; this.baked = 0;
   }
 
@@ -102,37 +122,72 @@ function frame(t: number, period: number): [number, number] {
   return [f, (f * period) / FRAMES];
 }
 
+// Pose jobs: one function per sprite family gives the atlas key, box and paint for a quantized pose, so drawing and
+// pre-warming (warmJobs) can never disagree on a key.
+type Role = 'chef' | 'runner' | 'cashier';
+const LOOK_COUNT = 6;
+
+function customerJob(look: number, face: 1 | -1, f: number, seated: boolean): BakeJob {
+  const qp = f < 0 ? 0 : f === 0 ? 18 : (f * 18) / FRAMES;   // phase 0 means idle to drawCustomer; a full cycle is the same pose
+  return { key: `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, x0: -22, y0: -40, w: 44, h: 66,
+    paint: (k) => drawCustomer(k, 0, 0, look, face, qp, seated) };
+}
+function staffJob(role: Role, face: 1 | -1, fw: number, fb: number, busy: boolean): BakeJob {
+  // drawStaff: legs swing with sin(walk/8·π) (period 16), a busy body bobs with |sin(walk/6)| (period 6π)
+  const wp = fw < 0 ? 0 : fw === 0 ? 16 : (fw * 16) / FRAMES, pb = fb < 0 ? 0 : (fb * 6 * Math.PI) / FRAMES;
+  return { key: `st|${role}|${face}|${fw}|${fb}|${busy ? 1 : 0}`, x0: -24, y0: -58, w: 48, h: 84,
+    paint: (k) => drawStaff(k, 0, 0, role, face, wp, busy, pb) };
+}
+function ownerJob(accent: string, face: 1 | -1, f: number): BakeJob {
+  const qp = f < 0 ? 0 : f === 0 ? 20 : (f * 20) / FRAMES;
+  return { key: `ow|${accent}|${face}|${f}`, x0: -26, y0: -60, w: 52, h: 88, paint: (k) => drawOwner(k, 0, 0, accent, face, qp) };
+}
+function dishJob(icon: string, size: number): BakeJob {
+  return { key: `di|${icon}|${size}`, x0: -16 * size, y0: -16 * size, w: 32 * size, h: 32 * size, paint: (k) => {
+    if (size !== 1) k.scale(size, size);
+    drawMenuIcon(k, icon, 0, 0);
+  } };
+}
+function drawJob(c: CanvasRenderingContext2D, j: BakeJob, wx: number, wy: number): void {
+  atlas.draw(c, j.key, wx, wy, j.x0, j.y0, j.w, j.h, j.paint);
+}
+
 /** Customer sprite (look × facing × seated × 8 walk frames + idle). */
 export function spriteCustomer(c: CanvasRenderingContext2D, wx: number, wy: number, look: number, face: 1 | -1,
   walkPhase: number, seated: boolean): void {
-  const [f, ph] = walkPhase > 0 ? frame(walkPhase, 18) : [-1, 0];
-  const qp = f < 0 ? 0 : ph === 0 ? 18 : ph;   // phase 0 means idle to drawCustomer; a full cycle is the same pose
-  atlas.draw(c, `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, wx, wy, -22, -40, 44, 66,
-    (k) => drawCustomer(k, 0, 0, look, face, qp, seated));
+  drawJob(c, customerJob(look % LOOK_COUNT, face, walkPhase > 0 ? frame(walkPhase, 18)[0] : -1, seated), wx, wy);
 }
 
 /** Staff sprite (role × facing × walk frame × busy-bob frame). */
-export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: 'chef' | 'runner' | 'cashier',
+export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: Role,
   face: 1 | -1, walkPhase: number, busy: boolean): void {
-  // drawStaff: legs swing with sin(walk/8·π) (period 16), a busy body bobs with |sin(walk/6)| (period 6π)
-  const [fw, pw] = walkPhase > 0 ? frame(walkPhase, 16) : [-1, 0];
-  const [fb, pb] = busy && walkPhase > 0 ? frame(walkPhase, 6 * Math.PI) : [-1, 0];
-  const wp = fw < 0 ? 0 : pw === 0 ? 16 : pw;
-  atlas.draw(c, `st|${role}|${face}|${fw}|${fb}`, wx, wy, -24, -58, 48, 84,
-    (k) => drawStaff(k, 0, 0, role, face, wp, busy, fb < 0 ? 0 : pb));
+  const fw = walkPhase > 0 ? frame(walkPhase, 16)[0] : -1;
+  const fb = busy && walkPhase > 0 ? frame(walkPhase, 6 * Math.PI)[0] : -1;
+  drawJob(c, staffJob(role, face, fw, fb, busy), wx, wy);
 }
 
 /** Owner sprite (accent × facing × 8 walk frames + idle). */
 export function spriteOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string, face: 1 | -1, walk: number): void {
-  const [f, ph] = walk > 0 ? frame(walk, 20) : [-1, 0];
-  const qp = f < 0 ? 0 : ph === 0 ? 20 : ph;
-  atlas.draw(c, `ow|${accent}|${face}|${f}`, wx, wy, -26, -60, 52, 88, (k) => drawOwner(k, 0, 0, accent, face, qp));
+  drawJob(c, ownerJob(accent, face, walk > 0 ? frame(walk, 20)[0] : -1), wx, wy);
 }
 
 /** Dish icon sprite at a given size factor (bubbles 1, ready dishes 0.7, carried 0.6). */
 export function spriteDish(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number, size = 1): void {
-  atlas.draw(c, `di|${icon}|${size}`, cx, cy, -16 * size, -16 * size, 32 * size, 32 * size, (k) => {
-    if (size !== 1) k.scale(size, size);
-    drawMenuIcon(k, icon, 0, 0);
-  });
+  drawJob(c, dishJob(icon, size), cx, cy);
+}
+
+/**
+ * Every character pose and dish sprite a venue can show, most common first (seated and walking customers, working
+ * chefs, runners, the owner, the venue's dishes), for SpriteAtlas.prewarm on venue entry.
+ */
+export function warmJobs(accent: string, icons: readonly string[]): BakeJob[] {
+  const jobs: BakeJob[] = [];
+  const faces = [1, -1] as const, frames = [-1, 0, 1, 2, 3, 4, 5, 6, 7];
+  for (const icon of icons) for (const s of [1, 0.7, 0.6]) jobs.push(dishJob(icon, s));
+  for (const face of faces) for (const f of frames) jobs.push(ownerJob(accent, face, f));
+  for (let look = 0; look < LOOK_COUNT; look++) for (const face of faces) jobs.push(customerJob(look, face, -1, true));
+  for (let look = 0; look < LOOK_COUNT; look++) for (const face of faces) for (const f of frames) jobs.push(customerJob(look, face, f, false));
+  for (const fw of frames.slice(1)) for (const fb of frames) jobs.push(staffJob('chef', 1, fw, fb, fb >= 0));
+  for (const role of ['runner', 'cashier'] as const) for (const face of faces) for (const f of frames) jobs.push(staffJob(role, face, f, -1, false));
+  return jobs;
 }

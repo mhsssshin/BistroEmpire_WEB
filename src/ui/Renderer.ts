@@ -19,7 +19,7 @@ import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
 import { HOT_DISHES } from './menuArt';
 import { Camera } from './Camera';
-import { atlas, spriteCustomer, spriteOwner, spriteStaff } from './atlas';
+import { atlas, spriteCustomer, spriteOwner, spriteStaff, warmJobs } from './atlas';
 import { T, shade, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
 interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContext2D): void }
@@ -35,6 +35,7 @@ export class Renderer {
   staticBuilds = 0;
   /** The camera snaps to the player on the first frame, then follows with a dead zone. */
   private followed = false;
+  private warmKey = '';
 
   constructor(private stage: Stage) {}
 
@@ -72,6 +73,11 @@ export class Renderer {
         continue;
       }
       if (e.type === 'CashBanked') { this.fx.label(e.x * T, e.y * T - 40, `+${formatCash(e.amount)}`, '#b8ffb0'); continue; }
+      if (e.type === 'CustomerServed') {   // a gold twinkle where the dish lands
+        const cu = world?.state.customers.find((x) => x.id === e.id);
+        if (cu) this.fx.burst('sparkle', cu.x * T, cu.y * T - 30, 5);
+        continue;
+      }
       if (e.type !== 'MilestoneReached' || !def) continue;
       const slot = def.layout.stationSlots[e.station];
       if (slot) {
@@ -97,6 +103,13 @@ export class Renderer {
 
     this.ensureStatic(world);
     atlas.setScale(this.stage.scale, this.stage.layoutVersion);
+    // pre-bake this venue's poses and dishes in the first frames (≤ 2 ms a frame) instead of on first use
+    const warm = `${def.id}|${this.stage.scale}|${this.stage.layoutVersion}`;
+    if (warm !== this.warmKey) {
+      this.warmKey = warm;
+      atlas.prewarm(warmJobs(def.palette.accent2, def.stations.map((id) => stationById(id)?.icon ?? '').filter(Boolean)));
+    }
+    atlas.pump(2, () => performance.now());
     const s = this.stage.scale;
     const camX = Math.round(this.camera.x * s) / s, camY = Math.round(this.camera.y * s) / s;
     // backdrop bands beyond the world (camera insets, T27): dark wall colour above, street below

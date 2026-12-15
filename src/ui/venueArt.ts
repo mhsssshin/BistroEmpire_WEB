@@ -3,6 +3,8 @@
 // front face; their sort key is the tile row they stand on.
 import { drawMenuIcon } from './menuArt';
 import { drawAwning, drawCounterCell, drawEdge, drawFloorTile, drawLaneTile, drawSign, drawStreetEdge, drawWall, themeOf } from './venueEnv';
+import { atlas } from './atlas';
+import { awningFinish, awningShadow, counterFinish, floorFinish, laneFinish, lightPools } from './venueFinish';
 import { t } from '../data/locales';
 import type { DecorKind, PadDef, VenueDef } from '../data/types';
 import { formatCash } from './format';
@@ -28,6 +30,12 @@ export function shadow(c: CanvasRenderingContext2D, cx: number, cy: number, rx: 
   c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
 }
 
+/** Warm light colour per venue for the floor light pools (art pass). */
+const WARM: Record<string, string> = {
+  'street-cart': 'rgba(255, 226, 160, 0.10)', 'corner-diner': 'rgba(255, 236, 200, 0.10)',
+  'night-market': 'rgba(255, 170, 80, 0.13)', 'harbor-sushi': 'rgba(255, 230, 190, 0.09)', 'skyline-bistro': 'rgba(255, 215, 140, 0.11)',
+};
+
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 // ---------------------------------------------------------------- static layer
@@ -39,18 +47,22 @@ export function drawStaticVenue(c: CanvasRenderingContext2D, v: VenueDef): void 
   const at = (x: number, y: number) => map[y]?.[x] ?? '#';
 
   const th = themeOf(v.id);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) drawFloorTile(c, th, p, x, y);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { drawFloorTile(c, th, p, x, y); floorFinish(c, th, p, x, y); }
   // service lane (the first walkable row, in front of the counter)
   const lane = 3;
-  for (let x = 1; x < w - 1; x++) drawLaneTile(c, th, x, lane);
+  for (let x = 1; x < w - 1; x++) { drawLaneTile(c, th, x, lane); laneFinish(c, th, x, lane); }
+  lightPools(c, w, h, WARM[v.id] ?? WARM['street-cart']!);
   drawWall(c, th, p, w);
   drawAwning(c, th, p, w);
+  awningFinish(c, th, w);
   // counter row: top face + front face; wall cells in the row are closed side cabinets
   for (let x = 0; x < w; x++) {
     const ch = at(x, 2);
     drawCounterCell(c, th, x, ch === '#');
+    counterFinish(c, th, x, ch === '#');
     if (ch === 'R') drawRegister(c, x, 2, p.accent2);
   }
+  awningShadow(c, w);
   // side edging and the street edge with the door
   for (let y = 3; y < h - 1; y++) for (const x of [0, w - 1]) drawEdge(c, th, p, x, y);
   for (let x = 0; x < w; x++) {
@@ -177,26 +189,67 @@ function drawStationTier(c: CanvasRenderingContext2D, px: number, py: number, ti
   }
 }
 
-/** Table with two stools, in the venue's furniture colours (T26: venueEnv theme). */
+/**
+ * Table with two stools, in the venue's furniture colours (T26: venueEnv theme). Art pass: lit cushions and top, a
+ * gloss arc, a folded napkin and a bud vase (a glowing candle in the night market and the skyline bistro). Drawn
+ * through the sprite atlas (one sprite per venue).
+ */
 export function drawTable(c: CanvasRenderingContext2D, x: number, y: number, venueId = 'street-cart'): void {
-  const f = themeOf(venueId).table;
   const cx = x * T + T / 2, cy = y * T + T / 2;
-  shadow(c, cx, cy + 18, 30, 10);
-  // stools left and right
-  for (const ox of [-30, 30]) {
-    c.fillStyle = f.leg; c.fillRect(cx + ox - 3, cy + 2, 6, 16);
-    c.fillStyle = f.seat; c.beginPath(); c.ellipse(cx + ox, cy + 2, 11, 7, 0, 0, Math.PI * 2); c.fill();
+  atlas.draw(c, `tb|${venueId}`, cx, cy, -44, -34, 88, 66, (k) => paintTable(k, venueId));
+}
+
+function paintTable(c: CanvasRenderingContext2D, venueId: string): void {
+  const f = themeOf(venueId).table;
+  shadow(c, 0, 18, 32, 10);
+  for (const ox of [-30, 30]) {   // stools left and right
+    const lg = c.createLinearGradient(ox - 3, 0, ox + 3, 0); lg.addColorStop(0, shade(f.leg, 0.2)); lg.addColorStop(1, shade(f.leg, -0.25));
+    c.fillStyle = lg; c.fillRect(ox - 3, 2, 6, 16);
+    c.fillStyle = shade(f.seat, -0.3); c.beginPath(); c.ellipse(ox, 4, 11, 7, 0, 0, Math.PI * 2); c.fill();
+    const sg = c.createRadialGradient(ox - 4, -1, 1, ox, 2, 12); sg.addColorStop(0, shade(f.seat, 0.3)); sg.addColorStop(1, f.seat);
+    c.fillStyle = sg; c.beginPath(); c.ellipse(ox, 2, 11, 6.5, 0, 0, Math.PI * 2); c.fill();
   }
-  c.fillStyle = f.leg; c.fillRect(cx - 4, cy - 4, 8, 22);
-  c.fillStyle = f.rim; c.beginPath(); c.ellipse(cx, cy - 2, 26, 14, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = f.top; c.beginPath(); c.ellipse(cx, cy - 6, 25, 13, 0, 0, Math.PI * 2); c.fill();
+  const pg = c.createLinearGradient(-4, 0, 4, 0); pg.addColorStop(0, shade(f.leg, 0.2)); pg.addColorStop(1, shade(f.leg, -0.25));
+  c.fillStyle = pg; c.fillRect(-4, -4, 8, 22);
+  c.fillStyle = shade(f.rim, -0.15); c.beginPath(); c.ellipse(0, -1, 26, 14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = f.rim; c.beginPath(); c.ellipse(0, -3, 26, 13.5, 0, 0, Math.PI * 2); c.fill();
+  const tg = c.createRadialGradient(-8, -12, 2, 0, -6, 27); tg.addColorStop(0, shade(f.top, 0.35)); tg.addColorStop(1, shade(f.top, -0.06));
+  c.fillStyle = tg; c.beginPath(); c.ellipse(0, -6, 25, 13, 0, 0, Math.PI * 2); c.fill();
   c.strokeStyle = f.line; c.lineWidth = 2;
-  c.beginPath(); c.ellipse(cx, cy - 6, 18, 9, 0, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.ellipse(0, -6, 18, 9, 0, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = 'rgba(255, 255, 255, 0.55)'; c.lineWidth = 1.5;
+  c.beginPath(); c.ellipse(0, -6, 23, 11.5, 0, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+  // folded napkin, front left
+  c.save(); c.translate(-17, -4); c.rotate(-0.35);
+  c.fillStyle = 'rgba(40, 20, 5, 0.15)'; c.fillRect(-4, -2.5, 9, 7);
+  c.fillStyle = '#ffffff'; c.fillRect(-4.5, -3.5, 9, 7);
+  c.fillStyle = '#e6e1d8'; c.beginPath(); c.moveTo(-4.5, -3.5); c.lineTo(4.5, -3.5); c.lineTo(-4.5, 3.5); c.closePath(); c.fill();
+  c.restore();
+  const candle = venueId === 'night-market' || venueId === 'skyline-bistro';
+  if (candle) {   // a small candle with a warm glow, back centre
+    const gl = c.createRadialGradient(-2, -19, 1, -2, -19, 12); gl.addColorStop(0, 'rgba(255, 210, 120, 0.55)'); gl.addColorStop(1, 'rgba(255, 210, 120, 0)');
+    c.fillStyle = gl; c.beginPath(); c.arc(-2, -19, 12, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f7efe0'; rr(c, -4, -17, 4, 7, 1); c.fill();
+    c.fillStyle = '#ffd166'; c.beginPath(); c.ellipse(-2, -19.5, 1.5, 2.6, 0, 0, Math.PI * 2); c.fill();
+  } else {        // bud vase with a flower in the seat colour
+    c.fillStyle = 'rgba(190, 230, 245, 0.85)'; rr(c, -4, -17, 4.5, 7.5, 2); c.fill();
+    c.strokeStyle = '#4f9a4a'; c.lineWidth = 1; c.beginPath(); c.moveTo(-1.8, -16); c.lineTo(-1, -22); c.stroke();
+    c.fillStyle = f.seat; c.beginPath(); c.arc(-1, -23, 2.3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffe066'; c.beginPath(); c.arc(-1, -23, 0.9, 0, Math.PI * 2); c.fill();
+  }
 }
 
 /** Build pad: glowing tile with the effect icon and the price. pulse ∈ [0,1] (render time only). */
 export function drawPad(c: CanvasRenderingContext2D, pad: PadDef, cost: number, pulse: number, accent: string): void {
   const px = pad.pos.x * T, py = pad.pos.y * T;
+  // soft glow halo that breathes with the pulse
+  c.globalAlpha = 0.55 + 0.45 * pulse;
+  atlas.draw(c, 'padglow', px, py, -T * 0.25, -T * 0.25, T * 1.5, T * 1.5, (k) => {
+    const gl = k.createRadialGradient(T / 2, T / 2, T * 0.3, T / 2, T / 2, T * 0.75);
+    gl.addColorStop(0, 'rgba(255, 214, 102, 0.55)'); gl.addColorStop(1, 'rgba(255, 214, 102, 0)');
+    k.fillStyle = gl; k.fillRect(-T * 0.25, -T * 0.25, T * 1.5, T * 1.5);
+  });
+  c.globalAlpha = 1;
   c.fillStyle = `rgba(255, 214, 102, ${0.25 + 0.2 * pulse})`;
   rr(c, px + 2, py + 2, T - 4, T - 4, 10); c.fill();
   c.strokeStyle = accent; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -pulse * 14;

@@ -5,7 +5,7 @@ import { FONT, rr, shade, shadow } from './venueArt';
 import { arms, buttons, head, legs, toque, torso, type HairStyle } from './charArt';
 import { formatCash } from './format';
 import { drawMenuIcon, drawPlate } from './menuArt';
-import { spriteDish } from './atlas';
+import { atlas, spriteDish } from './atlas';
 
 export { drawMenuIcon };
 
@@ -139,11 +139,13 @@ export function drawStaff(c: CanvasRenderingContext2D, wx: number, wy: number, r
  */
 export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: number, icon: string, frac: number | null): void {
   const bx = wx, by = wy - 52, r = 17;
-  c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.arc(bx + 1.5, by + 2.5, r + 1, 0, Math.PI * 2); c.fill();
-  const bg = c.createRadialGradient(bx - 5, by - 6, 2, bx, by, r + 2);
-  bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#f3e6cf');
-  c.fillStyle = bg; c.strokeStyle = 'rgba(120, 80, 40, 0.45)'; c.lineWidth = 1.2;
-  c.beginPath(); c.arc(bx, by, r, Math.PI * 0.62, Math.PI * 2.38); c.lineTo(bx, by + r + 7); c.closePath(); c.fill(); c.stroke();
+  atlas.draw(c, 'bubble', bx, by, -20, -20, 42, 48, (k) => {   // baked: the lit bubble and its shadow
+    k.fillStyle = 'rgba(40, 20, 5, 0.25)'; k.beginPath(); k.arc(1.5, 2.5, r + 1, 0, Math.PI * 2); k.fill();
+    const bg = k.createRadialGradient(-5, -6, 2, 0, 0, r + 2);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#f3e6cf');
+    k.fillStyle = bg; k.strokeStyle = 'rgba(120, 80, 40, 0.45)'; k.lineWidth = 1.2;
+    k.beginPath(); k.arc(0, 0, r, Math.PI * 0.62, Math.PI * 2.38); k.lineTo(0, r + 7); k.closePath(); k.fill(); k.stroke();
+  });
   if (frac !== null) {
     const f = Math.max(0, Math.min(1, frac));
     c.strokeStyle = 'rgba(0, 0, 0, 0.12)'; c.lineWidth = 4;
@@ -152,6 +154,11 @@ export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: num
     c.beginPath(); c.arc(bx, by, r - 1, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke();
   }
   spriteDish(c, icon, bx, by);
+}
+
+/** A shaded plate from the atlas (baked once per size). */
+function spritePlate(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
+  atlas.draw(c, `pl|${rx}|${ry}`, cx, cy, -rx - 2, -ry - 2, rx * 2 + 5, ry * 2.6 + 4, (k) => drawPlate(k, 0, 0, rx, ry));
 }
 
 /** Station cooking progress: a ring that fills clockwise over the appliance. */
@@ -166,7 +173,7 @@ export function drawCookRing(c: CanvasRenderingContext2D, x: number, y: number, 
 export function drawReadyDishes(c: CanvasRenderingContext2D, x: number, y: number, icon: string, n: number): void {
   for (let k = 0; k < n; k++) {
     const cx = x * 64 + 14 + k * 18, cy = y * 64 + 54;
-    drawPlate(c, cx, cy + 2, 10.5, 5);
+    spritePlate(c, cx, cy + 2, 10.5, 5);
     spriteDish(c, icon, cx, cy - 3, 0.7);
   }
 }
@@ -175,16 +182,17 @@ export function drawReadyDishes(c: CanvasRenderingContext2D, x: number, y: numbe
 export function drawCarry(c: CanvasRenderingContext2D, wx: number, wy: number, icons: readonly string[]): void {
   if (icons.length === 0) return;
   // a round silver serving tray with a soft drop shadow on the floor and a rim highlight
-  const tx = wx + 16, ty = wy + 3;
-  c.fillStyle = 'rgba(40, 20, 5, 0.18)'; c.beginPath(); c.ellipse(tx + 2, wy + 17, 12, 3.5, 0, 0, Math.PI * 2); c.fill();
-  const tg = c.createLinearGradient(tx - 14, ty - 4, tx + 14, ty + 4);
-  tg.addColorStop(0, '#f2f4f7'); tg.addColorStop(0.5, '#c4cad3'); tg.addColorStop(1, '#8e97a5');
-  c.fillStyle = '#6f7785'; c.beginPath(); c.ellipse(tx, ty + 1.6, 14, 5, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = tg; c.beginPath(); c.ellipse(tx, ty, 14, 5, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(255, 255, 255, 0.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(tx, ty, 11.5, 3.6, 0, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
+  atlas.draw(c, 'tray', wx + 16, wy + 3, -16, -7, 34, 27, (k) => {   // baked: silver tray + floor shadow
+    k.fillStyle = 'rgba(40, 20, 5, 0.18)'; k.beginPath(); k.ellipse(2, 14, 12, 3.5, 0, 0, Math.PI * 2); k.fill();
+    const tg = k.createLinearGradient(-14, -4, 14, 4);
+    tg.addColorStop(0, '#f2f4f7'); tg.addColorStop(0.5, '#c4cad3'); tg.addColorStop(1, '#8e97a5');
+    k.fillStyle = '#6f7785'; k.beginPath(); k.ellipse(0, 1.6, 14, 5, 0, 0, Math.PI * 2); k.fill();
+    k.fillStyle = tg; k.beginPath(); k.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); k.fill();
+    k.strokeStyle = 'rgba(255, 255, 255, 0.8)'; k.lineWidth = 1; k.beginPath(); k.ellipse(0, 0, 11.5, 3.6, 0, Math.PI * 1.1, Math.PI * 1.75); k.stroke();
+  });
   icons.forEach((icon, k) => {
     const cy = wy - 4 - k * 12, cx = wx + 16;
-    drawPlate(c, cx, cy + 4, 11, 4.5);
+    spritePlate(c, cx, cy + 4, 11, 4.5);
     spriteDish(c, icon, cx, cy - 1, 0.6);
   });
 }
