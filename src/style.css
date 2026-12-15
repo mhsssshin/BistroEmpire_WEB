@@ -244,3 +244,110 @@ html, body {
 .hud-badge.hidden, .hud-boost.hidden, .hud-investor.hidden { display: none; }
 .hud-boost { color: #ffd166; font-weight: 900; }
 .boost-ic { display: flex; align-items: center; justify-content: center; font-size: 1.6em; }
+
+/* ===================================================================================================================
+   Art pass (IMPROVEMENTS P1): warm cream / wood theme. Later rules override the base rules above with the same
+   selectors; sizes keep their max(px, scaled) minimums (≥ 44 px controls, ≥ 18 px text), and the ad and the
+   alternative buttons keep one class each, so they stay identical in size, font and colour (AGENTS §5.4).
+   =================================================================================================================== */
+:root {
+  --wood-d: #3e2412; --wood: #6b4226; --wood-l: #8f5d35; --cream: #fff8ea; --cream-d: #f6e2bb; --gold: #f2b632;
+  --gold-l: #ffe08a; --gold-d: #b9770f; --ink: #3b2412;
+}
+/* HUD: lacquered wood pills with a warm rim, an inner highlight and a 3D base */
+.hud-pill, .hud-goalrow, .hud-stargoal {
+  background: linear-gradient(180deg, rgba(110, 70, 40, 0.96), rgba(58, 34, 16, 0.96));
+  border: 2px solid rgba(255, 214, 150, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 0 rgba(30, 15, 5, 0.55), 0 5px 10px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.hud-icon.coin { box-shadow: inset 0 0 0 2px #a8701a, 0 0 0.35em rgba(255, 214, 102, 0.55); }
+.hud-btn, .tab {
+  background: linear-gradient(180deg, #8f5d35 0%, #6b4226 48%, #4e2f18 100%);
+  border: 2px solid rgba(255, 214, 150, 0.45);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 4px 0 var(--wood-d), 0 6px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease-out, filter 0.12s, box-shadow 0.12s;
+}
+.hud-btn:hover:not(:disabled), .tab:hover {
+  filter: brightness(1.12);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 4px 0 var(--wood-d),
+    0 0 0 3px rgba(255, 209, 102, 0.65), 0 0 18px rgba(255, 209, 102, 0.55);
+}
+.hud-btn:active:not(:disabled), .tab:active { transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), 0 1px 0 var(--wood-d); }
+.hud-investor { background: linear-gradient(180deg, var(--gold-l), var(--gold) 55%, #e09a1c); color: var(--ink); border-color: var(--gold-d);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 4px 0 #8a5409, 0 0 14px rgba(255, 209, 102, 0.6); }
+.tab { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+/* tab icons sit in a round gold badge */
+.tab-ic { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; border-radius: 50%;
+  font-size: 1em; line-height: 1; color: #5a3418; text-shadow: none;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 55%, #d99a1e);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 0 0 2px rgba(255, 236, 190, 0.5); }
+.tab.has-buy::after, .tab.has-hint::after { box-shadow: 0 0 0 3px var(--wood-d), 0 0 8px rgba(255, 255, 255, 0.5); }
+.hud-badge { box-shadow: 0 0 0 2px #fff, 0 2px 0 rgba(0, 0, 0, 0.3); }
+/* toasts and banners: glossy capsules with a white rim */
+.star-toast, .rush-banner, .visit-bar {
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+.visit-bar { background-color: rgba(58, 34, 16, 0.94); }
+/* Backdrops: the world behind dims and blurs, and the HUD is hidden while a modal or a panel is open, so nothing
+   overlaps or shows through the card (the card shows its own cash where it matters). */
+.modal-backdrop, .panel-backdrop {
+  background: radial-gradient(ellipse at 50% 45%, rgba(40, 22, 8, 0.55), rgba(12, 6, 2, 0.84));
+  -webkit-backdrop-filter: blur(5px) saturate(0.85); backdrop-filter: blur(5px) saturate(0.85);
+}
+#frame:has(.modal-backdrop:not(.hidden)) #hud, #frame:has(.panel-backdrop:not(.hidden)) #hud { visibility: hidden; }
+/* Cards: cream paper in a wood frame with a gold inner line, a 3D base and a soft drop shadow */
+.modal-card, .panel-card {
+  background: linear-gradient(180deg, #fffaf0 0%, #fbeccb 100%); color: var(--ink);
+  border: 5px solid var(--wood); border-radius: 22px;
+  box-shadow: inset 0 0 0 2px #f1cf8c, inset 0 4px 0 2px rgba(255, 255, 255, 0.55), 0 10px 0 var(--wood-d), 0 20px 34px rgba(0, 0, 0, 0.45);
+}
+.panel-card { animation: card-rise 0.18s ease-out; }
+.modal-card { animation: card-pop 0.18s ease-out; }
+/* opacity only: geometry is final from the first frame (layout checks, tap targets) */
+@keyframes card-rise { from { opacity: 0; } }
+@keyframes card-pop { from { opacity: 0.2; } }
+.modal-title, .panel-title { color: #5a3418; text-shadow: 0 2px 0 #fff; letter-spacing: 0.01em; }
+.panel-head { border-bottom: 2px dashed rgba(143, 93, 53, 0.35); margin-bottom: 0.4em; padding-bottom: 0.2em; }
+.modal-x { background: radial-gradient(circle at 35% 30%, #fff6e0, #ecd2a2); border: 2px solid #b98a4f; color: #5a3418;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 3px 0 #8f5d35; }
+.modal-x:hover { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 3px 0 #8f5d35, 0 0 0 3px rgba(255, 209, 102, 0.65); }
+/* Buttons: bevelled with a 3D base; press sinks them, hover glows */
+.btn {
+  background: linear-gradient(180deg, #fff3d6, #e9d0a0); border: 2px solid #c39558; color: var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), inset 0 -3px 0 rgba(0, 0, 0, 0.07), 0 4px 0 #a8763f, 0 6px 8px rgba(0, 0, 0, 0.16);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); transition: transform 0.08s ease-out, filter 0.12s, box-shadow 0.12s;
+}
+.btn-primary, .upg-buy, .off-btn, .offer-btn {
+  background: linear-gradient(180deg, var(--gold-l), var(--gold) 55%, #e09a1c); border-color: var(--gold-d);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -3px 0 rgba(0, 0, 0, 0.1), 0 4px 0 #9a5f0c, 0 6px 8px rgba(0, 0, 0, 0.18);
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 4px 0 #a8763f, 0 0 0 3px rgba(255, 209, 102, 0.7), 0 0 16px rgba(255, 196, 60, 0.55); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 1px 0 #a8763f; }
+.upg-buy:disabled, .offer-btn:disabled, .btn:disabled {
+  background: linear-gradient(180deg, #efe3cb, #dccbaa); border-color: #c9b48e; color: #8d7a63; opacity: 1; text-shadow: none;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #c2ad86;
+}
+/* Rows and icon badges */
+.upg-row { background: linear-gradient(180deg, #fdf1d8, #f4e0b9); border: 2px solid #e6c995;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 0 rgba(122, 74, 38, 0.18); }
+.mis-row.done { background: linear-gradient(180deg, #eef9d9, #d9efb4); border-color: #a9d47a; }
+.upg-icon { background: radial-gradient(circle at 35% 30%, #ffffff, #fbefd6); border: 2px solid #d9b47a;
+  box-shadow: inset 0 -3px 0 rgba(122, 74, 38, 0.08), 0 2px 0 rgba(122, 74, 38, 0.3); box-sizing: border-box; }
+.staff-badge, .venue-swatch { border: 3px solid #fff; box-sizing: border-box;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), inset 0 -4px 0 rgba(0, 0, 0, 0.15), 0 0 0 2px rgba(122, 74, 38, 0.35); }
+.upg-bar { background: #e6d0a6; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2); }
+.upg-bar > div { background: linear-gradient(180deg, #ffe7a0, #f2b632 60%, #e09a1c); }
+.card-tile { border-radius: 14px; background: linear-gradient(180deg, #fdf1d8, #f1dcb2);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(122, 74, 38, 0.25); }
+.card-tile.rar-rare { background: linear-gradient(180deg, #f1f7ff, #d6e7fb); }
+.card-tile.rar-epic { background: linear-gradient(180deg, #faf1ff, #e8d4fb); box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(122, 74, 38, 0.25), 0 0 10px rgba(155, 79, 214, 0.35); }
+.cal-day { background: linear-gradient(180deg, #fdf1d8, #f1dcb2); box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(122, 74, 38, 0.2); }
+.cal-day.today { background: linear-gradient(180deg, #ffe7a0, #ffd166); }
+.vo-dish { background: linear-gradient(180deg, #fdf1d8, #f1dcb2); border: 1px solid #e0c08a; }
+.crate-reveal { background: radial-gradient(circle at 50% 40%, rgba(255, 250, 235, 0.98), rgba(250, 232, 196, 0.98)); }
+.tip { border: 2px solid rgba(255, 214, 150, 0.45); background: linear-gradient(180deg, rgba(70, 42, 20, 0.97), rgba(38, 22, 10, 0.97)); }
