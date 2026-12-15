@@ -4,7 +4,7 @@
 // with shelf packing; a scale change (resize, DPR change) or a lost context drops every page.
 // Walk/bob cycles are quantized to 8 frames per cycle (a frame lasts 2 ticks at 60 Hz).
 import { drawCustomer, drawMenuIcon, drawStaff } from './agentArt';
-import { drawOwner } from './venueArt';
+import { drawOwner } from './charArt';
 
 const PAGE = 1024;
 const PAD = 2;
@@ -107,7 +107,7 @@ export function spriteCustomer(c: CanvasRenderingContext2D, wx: number, wy: numb
   walkPhase: number, seated: boolean): void {
   const [f, ph] = walkPhase > 0 ? frame(walkPhase, 18) : [-1, 0];
   const qp = f < 0 ? 0 : ph === 0 ? 18 : ph;   // phase 0 means idle to drawCustomer; a full cycle is the same pose
-  atlas.draw(c, `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, wx, wy, -22, -34, 44, 60,
+  atlas.draw(c, `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, wx, wy, -22, -40, 44, 66,
     (k) => drawCustomer(k, 0, 0, look, face, qp, seated));
 }
 
@@ -118,7 +118,7 @@ export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number,
   const [fw, pw] = walkPhase > 0 ? frame(walkPhase, 16) : [-1, 0];
   const [fb, pb] = busy && walkPhase > 0 ? frame(walkPhase, 6 * Math.PI) : [-1, 0];
   const wp = fw < 0 ? 0 : pw === 0 ? 16 : pw;
-  atlas.draw(c, `st|${role}|${face}|${fw}|${fb}`, wx, wy, -24, -52, 48, 78,
+  atlas.draw(c, `st|${role}|${face}|${fw}|${fb}`, wx, wy, -24, -58, 48, 84,
     (k) => drawStaff(k, 0, 0, role, face, wp, busy, fb < 0 ? 0 : pb));
 }
 
@@ -126,7 +126,7 @@ export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number,
 export function spriteOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string, face: 1 | -1, walk: number): void {
   const [f, ph] = walk > 0 ? frame(walk, 20) : [-1, 0];
   const qp = f < 0 ? 0 : ph === 0 ? 20 : ph;
-  atlas.draw(c, `ow|${accent}|${face}|${f}`, wx, wy, -24, -54, 48, 82, (k) => drawOwner(k, 0, 0, accent, face, qp));
+  atlas.draw(c, `ow|${accent}|${face}|${f}`, wx, wy, -26, -60, 52, 88, (k) => drawOwner(k, 0, 0, accent, face, qp));
 }
 
 /** Dish icon sprite at a given size factor (bubbles 1, ready dishes 0.7, carried 0.6). */

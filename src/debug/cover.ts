@@ -4,7 +4,8 @@
 import { VENUES } from '../data/venues';
 import { stationById } from '../data/stations';
 import { drawCustomer, drawMenuIcon, drawOrderBubble, drawStaff, drawTableCash } from '../ui/agentArt';
-import { T, drawOwner, drawStaticVenue, drawStation, drawTable } from '../ui/venueArt';
+import { T, drawStaticVenue, drawStation, drawTable } from '../ui/venueArt';
+import { drawOwner } from '../ui/charArt';
 import { drawWordmark } from '../ui/wordmark';
 
 export type CoverKind = 'landscape' | 'portrait' | 'square';
