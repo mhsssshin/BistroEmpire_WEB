@@ -41,7 +41,7 @@ Simulation (secondary: Clicker / Idle) — pick the closest available in the por
 
 ## Submission settings
 - Upload `release/bistro-empire-web-v1.0.0.zip` as HTML5 (index.html at the zip root, relative paths). If the uploader
-  refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 239.4 KB).
+  refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 272.9 KB).
 - Orientation: landscape. Mobile: yes. Languages: English (+ Korean, chosen from `systemInfo.locale`).
 - Progress save: "Yes, using the Data module from the CrazyGames SDK".
 - SDK v3: loading/gameplay events, happytime (venue opening), midgame + rewarded ads, data module, settings mute,
@@ -68,11 +68,11 @@ node scripts/check_store_assets.mjs` (needs ffmpeg/ffprobe with libx264 on PATH;
 
 ## Check (`node scripts/check_store_assets.mjs`)
 ```
-PASS cover_landscape_1920x1080.png: PNG 1920×1080, 2442 KB
-PASS cover_portrait_800x1200.png: PNG 800×1200, 1062 KB
-PASS cover_square_800x800.png: PNG 800×800, 809 KB
-PASS preview_landscape_1920x1080.mp4: h264 High 1920×1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.38 MB, audio streams 0, faststart yes
-PASS preview_portrait_1080x1620.mp4: h264 High 1080×1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 2.65 MB, audio streams 0, faststart yes
+PASS cover_landscape_1920x1080.png: PNG 1920×1080, 2609 KB
+PASS cover_portrait_800x1200.png: PNG 800×1200, 1179 KB
+PASS cover_square_800x800.png: PNG 800×800, 868 KB
+PASS preview_landscape_1920x1080.mp4: h264 High 1920×1080 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 4.52 MB, audio streams 0, faststart yes
+PASS preview_portrait_1080x1620.mp4: h264 High 1080×1620 yuv420p (tv) 30/1 fps, 543 frames, 18.10 s, 3.34 MB, audio streams 0, faststart yes
 ALL PASSED
 ```
 
@@ -89,7 +89,7 @@ color_range=tv
 r_frame_rate=30/1
 nb_frames=543
 duration=18.100000
-size=3545258
+size=4741696
 $ ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,profile,width,height,pix_fmt,color_range,r_frame_rate,nb_frames -of default=nw=1 store_assets/preview_portrait_1080x1620.mp4
 codec_name=h264
 profile=High
@@ -101,5 +101,5 @@ color_range=tv
 r_frame_rate=30/1
 nb_frames=543
 duration=18.100000
-size=2783178
+size=3506387
 ```

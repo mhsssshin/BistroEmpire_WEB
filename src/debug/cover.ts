@@ -36,13 +36,19 @@ export function drawCover(c: CanvasRenderingContext2D, kind: CoverKind): void {
   sky.addColorStop(0, '#6a4c93'); sky.addColorStop(0.45, '#ff8c61'); sky.addColorStop(1, '#ffd27a');
   c.fillStyle = sky; c.fillRect(0, 0, L.w, L.h);
   // 2. the Street Cart scene, softly out of focus so the hero and title carry the cover
-  c.save();
-  c.filter = 'blur(2.5px) saturate(1.15)';
-  c.translate(L.scene.x, L.scene.y); c.scale(L.scene.s, L.scene.s);
+  // drawn sharp into its own layer, then blurred in one draw: a filter on the cover context would blur every one of
+  // the scene's thousands of small draws (tile and grain detail) separately, which takes minutes
+  const layer = document.createElement('canvas'); layer.width = c.canvas.width; layer.height = c.canvas.height;
+  const k = layer.getContext('2d')!;
+  k.setTransform(c.getTransform());
+  k.translate(L.scene.x, L.scene.y); k.scale(L.scene.s, L.scene.s);
   // covers carry no text but the title: the scene's sign, prices and labels are not drawn
-  const fill = c.fillText, stroke = c.strokeText;
-  c.fillText = () => {}; c.strokeText = () => {};
-  try { drawScene(c); } finally { c.fillText = fill; c.strokeText = stroke; }
+  k.fillText = () => {}; k.strokeText = () => {};
+  drawScene(k);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.filter = 'blur(2.5px) saturate(1.15)';
+  c.drawImage(layer, 0, 0);
   c.restore();
   // golden-hour light over the scene
   const glow = c.createRadialGradient(L.w * 0.3, L.h * 0.2, 10, L.w * 0.3, L.h * 0.2, L.w * 0.9);
