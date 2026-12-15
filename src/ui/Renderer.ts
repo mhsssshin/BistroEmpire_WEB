@@ -17,6 +17,7 @@ import { milestonesReached } from '../sim/economy';
 import { getLocale, t } from '../data/locales';
 import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
+import { HOT_DISHES } from './menuArt';
 import { Camera } from './Camera';
 import { atlas, spriteCustomer, spriteOwner, spriteStaff } from './atlas';
 import { T, shade, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
@@ -125,6 +126,10 @@ export class Renderer {
         if (run && run.ready > 0) drawReadyDishes(k, slot.pos.x, slot.pos.y, st.icon, run.ready);
       } });
       if (run && run.cooked > 0) this.fx.steam((slot.pos.x + 0.5) * T, slot.pos.y * T + 8, 0.12);
+      // hot dishes waiting on the counter front keep steaming (small wisps over the plates)
+      if (run && run.ready > 0 && HOT_DISHES.has(st.icon)) {
+        this.fx.steam(slot.pos.x * T + 14 + Math.min(run.ready - 1, 2) * 9, slot.pos.y * T + 46, 0.06, 0.45);
+      }
       if (run && run.cooked > 0) labels.push({ sortY: 0, sortX: 0, draw: (k) => drawCookRing(k, slot.pos.x, slot.pos.y, progressOf(run)) });
     }
     for (const tb of def.layout.tables) {

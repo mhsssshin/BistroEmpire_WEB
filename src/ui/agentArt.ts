@@ -4,7 +4,7 @@
 import { FONT, rr, shade, shadow } from './venueArt';
 import { arms, buttons, head, legs, toque, torso, type HairStyle } from './charArt';
 import { formatCash } from './format';
-import { drawMenuIcon } from './menuArt';
+import { drawMenuIcon, drawPlate } from './menuArt';
 import { spriteDish } from './atlas';
 
 export { drawMenuIcon };
@@ -139,9 +139,11 @@ export function drawStaff(c: CanvasRenderingContext2D, wx: number, wy: number, r
  */
 export function drawOrderBubble(c: CanvasRenderingContext2D, wx: number, wy: number, icon: string, frac: number | null): void {
   const bx = wx, by = wy - 52, r = 17;
-  c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.arc(bx + 1, by + 2, r + 1, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.moveTo(bx - 5, by + r - 2); c.lineTo(bx, by + r + 7); c.lineTo(bx + 5, by + r - 2); c.fill();
+  c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.arc(bx + 1.5, by + 2.5, r + 1, 0, Math.PI * 2); c.fill();
+  const bg = c.createRadialGradient(bx - 5, by - 6, 2, bx, by, r + 2);
+  bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#f3e6cf');
+  c.fillStyle = bg; c.strokeStyle = 'rgba(120, 80, 40, 0.45)'; c.lineWidth = 1.2;
+  c.beginPath(); c.arc(bx, by, r, Math.PI * 0.62, Math.PI * 2.38); c.lineTo(bx, by + r + 7); c.closePath(); c.fill(); c.stroke();
   if (frac !== null) {
     const f = Math.max(0, Math.min(1, frac));
     c.strokeStyle = 'rgba(0, 0, 0, 0.12)'; c.lineWidth = 4;
@@ -164,8 +166,7 @@ export function drawCookRing(c: CanvasRenderingContext2D, x: number, y: number, 
 export function drawReadyDishes(c: CanvasRenderingContext2D, x: number, y: number, icon: string, n: number): void {
   for (let k = 0; k < n; k++) {
     const cx = x * 64 + 14 + k * 18, cy = y * 64 + 54;
-    c.fillStyle = 'rgba(40, 20, 5, 0.25)'; c.beginPath(); c.ellipse(cx, cy + 5, 10, 3.5, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 2, 10, 5, 0, 0, Math.PI * 2); c.fill();
+    drawPlate(c, cx, cy + 2, 10.5, 5);
     spriteDish(c, icon, cx, cy - 3, 0.7);
   }
 }
@@ -183,8 +184,7 @@ export function drawCarry(c: CanvasRenderingContext2D, wx: number, wy: number, i
   c.strokeStyle = 'rgba(255, 255, 255, 0.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(tx, ty, 11.5, 3.6, 0, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
   icons.forEach((icon, k) => {
     const cy = wy - 4 - k * 12, cx = wx + 16;
-    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(cx, cy + 4, 11, 4.5, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(0, 0, 0, 0.15)'; c.lineWidth = 1; c.stroke();
+    drawPlate(c, cx, cy + 4, 11, 4.5);
     spriteDish(c, icon, cx, cy - 1, 0.6);
   });
 }

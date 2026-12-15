@@ -66,10 +66,11 @@ export class Juice {
     this.noteLive();
   }
 
-  /** A wisp of steam from a cooking station (called per frame; rate-limited by `chance`). */
-  steam(x: number, y: number, chance: number): void {
+  /** A wisp of steam from a cooking station or a hot dish (per frame; rate-limited by `chance`; `scale` sizes it). */
+  steam(x: number, y: number, chance: number, scale = 1): void {
     if (this.j() + 0.5 > chance || !this.room()) return;
-    this.parts.push({ kind: 'steam', x: x + this.j() * 26, y, vx: this.j() * 10, vy: -26 - this.j() * 8, age: 0, life: 1.2, size: 5 + this.j() * 3 });
+    this.parts.push({ kind: 'steam', x: x + this.j() * 26 * scale, y, vx: this.j() * 10 * scale, vy: (-26 - this.j() * 8) * Math.sqrt(scale), age: 0,
+      life: 1.2, size: (5 + this.j() * 3) * scale });
     this.noteLive();
   }
 
