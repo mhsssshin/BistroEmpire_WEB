@@ -19,9 +19,10 @@ for (const [what, body, tag] of [['JS', jsBody, '</script'], ['CSS', cssBody, '<
   if (body.toLowerCase().includes(tag)) throw new Error(`${what} contains "${tag}" and cannot be inlined safely`);
 }
 
+// function replacements: a string replacement would expand $` $' $& $1 found inside the bundle
 let out = html
-  .replace(js[0][0], `<script type="module">\n${jsBody}\n</script>`)
-  .replace(css[0][0], `<style>\n${cssBody}\n</style>`);
+  .replace(js[0][0], () => `<script type="module">\n${jsBody}\n</script>`)
+  .replace(css[0][0], () => `<style>\n${cssBody}\n</style>`);
 
 // no relative asset references may survive (a lone absolute SDK URL is the only external file)
 const leftovers = [...out.matchAll(/(?:src|href)="(?!https:\/\/sdk\.crazygames\.com|data:|#)([^"]*)"/g)].map((m) => m[1]);
