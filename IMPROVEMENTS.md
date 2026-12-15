@@ -8,6 +8,13 @@
 
 ## 🐛 버그 / 품질 저하 (Bugs & Quality Issues)
 
+- **[P1] 전문 디자이너 수준 아트·UI·이펙트 전면 업그레이드** — 현재 캐릭터가 단색 원 머리+네모 눈 2개(`src/ui/agentArt.ts`), 음식이 단순 도형 조합(`src/ui/menuArt.ts`), 배경 타일·가구가 단색 플랫(`src/ui/venueArt.ts`, `src/ui/venueEnv.ts`), 모달·HUD가 평면 박스(`src/style.css`, `src/ui/Hud.ts` 등)라 크레이지게임즈 심사에서 품질 반려될 위험이 큼. `sim/`·밸런스·SDK·E2E 테스트 계약은 유지한 채 렌더·UI 레이어만 아래 명세대로 상용 타이쿤 게임 수준으로 끌어올릴 것. (발견 2026-12-15)
+  1. **캐릭터·손님 아트 (`src/ui/agentArt.ts`, `src/ui/atlas.ts`)**: 단색 원+네모 눈 대신 둥근 표정·하이라이트가 살아 있는 눈동자·입체 셰프 모자(주름 음영)·앞치마 끈·서빙 트레이 그림자·걷기/조리 모션 바운스까지 갖춘 고퀄리티 2D 벡터 일러스트 스프라이트로 재제작. 손님/VIP/직원(셰프·웨이터·배달원)도 의상·헤어·표정 디테일 구분.
+  2. **음식·소품 아트 (`src/ui/menuArt.ts`, `src/ui/hintArt.ts`)**: 꼬치·버거·프라이·음료·디저트 등 모든 메뉴 아이콘에 그라데이션·윤기 하이라이트·김 모락(스팀) 파티클·접시 테두리 음영 적용.
+  3. **매장 배경·가구 (`src/ui/venueArt.ts`, `src/ui/venueEnv.ts`, `src/ui/Renderer.ts`, `src/ui/Juice.ts`)**: 바닥 우드/체커 타일 질감·조명 비네팅·카운터 목재 결·줄무늬 어닝 림라이트·테이블 냅킨/조명 소품 추가, 서빙/코인 획득 시 골드 스파클·팝업 숫자·호버 글로우 이펙트 강화.
+  4. **HUD·모달 UI (`src/style.css`, `src/ui/Hud.ts`, `HudExtras.ts`, `TabBar.ts`, `UpgradesPanel.ts`, `StaffPanel.ts`, `CardsPanel.ts`, `MissionsPanel.ts`, `VenuesPanel.ts`, `BoostPanel.ts`, `InvestorModal.ts`, `OfflineModal.ts`, `PauseMenu.ts`, `StarReview.ts`)**: 따뜻한 크림/우드 톤 카드 프레임 + 입체 베벨·하단 3D 섀도우 버튼·선명한 아이콘 배지 적용, 모달 오픈 시 배경 HUD 겹침 없이 깔끔한 백드롭 처리.
+  5. **검증 및 산출물**: `npm test` · `npm run e2e` · `npm run balance` · `release/` 단일 HTML 번들(`scripts/make_single_html.mjs`)까지 전원 통과 확인 후 `docs/screens/` 스크린샷 갱신 및 커밋·푸시. (완료 후 새 화면 기준으로 프리뷰 영상 2편 재녹화 및 일러스트 커버 3종 확정 예정)
+
 - **[P1] M4 SDK·광고(T23–T25) 및 T22 잔여 밸런스 마감** — 현재 `T22 part 1`(`cc82adf`)까지 반영되어 M1–M3가 사실상 완료 상태(28개 E2E 전원 통과)입니다. 다만 `MILESTONES.md` 기준 `B4/B13/B14/B7-V3` 밸런스 수치 조정이 남아 있고 `B8/B12`는 `T23`(리워드 광고 5종) 구현이 선행돼야 합니다. → `T23`→`T24`→`T25` 진행 후 `T22` 잔여 밸런스 마감. (발견 2026-12-14) — 진행: `T23`(4f6f0e6)·`T24`(01f76e7)·`T25`(761f80f) 완료로 M4 종료. `T22` 잔여: B8/B12 통과(5dc1a2e), B4·B7·B13·B14는 2026-12-15 사용자 합의로 목표 완화 → 40시드 35/35 통과, T22 완료(1993f63). 다음 `T26`.
 - **[P2] M5 아트 패스·모바일 UX(T26–T27) 마무리 후 M6 출시 인계** — `T26`(지점별 고유 아트)·`T27`(모바일 UX/접근성) 완료 시 코어 개발이 끝나고, 이후 `T28–T30`(스토어 에셋·QA·제출)은 로롱이 이어받아 크레이지게임즈 대기열에 등록할 수 있습니다. (발견 2026-12-14)
 
