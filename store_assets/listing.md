@@ -41,7 +41,7 @@ Simulation (secondary: Clicker / Idle) — pick the closest available in the por
 
 ## Submission settings
 - Upload `release/bistro-empire-web-v1.0.0.zip` as HTML5 (index.html at the zip root, relative paths). If the uploader
-  refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 272.9 KB).
+  refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 273.0 KB).
 - Orientation: landscape. Mobile: yes. Languages: English (+ Korean, chosen from `systemInfo.locale`).
 - Progress save: "Yes, using the Data module from the CrazyGames SDK".
 - SDK v3: loading/gameplay events, happytime (venue opening), midgame + rewarded ads, data module, settings mute,
