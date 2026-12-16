@@ -105,7 +105,8 @@
   <script>
     // First-paint loader controller. The bundle has not run yet (deferred SDK), so this inline script localizes the
     // copy and owns the percentage and bar from 0 ms: the bar starts at 5 % and climbs by itself (80 ms ticks,
-    // 3 → 2 → 1 % decelerating) up to 82 % while the SDK script and the module arrive, so it never sits on one number.
+    // 3 → 2 → 1 % decelerating) to 82 %, then creeps 1 % every 450 ms to 95 % if the bundle is still loading, so it
+    // never sits frozen on one number while the SDK script and the module arrive.
     // main.ts takes over through window.__bistroLoader (BootLoader in src/ui/Loader.ts): set(55), set(85), finish().
     (function () {
       var root = document.getElementById('loader');
@@ -118,7 +119,7 @@
         if (status) status.textContent = '매장 준비 중...';
         root.setAttribute('aria-label', '매장 준비 중');
       }
-      var START = 5, ROAM_CAP = 82, ROAM_MS = 80, STAGE_MS = 45, FINISH_MS = 30, HOLD_MS = 160;
+      var START = 5, ROAM_CAP = 82, CREEP_CAP = 95, ROAM_MS = 80, SLOW_MS = 140, CREEP_MS = 450, STAGE_MS = 45, FINISH_MS = 30, HOLD_MS = 160;
       var value = START;
       var floor = 0;          // highest boot stage main.ts reported (55, 85, 100)
       var finishing = false;
@@ -160,11 +161,12 @@
           value = Math.min(floor, value + Math.max(1, Math.min(3, Math.ceil((floor - value) / 4))));
           return STAGE_MS;
         }
-        if (value < ROAM_CAP) {                                                       // free drift toward the cap
+        if (value < ROAM_CAP) {                                                       // free drift toward 82 %
           var remain = ROAM_CAP - value;
           value = Math.min(ROAM_CAP, value + Math.max(1, Math.min(3, Math.floor(remain / 18) || 1)));
-          return ROAM_MS;
+          return remain <= 18 ? SLOW_MS : ROAM_MS;                                    // slower last stretch
         }
+        if (value < CREEP_CAP) { value += 1; return CREEP_MS; }                       // slow creep while the bundle loads
         return 0;
       }
       function tick() {
@@ -188,7 +190,7 @@
           var p = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
           if (p <= 0) return;
           stage(p);
-          if (timer === null && (floor > value || value < ROAM_CAP)) schedule(floor > value ? STAGE_MS : ROAM_MS);
+          if (timer === null && (floor > value || value < CREEP_CAP)) schedule(floor > value ? STAGE_MS : ROAM_MS);
         },
         finish: function () {
           if (finishing || done) return;

@@ -42,15 +42,15 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | `npm run preview:record` + `bash scripts/encode_preview.sh landscape\|portrait …` | preview video frames and encoding (see `store_assets/listing.md`) |
 | `npm run check:assets` | cover sizes and ffprobe checks of the videos |
 
-**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.5 KB unpacked,
-≈ 92.6 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
-`release/single_ready/index.html` (293.4 KB). 196 unit tests, 46 e2e cases, 35/35 balance rows (40 seeds).
+**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.8 KB unpacked,
+≈ 92.7 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
+`release/single_ready/index.html` (293.7 KB). 196 unit tests, 46 e2e cases, 35/35 balance rows (40 seeds).
 
 ## Upload to CrazyGames / CrazyGames 업로드
 1. `npm run release` → upload `release/bistro-empire-web-v1.0.0.zip` in the
    [developer portal](https://developer.crazygames.com/) as an **HTML5** game (index.html is at the zip root).
    If the uploader refuses the `.zip`, `node scripts/make_single_html.mjs` (after `npm run build`) writes
-   `release/single_ready/index.html` — the same build with the CSS and JS inlined (293.4 KB, the CrazyGames SDK is the
+   `release/single_ready/index.html` — the same build with the CSS and JS inlined (293.7 KB, the CrazyGames SDK is the
    only external file) — and that single file is what you upload. Both were checked against the e2e suite
    (42/43; E33's WebKit smoke needs a WebKit install, the build itself is unchanged).
 2. Settings: **orientation landscape**, **mobile yes**, **Progress save: "Yes, using the Data module from the CrazyGames

@@ -62,7 +62,7 @@ src/
   ui/
     BlankVenue.ts          M0 placeholder floor (replaced by Renderer in T04)
     Blocker.ts             #blocker spinner toggle
-    Loader.ts              #loader first-paint boot bar: inline timer climbs 5 → 82 %, app stages 55 → 85 → 100 (hold, fade)
+    Loader.ts              #loader first-paint boot bar: inline timer climbs 5 → 82 % (slower tail, creep to 95 %), app stages 55 → 85 → 100 (hold, fade)
     Renderer.ts            layers: static (cached) floor/walls/furniture; dynamic agents/food/cash; FX; world labels
     Camera.ts              follow player with dead zone; clamp to venue bounds (smaller worlds are centred)
     venueArt.ts            vector placeholder art: static venue (floor, wall, awning, counter, decor), stations, tables, pads
