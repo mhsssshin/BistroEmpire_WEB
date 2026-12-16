@@ -13,7 +13,9 @@ export async function startEnv() {
 
 /**
  * Open the game. opts: query (string, appended), defaults (bool, default true), viewport, sdk ('block' | 'real' | fn route),
- * initScript (fn), mobile (bool), touch (bool: touch input without mobile emulation). Collects console errors in page.errs (resource load failures of the blocked SDK ignored).
+ * initScript (fn), mobile (bool), touch (bool: touch input without mobile emulation), waitUntil (goto option, e.g.
+ * 'commit' to inspect the page while a deferred script is still loading). Collects console errors in page.errs
+ * (resource load failures of the blocked SDK ignored).
  */
 export async function open(env, opts = {}) {
   const ctx = await env.browser.newContext({
@@ -30,7 +32,7 @@ export async function open(env, opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) page.errs.push(m.text()); });
   const q = (opts.defaults === false ? '' : 'test=1&manual=1&nosdk=1&adfast=1') + (opts.query ? '&' + opts.query : '');
   const t0 = Date.now();
-  await page.goto(`${env.base}/index.html?${q.replace(/^&/, '')}`);
+  await page.goto(`${env.base}/index.html?${q.replace(/^&/, '')}`, opts.waitUntil ? { waitUntil: opts.waitUntil } : undefined);
   page.openedAt = t0;
   page.ctx = ctx;
   return page;

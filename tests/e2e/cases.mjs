@@ -2056,6 +2056,64 @@ export const cases = {
     return [bad.length === 0, bad.join('; ') || `390×844 KO/EN + 844×390 KO/EN: 5 panels + missions + pause + investor + star review + venue opening + offline opened by click; 0 text/button overflow, 0 card outside viewport, 0 sibling overlap; screens t35_*`];
   },
 
+  async E36(env) { // first-paint loader: inline #loader is on screen at 20% while the deferred SDK script is still pending, KO/EN copy from navigator.language, then 20 → 55 → 85 → 100 and gone after gameplayStart
+    const bad = [], out = [];
+    const runs = [
+      ['ko-KR', '매장 준비 중...', { width: 390, height: 844 }, true, 't36_loader_390x844_ko.png'],
+      ['en-US', 'Preparing your bistro...', { width: 1280, height: 720 }, false, 't36_loader_1280x720_en.png'],
+    ];
+    for (const [locale, wantStatus, viewport, mobile, shot] of runs) {
+      const p = await open(env, {
+        query: 'seed=36', locale, viewport, mobile, waitUntil: 'commit',
+        // the SDK request hangs for 900 ms like a slow mobile network: the loader must show before it resolves
+        sdk: async (route) => { await new Promise((r) => setTimeout(r, 900)); await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }); },
+        initScript: () => {
+          window.__loaderStages = '';
+          new MutationObserver(() => { const l = document.getElementById('loader'); if (l) window.__loaderStages = l.dataset.stages || ''; })
+            .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-stages'] });
+        },
+      });
+      await p.waitForSelector('#loader', { timeout: 3000 });
+      await p.waitForTimeout(80);
+      const early = await p.evaluate(() => {
+        const l = document.getElementById('loader');
+        const r = l.getBoundingClientRect(), b = document.getElementById('loader-bar').getBoundingClientRect();
+        const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        return { rect: [r.left, r.top, r.width, r.height], vw: innerWidth, vh: innerHeight, opacity: getComputedStyle(l).opacity,
+          status: document.getElementById('loader-status').textContent, pct: document.getElementById('loader-pct').textContent,
+          barW: b.width, barH: b.height, onTop: !!l.contains(top), playing: !!(window.__be && window.__be.state().phase === 'playing'),
+          fonts: document.fonts.status };
+      });
+      const cdp = await p.context().newCDPSession(p);   // Playwright's screenshot waits for fonts; the deferred script is still pending
+      const png = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join('docs/screens', shot), Buffer.from(png.data, 'base64'));
+      await cdp.detach();
+      const tag = `${locale} ${viewport.width}x${viewport.height}`;
+      if (JSON.stringify(early.rect) !== JSON.stringify([0, 0, early.vw, early.vh])) bad.push(`${tag}: loader rect ${early.rect} vs viewport ${early.vw}x${early.vh}`);
+      if (early.opacity !== '1') bad.push(`${tag}: loader opacity ${early.opacity}`);
+      if (!early.onTop) bad.push(`${tag}: loader is not on top at the screen centre`);
+      if (early.playing) bad.push(`${tag}: game booted before the deferred SDK resolved`);
+      if (early.status !== wantStatus) bad.push(`${tag}: status "${early.status}" != "${wantStatus}"`);
+      if (early.pct !== '20%') bad.push(`${tag}: initial ${early.pct} != 20%`);
+      if (!(early.barW > 10 && early.barH > 0)) bad.push(`${tag}: bar ${early.barW}x${early.barH}`);
+
+      const ready = await waitPlaying(p, 10000);
+      let gone = true;
+      try { await p.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 3000 }); } catch { gone = false; }
+      const late = await p.evaluate(() => ({ stages: window.__loaderStages, phase: window.__be ? window.__be.state().phase : null }));
+      const life = lifecycle(await calls(p));
+      if (ready === null) bad.push(`${tag}: never reached playing`);
+      if (life[life.length - 1] !== 'gameplayStart') bad.push(`${tag}: last lifecycle call ${life[life.length - 1]}`);
+      if (late.stages !== '20,55,85,100') bad.push(`${tag}: loader stages "${late.stages}" != "20,55,85,100"`);
+      if (!gone) bad.push(`${tag}: #loader still in the DOM after gameplayStart`);
+      if (!(await centreHitsCanvas(p))) bad.push(`${tag}: stage centre not clickable after the loader`);
+      if (p.errs.length) bad.push(`${tag}: errors ${p.errs.join(' | ')}`);
+      out.push(`${tag}: 20% "${early.status}" bar ${Math.round(early.barW)}px → stages ${late.stages} → gone after ${ready} ms`);
+      await p.ctx.close();
+    }
+    return [bad.length === 0, bad.join('; ') || out.join('; ') + '; screens t36_*'];
+  },
+
 };
 
 /** gameplayStart / gameplayStop strictly alternate, starting with gameplayStart. */

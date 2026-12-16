@@ -1,14 +1,115 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- CrazyGames SDK v3 must load before game code (docs.crazygames.com/sdk/intro). Only absolute URL in the build. -->
-  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <!-- CrazyGames SDK v3 must load before game code (docs.crazygames.com/sdk/intro). Only absolute URL in the build.
+       defer: the fetch never blocks the first paint, so the inline #loader below shows at 0 ms; a deferred script
+       still runs before the module bundle (document order), so window.CrazyGames exists when the adapter inits. -->
+  <script defer src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Bistro Empire — Street to Skyline</title>
   <link rel="icon" href="data:," />
+  <!-- First-paint boot loader: inline (no bundle/CSS wait) so a phone never stares at an empty screen while the SDK
+       script and the 280 KB module arrive. main.ts drives it through BootLoader (20 → 55 → 85 → 100 → fade). -->
+  <style>
+    #loader {
+      position: fixed; inset: 0; z-index: 9999; box-sizing: border-box; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      opacity: 1; transition: opacity 0.26s ease; pointer-events: auto;
+      color: #fff3d6; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: radial-gradient(ellipse 72% 58% at 50% 40%, #4b3119 0%, #2b1b10 50%, #130c07 100%);
+    }
+    #loader.done { opacity: 0; pointer-events: none; }
+    /* warm wood grain behind the glow + a soft vignette so the wordmark reads like an embossed sign */
+    #loader::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+      background:
+        repeating-linear-gradient(92deg, rgba(255, 214, 150, 0.05) 0 2px, rgba(0, 0, 0, 0) 2px 15px,
+          rgba(0, 0, 0, 0.12) 15px 17px, rgba(0, 0, 0, 0) 17px 49px);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 30%, transparent 100%);
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 30%, transparent 100%);
+    }
+    #loader::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 78% 78% at 50% 46%, rgba(10, 6, 3, 0) 55%, rgba(8, 5, 2, 0.55) 100%);
+    }
+    .ld-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center;
+      width: 100%; max-width: 420px; gap: clamp(10px, 2.6vh, 20px); }
+    .ld-mark { width: clamp(64px, 17vw, 92px); height: auto; display: block; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); }
+    .ld-title {
+      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.05;
+      font-size: clamp(27px, 7.4vw, 46px); letter-spacing: 0.13em; text-indent: 0.13em;
+      color: #ffe9b0;
+      background: linear-gradient(180deg, #fff7e0 0%, #ffd98a 58%, #d9973f 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 0 rgba(40, 22, 8, 0.85)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+      white-space: nowrap;
+    }
+    .ld-sub { display: flex; align-items: center; gap: 0.8em; margin: 0;
+      font-size: clamp(10px, 2.5vw, 12px); font-weight: 700; letter-spacing: 0.42em; text-indent: 0.42em;
+      text-transform: uppercase; color: #e3b166; white-space: nowrap; }
+    .ld-sub::before, .ld-sub::after { content: ""; width: clamp(20px, 7vw, 42px); height: 1px;
+      background: linear-gradient(90deg, rgba(227, 177, 102, 0), rgba(227, 177, 102, 0.75)); }
+    .ld-sub::after { transform: scaleX(-1); }
+    .ld-track { position: relative; width: min(80vw, 340px); height: 14px; margin-top: clamp(6px, 2.2vh, 18px);
+      border-radius: 999px; overflow: hidden; background: rgba(9, 5, 2, 0.78);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(255, 214, 150, 0.3), 0 4px 14px rgba(0, 0, 0, 0.35); }
+    .ld-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 20%; border-radius: 999px;
+      background: linear-gradient(90deg, #cf7f25 0%, #ffbf4a 55%, #ffe7a6 100%);
+      box-shadow: 0 0 12px rgba(255, 191, 74, 0.55);
+      transition: width 0.45s cubic-bezier(0.22, 0.8, 0.3, 1); }
+    .ld-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0.7;
+      background: linear-gradient(110deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 75%);
+      background-size: 220% 100%; animation: ld-shine 1.5s linear infinite; }
+    @keyframes ld-shine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+    .ld-row { width: min(80vw, 340px); display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      font-size: clamp(12px, 3.1vw, 14px); font-weight: 600; color: #ecd7ad; }
+    .ld-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ld-pct { font-weight: 800; color: #ffd98a; font-variant-numeric: tabular-nums; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #loader, .ld-bar { transition: none; }
+      .ld-bar::after { animation: none; opacity: 0; }
+    }
+  </style>
 </head>
 <body>
+  <div id="loader" role="status" aria-live="polite" aria-label="Preparing your bistro" data-stages="20">
+    <div class="ld-inner">
+      <svg class="ld-mark" viewBox="0 0 96 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="ld-dome" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff0bd" /><stop offset="0.62" stop-color="#f4bd5e" /><stop offset="1" stop-color="#c9822e" />
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="45" fill="rgba(18, 10, 5, 0.58)" stroke="rgba(255, 214, 150, 0.38)" stroke-width="1.5" />
+        <circle cx="48" cy="48" r="39.5" fill="none" stroke="rgba(255, 214, 150, 0.16)" stroke-width="1" />
+        <path d="M25 62c0-13.2 10.3-23.6 23-23.6S71 48.8 71 62z" fill="url(#ld-dome)" />
+        <path d="M32 51.5c3.8-7.2 10.6-11.2 18.3-11.5" fill="none" stroke="rgba(255, 255, 255, 0.62)" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="48" cy="34" r="4.4" fill="#fff0bd" stroke="#c9822e" stroke-width="1.2" />
+        <rect x="20" y="61.5" width="56" height="4.6" rx="2.3" fill="#ffe09a" />
+        <rect x="27" y="68" width="42" height="3.4" rx="1.7" fill="#8a541f" />
+      </svg>
+      <h1 class="ld-title">Bistro Empire</h1>
+      <p class="ld-sub">Street to Skyline</p>
+      <div class="ld-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+        <div class="ld-bar" id="loader-bar"></div>
+      </div>
+      <div class="ld-row">
+        <span class="ld-status" id="loader-status">Preparing your bistro...</span>
+        <span class="ld-pct" id="loader-pct">20%</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Loader copy in the browser language: the bundle has not run yet (deferred SDK), so this is the earliest text.
+    (function () {
+      if (!/^ko\b/i.test(navigator.language || '')) return;
+      var s = document.getElementById('loader-status');
+      var l = document.getElementById('loader');
+      if (s) s.textContent = '매장 준비 중...';
+      if (l) l.setAttribute('aria-label', '매장 준비 중');
+    })();
+  </script>
   <div id="root">
     <div id="frame">
       <canvas id="stage" aria-label="Bistro Empire"></canvas>

@@ -44,13 +44,13 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 
 **Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 240 KB unpacked,
 ≈ 86 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
-`release/single_ready/index.html` (280.9 KB). 196 unit tests, 45 e2e cases, 35/35 balance rows (40 seeds).
+`release/single_ready/index.html` (288.9 KB). 196 unit tests, 46 e2e cases, 35/35 balance rows (40 seeds).
 
 ## Upload to CrazyGames / CrazyGames 업로드
 1. `npm run release` → upload `release/bistro-empire-web-v1.0.0.zip` in the
    [developer portal](https://developer.crazygames.com/) as an **HTML5** game (index.html is at the zip root).
    If the uploader refuses the `.zip`, `node scripts/make_single_html.mjs` (after `npm run build`) writes
-   `release/single_ready/index.html` — the same build with the CSS and JS inlined (280.9 KB, the CrazyGames SDK is the
+   `release/single_ready/index.html` — the same build with the CSS and JS inlined (288.9 KB, the CrazyGames SDK is the
    only external file) — and that single file is what you upload. Both were checked against the e2e suite
    (42/43; E33's WebKit smoke needs a WebKit install, the build itself is unchanged).
 2. Settings: **orientation landscape**, **mobile yes**, **Progress save: "Yes, using the Data module from the CrazyGames
@@ -79,7 +79,7 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | [docs/DATA_SCHEMAS.md](docs/DATA_SCHEMAS.md) | TypeScript interfaces for content data and the save file, card list |
 | [docs/BALANCE.md](docs/BALANCE.md) | Economy model, formulas, start values, targets B1–B16, balance bots |
 | [docs/MILESTONES.md](docs/MILESTONES.md) | M0–M6 plan and the 30 task cards in [docs/tasks/](docs/tasks/) |
-| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Unit, determinism, balance, e2e (E00–E35), performance |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Unit, determinism, balance, e2e (E00–E36), performance |
 | [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md) | CrazyGames requirements (verified 2026-12-12) + PRD checks, with status |
 | [docs/STORE_ASSETS_PLAN.md](docs/STORE_ASSETS_PLAN.md) | Covers, preview videos, listing text |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |

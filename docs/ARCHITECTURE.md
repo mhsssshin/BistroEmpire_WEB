@@ -6,7 +6,8 @@ Spec: `docs/PRD_v1.1.md`. Data types: `docs/DATA_SCHEMAS.md`. Numbers: `docs/BAL
 ## 1. Module layout
 
 ```
-index.html                 SDK v3 <script> first in <head>; #stage (canvas), #hud, #panels, #modals, #blocker (ad spinner)
+index.html                 SDK v3 <script defer> first in <head>; inline #loader (first-paint boot bar, 0 ms), #stage (canvas),
+                           #hud, #panels, #modals, #blocker (ad spinner)
 src/
   main.ts                  boot sequence (§3)
   core/
@@ -61,6 +62,7 @@ src/
   ui/
     BlankVenue.ts          M0 placeholder floor (replaced by Renderer in T04)
     Blocker.ts             #blocker spinner toggle
+    Loader.ts              #loader first-paint boot bar: 20 → 55 → 85 → 100, fade + remove on the first frame
     Renderer.ts            layers: static (cached) floor/walls/furniture; dynamic agents/food/cash; FX; world labels
     Camera.ts              follow player with dead zone; clamp to venue bounds (smaller worlds are centred)
     venueArt.ts            vector placeholder art: static venue (floor, wall, awning, counter, decor), stations, tables, pads

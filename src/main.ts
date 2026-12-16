@@ -56,6 +56,7 @@ import { bindAudio, createAudioContext, playEvents } from './app/audioWiring';
 import { hintTab } from './sim/systems/Bottleneck';
 import { upgradesModel } from './ui/upgradesModel';
 import { Renderer } from './ui/Renderer';
+import { BootLoader } from './ui/Loader';
 
 const CLEAR = '#120d0a';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,6 +69,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: 
 
 async function boot(): Promise<void> {
   const t0 = performance.now();
+  const loader = new BootLoader();                       // 20% already on screen from index.html (inline, 0 ms)
   const flags = parseFlags(location.search);
   const stage = new Stage($('root'), $('frame'), $<HTMLCanvasElement>('stage'));
   stage.begin(CLEAR);
@@ -84,6 +86,7 @@ async function boot(): Promise<void> {
   // language (T21): the saved setting, else the SDK's systemInfo.locale; English fallback. Dev/test log missing keys once.
   if (import.meta.env.DEV || flags.test) setMissingHandler((k, l) => console.warn(`[i18n] missing ${l} key: ${k}`));
   setLocale(pickLocale(save.settings.locale, sdk.locale));
+  loader.set(55);                                          // save + locale loaded
   document.documentElement.lang = getLocale();
   // offline earnings since the last save (T18): pure, from the injected clock; read before any new write
   const cardPerks = cardPassives(save.cards);              // Accountant Mia / Night Owl (T19)
@@ -103,6 +106,7 @@ async function boot(): Promise<void> {
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
   let renderTime = 0, activeTicks = 0;
+  let firstFrameDrawn = false;                             // hides the first-paint loader once the stage has drawn
   /** Test mode only (E28): script + render ms of each frame (HUD, panels, audio, canvas). */
   const frameLog: number[] | null = flags.test ? [] : null;
   // First session only (no tutorial done in the loaded save): no rewarded offers in its first 120 s (AGENTS §5.4).
@@ -145,6 +149,7 @@ async function boot(): Promise<void> {
         guideTip.update(world.viewOnly ? null : tutorialTip(world));
         if (guideLayout !== stage.layoutVersion) { guideLayout = stage.layoutVersion; guideTip.layout(); }
         if (frameLog) { frameLog.push(performance.now() - r0); if (frameLog.length > 4000) frameLog.splice(0, 2000); }
+        if (!firstFrameDrawn) { firstFrameDrawn = true; loader.done(); }   // 100%: the venue is on the canvas now
       },
     },
     flags.manual,
@@ -392,6 +397,7 @@ async function boot(): Promise<void> {
   addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
+  loader.set(85);                                          // world, renderer and every UI layer are wired up
   engine.start();                                          // rendering starts; sim runs
   sdk.loadingStop();
   sdk.setPlaying(true);                                    // venue is interactive: 0 clicks to gameplay
