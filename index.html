@@ -10,7 +10,8 @@
   <title>Bistro Empire — Street to Skyline</title>
   <link rel="icon" href="data:," />
   <!-- First-paint boot loader: inline (no bundle/CSS wait) so a phone never stares at an empty screen while the SDK
-       script and the 280 KB module arrive. main.ts drives it through BootLoader (20 → 55 → 85 → 100 → fade). -->
+       script and the 280 KB module arrive. The inline timer below climbs 5 → 82 % by itself (never frozen on one
+       number); main.ts hands over through BootLoader (55 → 85 → 100 → short hold → fade). -->
   <style>
     #loader {
       position: fixed; inset: 0; z-index: 9999; box-sizing: border-box; overflow: hidden;
@@ -20,6 +21,7 @@
       background: radial-gradient(ellipse 72% 58% at 50% 40%, #4b3119 0%, #2b1b10 50%, #130c07 100%);
     }
     #loader.done { opacity: 0; pointer-events: none; }
+    #loader.closing { pointer-events: none; }   /* the game is live behind the overlay while 100 % fills and fades */
     /* warm wood grain behind the glow + a soft vignette so the wordmark reads like an embossed sign */
     #loader::before {
       content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
@@ -54,10 +56,10 @@
     .ld-track { position: relative; width: min(80vw, 340px); height: 14px; margin-top: clamp(6px, 2.2vh, 18px);
       border-radius: 999px; overflow: hidden; background: rgba(9, 5, 2, 0.78);
       box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(255, 214, 150, 0.3), 0 4px 14px rgba(0, 0, 0, 0.35); }
-    .ld-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 20%; border-radius: 999px;
+    .ld-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 5%; border-radius: 999px;
       background: linear-gradient(90deg, #cf7f25 0%, #ffbf4a 55%, #ffe7a6 100%);
       box-shadow: 0 0 12px rgba(255, 191, 74, 0.55);
-      transition: width 0.45s cubic-bezier(0.22, 0.8, 0.3, 1); }
+      transition: width 0.08s ease-out; }   /* short enough to follow the ticks without lagging behind the number */
     .ld-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0.7;
       background: linear-gradient(110deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 75%);
       background-size: 220% 100%; animation: ld-shine 1.5s linear infinite; }
@@ -73,7 +75,7 @@
   </style>
 </head>
 <body>
-  <div id="loader" role="status" aria-live="polite" aria-label="Preparing your bistro" data-stages="20">
+  <div id="loader" role="status" aria-live="polite" aria-label="Preparing your bistro" data-pct="5">
     <div class="ld-inner">
       <svg class="ld-mark" viewBox="0 0 96 96" aria-hidden="true">
         <defs>
@@ -91,23 +93,114 @@
       </svg>
       <h1 class="ld-title">Bistro Empire</h1>
       <p class="ld-sub">Street to Skyline</p>
-      <div class="ld-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+      <div class="ld-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
         <div class="ld-bar" id="loader-bar"></div>
       </div>
       <div class="ld-row">
         <span class="ld-status" id="loader-status">Preparing your bistro...</span>
-        <span class="ld-pct" id="loader-pct">20%</span>
+        <span class="ld-pct" id="loader-pct">5%</span>
       </div>
     </div>
   </div>
   <script>
-    // Loader copy in the browser language: the bundle has not run yet (deferred SDK), so this is the earliest text.
+    // First-paint loader controller. The bundle has not run yet (deferred SDK), so this inline script localizes the
+    // copy and owns the percentage and bar from 0 ms: the bar starts at 5 % and climbs by itself (80 ms ticks,
+    // 3 → 2 → 1 % decelerating) up to 82 % while the SDK script and the module arrive, so it never sits on one number.
+    // main.ts takes over through window.__bistroLoader (BootLoader in src/ui/Loader.ts): set(55), set(85), finish().
     (function () {
-      if (!/^ko\b/i.test(navigator.language || '')) return;
-      var s = document.getElementById('loader-status');
-      var l = document.getElementById('loader');
-      if (s) s.textContent = '매장 준비 중...';
-      if (l) l.setAttribute('aria-label', '매장 준비 중');
+      var root = document.getElementById('loader');
+      if (!root) return;
+      var bar = document.getElementById('loader-bar');
+      var pctEl = document.getElementById('loader-pct');
+      var track = root.querySelector('[role="progressbar"]');
+      if (/^ko\b/i.test(navigator.language || '')) {
+        var status = document.getElementById('loader-status');
+        if (status) status.textContent = '매장 준비 중...';
+        root.setAttribute('aria-label', '매장 준비 중');
+      }
+      var START = 5, ROAM_CAP = 82, ROAM_MS = 80, STAGE_MS = 45, FINISH_MS = 30, HOLD_MS = 160;
+      var value = START;
+      var floor = 0;          // highest boot stage main.ts reported (55, 85, 100)
+      var finishing = false;
+      var done = false;
+      var timer = null;
+      function reduced() {
+        return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+      function paint() {
+        if (bar) bar.style.width = value + '%';
+        if (pctEl) pctEl.textContent = value + '%';
+        if (track) track.setAttribute('aria-valuenow', String(value));
+        root.setAttribute('data-pct', String(value));
+      }
+      function schedule(ms) {
+        if (timer !== null) clearTimeout(timer);
+        timer = setTimeout(tick, ms);
+      }
+      function fade() {
+        if (done) return;
+        done = true;
+        root.classList.add('done');
+        root.setAttribute('aria-hidden', 'true');
+        if (reduced()) { if (root.parentNode) root.remove(); return; }
+        root.addEventListener('transitionend', function (e) {
+          if (e.target === root && e.propertyName === 'opacity' && root.parentNode) root.remove();
+        });
+        setTimeout(function () { if (root.parentNode) root.remove(); }, 500);   // transitionend can be missed
+      }
+      function hold() { timer = setTimeout(fade, HOLD_MS); }   // let 100 % register before the fade
+      function step() {
+        // returns ms until the next step, or 0 when there is nothing to climb (parked, waiting for main.ts)
+        if (finishing) {
+          if (value >= 100) return 0;
+          value = Math.min(100, value + Math.max(1, Math.ceil((100 - value) / 6)));   // reaches 100 in ~180 ms
+          return FINISH_MS;
+        }
+        if (floor > value) {                                                          // app stage above the bar: catch up
+          value = Math.min(floor, value + Math.max(1, Math.min(3, Math.ceil((floor - value) / 4))));
+          return STAGE_MS;
+        }
+        if (value < ROAM_CAP) {                                                       // free drift toward the cap
+          var remain = ROAM_CAP - value;
+          value = Math.min(ROAM_CAP, value + Math.max(1, Math.min(3, Math.floor(remain / 18) || 1)));
+          return ROAM_MS;
+        }
+        return 0;
+      }
+      function tick() {
+        timer = null;
+        var wait = step();
+        paint();
+        if (wait > 0) schedule(wait);
+        else if (finishing && value >= 100) hold();
+      }
+      function stage(p) {
+        if (p > floor) {
+          floor = p;
+          var prev = root.getAttribute('data-stages') || '';
+          root.setAttribute('data-stages', prev ? prev + ',' + p : String(p));
+        }
+      }
+      window.__bistroLoader = {
+        current: function () { return value; },
+        set: function (percent) {
+          if (finishing || done) return;
+          var p = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+          if (p <= 0) return;
+          stage(p);
+          if (timer === null && (floor > value || value < ROAM_CAP)) schedule(floor > value ? STAGE_MS : ROAM_MS);
+        },
+        finish: function () {
+          if (finishing || done) return;
+          finishing = true;
+          stage(100);
+          root.classList.add('closing');
+          if (reduced()) { value = 100; paint(); fade(); return; }
+          schedule(FINISH_MS);
+        },
+      };
+      paint();
+      schedule(ROAM_MS);
     })();
   </script>
   <div id="root">

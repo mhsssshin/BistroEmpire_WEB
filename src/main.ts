@@ -69,7 +69,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: 
 
 async function boot(): Promise<void> {
   const t0 = performance.now();
-  const loader = new BootLoader();                       // 20% already on screen from index.html (inline, 0 ms)
+  const loader = new BootLoader();                       // 5% already climbing from index.html (inline timer, 0 ms)
   const flags = parseFlags(location.search);
   const stage = new Stage($('root'), $('frame'), $<HTMLCanvasElement>('stage'));
   stage.begin(CLEAR);
