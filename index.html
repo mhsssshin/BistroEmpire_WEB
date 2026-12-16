@@ -13,6 +13,10 @@
     <div id="frame">
       <canvas id="stage" aria-label="Bistro Empire"></canvas>
       <div id="vignette" aria-hidden="true"></div>
+    </div>
+    <!-- DOM UI layer: covers the whole viewport, not just the 16:9 stage, so on a tall/narrow screen the HUD and
+         the tab bar sit in the letterbox around the stage instead of on top of the counter and the customers. -->
+    <div id="ui">
       <div id="hud"></div>
       <div id="panels"></div>
       <div id="modals"></div>

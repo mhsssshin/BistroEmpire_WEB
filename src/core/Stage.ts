@@ -13,6 +13,9 @@ export class Stage {
   dpr = 1;
   /** Backing-store pixels per logical pixel. */
   scale = 1;
+  /** CSS px between the viewport's top-left corner and the stage's, so DOM placed in the UI layer can find the stage. */
+  offsetX = 0;
+  offsetY = 0;
   /** Number of layouts done (static caches rebuild when this changes). */
   layoutVersion = 0;
   private lastKey = '';
@@ -49,11 +52,15 @@ export class Stage {
     w = Math.max(w, 16); h = Math.max(h, 9);
     this.cssW = w; this.cssH = h; this.dpr = dpr;
     for (const el of [this.frameEl, this.canvas]) { el.style.width = `${w}px`; el.style.height = `${h}px`; }
+    this.offsetX = Math.round((availW - w) / 2);
+    this.offsetY = Math.round((availH - h) / 2);
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.scale = this.canvas.width / LOGICAL_W;
-    // CSS var for DOM layers (HUD) that size themselves in logical units.
+    // CSS var for DOM layers (HUD) that size themselves in logical units. The UI layer sits outside #frame, so the
+    // variable goes on the resize root too and both inherit it.
     this.frameEl.style.setProperty('--ui-scale', String(w / LOGICAL_W));
+    this.root.style.setProperty('--ui-scale', String(w / LOGICAL_W));
     this.layoutVersion++;
     this.watchDpr(dpr);
   }

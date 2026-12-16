@@ -20,7 +20,7 @@ import { World } from './sim/World';
 import { Blocker } from './ui/Blocker';
 import { getLocale, pickLocale, setLocale, setMissingHandler, t } from './data/locales';
 import { relabel, tText } from './ui/i18nDom';
-import { RateMeter, nextGoal } from './ui/guide';
+import { RateMeter, nextGoal, tutorialTip } from './ui/guide';
 import { StarReview, StarToast } from './ui/StarReview';
 import { VenuesPanel } from './ui/VenuesPanel';
 import { VenueOpening } from './ui/VenueOpening';
@@ -43,6 +43,7 @@ import { completedPercent, gameContext, openNextVenue, returnHome, venueRows, vi
 import { starGoalLine, starReviewModel } from './ui/starsModel';
 import type { SimEvent } from './sim/events';
 import { Hud } from './ui/Hud';
+import { GuideTip } from './ui/GuideTip';
 import { Joystick } from './ui/Joystick';
 import { PauseMenu } from './ui/PauseMenu';
 import { UpgradesPanel } from './ui/UpgradesPanel';
@@ -97,6 +98,8 @@ async function boot(): Promise<void> {
   const dev = sdk.deviceType;                              // mobile UI from the SDK, never touch detection (AGENTS §5.9)
   const input = new InputManager(window, $<HTMLCanvasElement>('stage'), dev === 'mobile' || dev === 'tablet');
   const joystick = new Joystick($('hud'));
+  const guideTip = new GuideTip($('hud'));
+  let guideLayout = -1;                                     // GuideTip re-places when the stage is laid out again
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
   let renderTime = 0, activeTicks = 0;
@@ -138,7 +141,9 @@ async function boot(): Promise<void> {
         refreshPanels();
         rushBanner.update(world);
         renderer.render(world, alpha, renderTime, CLEAR, dt);
-        joystick.update(input.joystick, stage.cssW);
+        joystick.update(input.joystick, stage.cssW, stage.offsetX, stage.offsetY);
+        guideTip.update(world.viewOnly ? null : tutorialTip(world));
+        if (guideLayout !== stage.layoutVersion) { guideLayout = stage.layoutVersion; guideTip.layout(); }
         if (frameLog) { frameLog.push(performance.now() - r0); if (frameLog.length > 4000) frameLog.splice(0, 2000); }
       },
     },
@@ -181,6 +186,7 @@ async function boot(): Promise<void> {
       setLocale(next);
       relabel();
       hud.invalidate();
+      guideTip.invalidate();
       pauseMenu.setLang(next);
       document.documentElement.lang = next;
       pauseMenu.setMute(mute.muted, mute.locked);

@@ -1,6 +1,7 @@
 // What the HUD's "next goal" line says and where the onboarding arrow points (PRD §2.2, P3). Pure functions of the
 // world state, so they are unit-tested without a DOM.
 import { t } from '../data/locales';
+import { balance } from '../data/balance';
 import { stationById } from '../data/stations';
 import type { PadDef, VenueDef } from '../data/types';
 import { padCost } from '../sim/systems/Pads';
@@ -42,6 +43,29 @@ export function padLabel(pad: PadDef): string {
   if (e.kind === 'unlock-station') { const st = stationById(e.stationId); return st ? t(st.menuKey) : e.stationId; }
   if (e.kind === 'hire') return t(`staff.${e.role}`);
   return t('pad.decor');
+}
+
+/**
+ * The onboarding tooltip (IMPROVEMENTS P1): what the player must do right now, in plain words, for tutorial steps 1–4.
+ * Pure: no DOM, so it is unit-tested against the sim. Null when the guide is over, skipped, or a past venue is shown.
+ */
+export interface TutorialTip {
+  /** Current tutorial step (1-based) and how many steps the guide has. */
+  step: number;
+  total: number;
+  text: string;
+  /** A smaller second line (how to move), only on the first step. */
+  hint: string;
+}
+
+export function tutorialTip(w: World): TutorialTip | null {
+  const tu = w.state.tutorial;
+  if (tu.done || tu.skipped || w.viewOnly || !w.venueDef) return null;
+  const total = balance.tutorial.arrowSteps;
+  if (tu.step < 1 || tu.step > total) return null;
+  // Steps 1–3 are the fixed milestones; 4+ is the first expansion pad (the same wording fits every venue).
+  const key = tu.step <= 3 ? `guide.step${tu.step}` : 'guide.step4';
+  return { step: tu.step, total, text: t(key), hint: tu.step === 1 ? t('guide.move') : '' };
 }
 
 /** The one-line next goal under the star bar (always present, P3). */

@@ -20,8 +20,8 @@ export class Joystick {
     parent.appendChild(this.el);
   }
 
-  /** Called once per frame with the stage's CSS width. */
-  update(v: JoystickView, cssW: number): void {
+  /** Called once per frame with the stage's CSS width and its offset inside the UI layer (letterboxed screens). */
+  update(v: JoystickView, cssW: number, offX = 0, offY = 0): void {
     if (!v.visible) {
       if (this.shown) { this.el.className = 'hidden'; this.shown = false; }
       return;
@@ -29,8 +29,8 @@ export class Joystick {
     const s = cssW / LOGICAL_W, R = balance.input.joystickRadius * s;
     const st = this.el.style;
     st.width = st.height = `${2 * R}px`;
-    st.left = `${v.ox * s - R}px`;
-    st.top = `${v.oy * s - R}px`;
+    st.left = `${offX + v.ox * s - R}px`;
+    st.top = `${offY + v.oy * s - R}px`;
     const kr = R * 0.45;
     const ks = this.knob.style;
     ks.width = ks.height = `${2 * kr}px`;

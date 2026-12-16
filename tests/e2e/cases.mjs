@@ -1728,6 +1728,70 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || '800×450 mobile: all controls ≥ 44×44 px (HUD, tabs, 5 panels, pause, investor); panel text ≥ 13 px, card names/effects ≥ 16 px unclipped; long-press tooltip shows/hides; tab bar is a bottom thumb row; screens t27_mobile_*'];
   },
+  async E34(env) { // IMPROVEMENTS P1: portrait 390×844 / landscape 844×390 / desktop — the HUD and the tab bar stay off the 16:9 stage on a phone, no tab is clipped, and the onboarding tooltip follows steps 1–4 then goes away
+    const bad = [];
+    const measure = (p) => p.evaluate(() => {
+      const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect();
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const cv = document.getElementById('stage').getBoundingClientRect();
+      const hit = (a, b) => !!a && !!b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+      const left = box('.hud-left'), right = box('.hud-right'), tabs = box('.tabbar'), tip = box('.guide-tip');
+      const cases = [...document.querySelectorAll('.tab')].map((e) => e.getBoundingClientRect());
+      return {
+        cv: { l: cv.left, t: cv.top, r: cv.right, b: cv.bottom, w: cv.width, h: cv.height },
+        leftOverStage: hit(left, cv), tabsOverStage: hit(tabs, cv), tipOverStage: hit(tip, cv),
+        inside: [left, right, tabs].every((b) => b && b.l >= -0.5 && b.t >= -0.5 && b.r <= innerWidth + 0.5 && b.b <= innerHeight + 0.5),
+        clipped: [...document.querySelectorAll('.tab')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((e) => e.textContent),
+        tabH: Math.min(...cases.map((r) => r.height)),
+        btnMin: Math.min(...[...document.querySelectorAll('.hud-btn')].map((e) => e.getBoundingClientRect().width).filter((w) => w > 0)),
+        tipShown: !!tip && getComputedStyle(document.querySelector('.guide-tip')).display !== 'none',
+        tipText: document.querySelector('.guide-tip-text')?.textContent ?? '',
+        tipStep: document.querySelector('.guide-tip-step')?.textContent ?? '',
+        step: window.__be.progress().tutorial.step, done: window.__be.progress().tutorial.done, vw: innerWidth, vh: innerHeight,
+      };
+    });
+    for (const [w, h, mobile, offStage, locale, firstLine] of [[390, 844, true, true, 'en-US', 'cook your first dish'],
+      [390, 844, true, true, 'ko-KR', '첫 요리를 만드세요'], [844, 390, true, false, 'en-US', 'cook your first dish'],
+      [1280, 720, false, false, 'en-US', 'cook your first dish']]) {
+      const p = await open(env, { query: `seed=34${mobile ? '&device=mobile' : ''}`, viewport: { width: w, height: h }, mobile, locale });
+      await waitPlaying(p);
+      await p.waitForTimeout(150);
+      const m = await measure(p);
+      await p.screenshot({ path: `docs/screens/t34_portrait_${w}x${h}.png` });
+      if (!m.inside) bad.push(`${w}x${h}: HUD/tabs outside the viewport`);
+      if (m.clipped.length) bad.push(`${w}x${h}: clipped tabs ${m.clipped.join(' ')}`);
+      if (m.tabH < 44 || m.btnMin < 44) bad.push(`${w}x${h}: touch targets ${m.tabH}/${m.btnMin}px`);
+      if (offStage && (m.leftOverStage || m.tabsOverStage)) bad.push(`${w}x${h}: HUD covers the stage ${JSON.stringify({ hud: m.leftOverStage, tabs: m.tabsOverStage })}`);
+      if (m.tipOverStage && offStage) bad.push(`${w}x${h}: tooltip covers the stage`);
+      if (!m.tipShown || !m.tipText.includes(firstLine) || m.tipStep !== '1/4') bad.push(`${w}x${h}: step 1 tooltip ${JSON.stringify({ shown: m.tipShown, text: m.tipText, step: m.tipStep })}`);
+      // the tooltip follows the steps: cook at the grill, then serve, then collect
+      const seen = [m.tipStep];
+      for (let i = 0; i < 60 && !(await p.evaluate(() => window.__be.progress().tutorial.done)); i++) {
+        const t = await p.evaluate(() => {
+          const be = window.__be, cu = be.customers(), k = be.kitchen();
+          const tab = { 'v1-t1': [4, 6], 'v1-t2': [8, 6] };
+          const cash = cu.tables.find((x) => x.cash > 0);
+          if (cash) return [tab[cash.id][0] + 0.5, tab[cash.id][1] - 0.4];
+          const c = cu.list.find((x) => x.phase === 'waiting' && k.carry.includes(x.order));
+          if (c) return [tab[c.table][0] + 0.5, tab[c.table][1] - 0.4];
+          return be.progress().cash >= 30 ? [8.5, 6.5] : [4.5, 3.4];
+        });
+        await p.evaluate(([x, y]) => { window.__be.teleport(x, y); window.__be.step(60); }, t);
+        await p.waitForTimeout(90);
+        const st = await p.evaluate(() => document.querySelector('.guide-tip')?.classList.contains('hidden') ? '' : document.querySelector('.guide-tip-step')?.textContent ?? '');
+        if (st && !seen.includes(st)) { seen.push(st); await p.screenshot({ path: `docs/screens/t34_tip_${st.replace('/', '_')}_${w}x${h}.png` }); }
+      }
+      await p.waitForTimeout(150);
+      const end = await measure(p);
+      if (!end.done) bad.push(`${w}x${h}: tutorial did not finish ${end.step}`);
+      if (end.tipShown) bad.push(`${w}x${h}: tooltip still shown after tutorial.done`);
+      if (!seen.includes('2/4') || !seen.includes('3/4') || !seen.includes('4/4')) bad.push(`${w}x${h}: tooltip steps ${seen.join('>')}`);
+      bad.push(...p.errs);
+      await p.ctx.close();
+    }
+    return [bad.length === 0, bad.join('; ') || 'portrait 390×844: HUD + tabs in the letterbox, 5 tabs unclipped, 44 px targets, tooltip 1/4→4/4 off the stage; landscape 844×390 and 1280×720: tabs unclipped, tooltip visible then gone; screens t34_*'];
+  },
+
   async E32(env) { // T27: first minute on a phone (800×450, device=mobile) played with the touch joystick; a frame every 10 s for review
     const bad = [];
     const p = await open(env, { query: 'seed=1&device=mobile', viewport: { width: 800, height: 450 }, mobile: true });
