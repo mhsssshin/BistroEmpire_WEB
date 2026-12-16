@@ -1733,12 +1733,13 @@ export const cases = {
     const measure = (p) => p.evaluate(() => {
       const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect();
         return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-      const cv = document.getElementById('stage').getBoundingClientRect();
+      const raw = document.getElementById('stage').getBoundingClientRect();
+      const cv = { l: raw.left, t: raw.top, r: raw.right, b: raw.bottom, w: raw.width, h: raw.height };
       const hit = (a, b) => !!a && !!b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
       const left = box('.hud-left'), right = box('.hud-right'), tabs = box('.tabbar'), tip = box('.guide-tip');
       const cases = [...document.querySelectorAll('.tab')].map((e) => e.getBoundingClientRect());
       return {
-        cv: { l: cv.left, t: cv.top, r: cv.right, b: cv.bottom, w: cv.width, h: cv.height },
+        cv,
         leftOverStage: hit(left, cv), tabsOverStage: hit(tabs, cv), tipOverStage: hit(tip, cv),
         inside: [left, right, tabs].every((b) => b && b.l >= -0.5 && b.t >= -0.5 && b.r <= innerWidth + 0.5 && b.b <= innerHeight + 0.5),
         clipped: [...document.querySelectorAll('.tab')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((e) => e.textContent),

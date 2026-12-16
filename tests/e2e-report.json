@@ -260,7 +260,7 @@
  "E34": {
   "pass": true,
   "detail": "portrait 390×844: HUD + tabs in the letterbox, 5 tabs unclipped, 44 px targets, tooltip 1/4→4/4 off the stage; landscape 844×390 and 1280×720: tabs unclipped, tooltip visible then gone; screens t34_*",
-  "ms": 13899,
-  "at": "2026-12-16T05:23:14.978Z"
+  "ms": 14429,
+  "at": "2026-12-16T05:26:18.402Z"
  }
 }
