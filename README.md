@@ -42,7 +42,7 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | `npm run preview:record` + `bash scripts/encode_preview.sh landscape\|portrait …` | preview video frames and encoding (see `store_assets/listing.md`) |
 | `npm run check:assets` | cover sizes and ffprobe checks of the videos |
 
-**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.6 KB unpacked,
+**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.7 KB unpacked,
 ≈ 92.6 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
 `release/single_ready/index.html` (293.6 KB). 196 unit tests, 46 e2e cases, 35/35 balance rows (40 seeds).
 
