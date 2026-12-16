@@ -2056,8 +2056,29 @@ export const cases = {
     return [bad.length === 0, bad.join('; ') || `390×844 KO/EN + 844×390 KO/EN: 5 panels + missions + pause + investor + star review + venue opening + offline opened by click; 0 text/button overflow, 0 card outside viewport, 0 sibling overlap; screens t35_*`];
   },
 
-  async E36(env) { // first-paint loader: the inline #loader is on screen at 5% and the number keeps climbing while the deferred SDK script is pending (never frozen on one value), KO/EN copy from navigator.language, then 55 → 85 → 100 shown briefly and gone after gameplayStart
+  async E36(env) { // first-paint loader: the inline #loader is on screen at 5% and the number keeps climbing while the deferred SDK script is pending (never frozen on one value), KO/EN copy from navigator.language, then 55 → 85 → 100 shown briefly and gone after gameplayStart; on a slow 6.5 s SDK it creeps past 82% instead of parking
     const bad = [], out = [];
+    // Sampled every 50 ms in the page while #loader is in the DOM: { t, n, bar, stage }.
+    const probe = () => {
+      window.__loaderStages = '';
+      window.__pctLog = [];
+      setInterval(() => {
+        const l = document.getElementById('loader');
+        const el = document.getElementById('loader-pct');
+        const b = document.getElementById('loader-bar');
+        if (!l || !el) return;
+        const n = parseInt(el.textContent, 10);
+        if (!Number.isFinite(n)) return;
+        window.__pctLog.push({ t: Math.round(performance.now()), n,
+          bar: b ? Math.round(b.getBoundingClientRect().width) : 0, stage: l.dataset.stages || '' });
+      }, 50);
+      new MutationObserver(() => { const l = document.getElementById('loader'); if (l) window.__loaderStages = l.dataset.stages || ''; })
+        .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-stages'] });
+    };
+    const sdkAfter = (ms) => async (route) => {
+      await new Promise((r) => setTimeout(r, ms));
+      await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    };
     const runs = [
       ['ko-KR', '매장 준비 중...', { width: 390, height: 844 }, true, 't36_loader_390x844_ko.png'],
       ['en-US', 'Preparing your bistro...', { width: 1280, height: 720 }, false, 't36_loader_1280x720_en.png'],
@@ -2066,23 +2087,7 @@ export const cases = {
       const p = await open(env, {
         query: 'seed=36', locale, viewport, mobile, waitUntil: 'commit',
         // the SDK request hangs for 900 ms like a slow mobile network: the loader must show before it resolves
-        sdk: async (route) => { await new Promise((r) => setTimeout(r, 900)); await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }); },
-        initScript: () => {
-          window.__loaderStages = '';
-          window.__pctLog = [];   // { t, n, bar, stage } sampled every 50 ms while #loader is in the DOM
-          setInterval(() => {
-            const l = document.getElementById('loader');
-            const el = document.getElementById('loader-pct');
-            const b = document.getElementById('loader-bar');
-            if (!l || !el) return;
-            const n = parseInt(el.textContent, 10);
-            if (!Number.isFinite(n)) return;
-            window.__pctLog.push({ t: Math.round(performance.now()), n,
-              bar: b ? Math.round(b.getBoundingClientRect().width) : 0, stage: l.dataset.stages || '' });
-          }, 50);
-          new MutationObserver(() => { const l = document.getElementById('loader'); if (l) window.__loaderStages = l.dataset.stages || ''; })
-            .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-stages'] });
-        },
+        sdk: sdkAfter(900), initScript: probe,
       });
       await p.waitForSelector('#loader', { timeout: 3000 });
       await p.waitForTimeout(80);
@@ -2143,6 +2148,39 @@ export const cases = {
       const mid = log.find((s) => s.t > 300 && s.t < 1200);
       if (!(mid && mid.n > log[0].n)) bad.push(`${tag}: no visible climb (${log[0]?.n}% → ${mid?.n}%)`);
       out.push(`${tag}: ${early.pct} "${early.status}" bar ${Math.round(early.barW)}px → pending ${pending[0]?.n}→${pending[pending.length - 1]?.n}% in ${climbs} climbs → stages ${late.stages} → 100% → gone ${ready} ms after nav`);
+      await p.ctx.close();
+    }
+
+    // slow network (SDK held 6.5 s): the bar reaches 82% and creeps on (1% / 450 ms) instead of parking on one number
+    {
+      const tag = 'ko-KR 390x844 slow-SDK 6.5s';
+      const p = await open(env, { query: 'seed=36', locale: 'ko-KR', viewport: { width: 390, height: 844 }, mobile: true, waitUntil: 'commit',
+        sdk: sdkAfter(6500), initScript: probe });
+      const ready = await waitPlaying(p, 12000);
+      let gone = true;
+      try { await p.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 3000 }); } catch { gone = false; }
+      const late = await p.evaluate(() => ({ stages: window.__loaderStages, log: window.__pctLog }));
+      if (ready === null) bad.push(`${tag}: never reached playing`);
+      if (late.stages !== '55,85,100') bad.push(`${tag}: loader stages "${late.stages}" != "55,85,100" (the app stages must be logged even when the bar is already past them)`);
+      if (!gone) bad.push(`${tag}: #loader still in the DOM after gameplayStart`);
+      if (!(await centreHitsCanvas(p))) bad.push(`${tag}: stage centre not clickable after the loader`);
+      if (p.errs.length) bad.push(`${tag}: errors ${p.errs.join(' | ')}`);
+      const log = late.log;
+      for (let i = 1; i < log.length; i++) {
+        if (log[i].n < log[i - 1].n) { bad.push(`${tag}: pct went backwards ${log[i - 1].n} → ${log[i].n} at ${log[i].t} ms`); break; }
+        if (log[i].bar < log[i - 1].bar) { bad.push(`${tag}: bar narrowed at ${log[i].t} ms`); break; }
+      }
+      let longestSame = 0, runStart = 0;
+      for (let i = 1; i < log.length; i++) {
+        if (log[i].n > log[i - 1].n) runStart = i;
+        else longestSame = Math.max(longestSame, log[i].t - log[runStart].t);
+      }
+      const pending = log.filter((s) => s.t <= 6500);
+      const pMax = Math.max(0, ...pending.map((s) => s.n));
+      if (!(pMax > 82 && pMax <= 95)) bad.push(`${tag}: pending pct peaked at ${pMax}% (expected the 82→95% creep)`);
+      if (longestSame > 800) bad.push(`${tag}: pct held ${longestSame} ms unchanged while loading (frozen)`);
+      if (Math.max(0, ...log.map((s) => s.n)) !== 100) bad.push(`${tag}: loader never showed 100%`);
+      out.push(`${tag}: peaked ${pMax}% before resolve, longest hold ${longestSame} ms → stages ${late.stages} → 100% → gone (ready ${ready} ms)`);
       await p.ctx.close();
     }
     return [bad.length === 0, bad.join('; ') || out.join('; ') + '; screens t36_*'];

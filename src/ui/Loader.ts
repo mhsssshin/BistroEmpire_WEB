@@ -16,8 +16,8 @@ export class BootLoader {
   private pct = document.getElementById('loader-pct');
   private track = this.root?.querySelector<HTMLElement>('[role="progressbar"]') ?? null;
   private inline = (window as unknown as { __bistroLoader?: InlineLoader }).__bistroLoader;
-  /** Highest stage requested; the shown value never goes below this or backwards. */
-  private value = Number(this.root?.dataset.pct) || 0;
+  /** Highest stage requested by the app; the shown value never goes below this or backwards. */
+  private value = 0;
   private finished = false;
 
   get progress(): number { return this.inline ? this.inline.current() : this.value; }
@@ -29,9 +29,9 @@ export class BootLoader {
     if (this.finished || !this.root) return;
     const p = Math.max(0, Math.min(100, Math.round(Number.isFinite(percent) ? percent : 0)));
     if (p <= this.value) return;
-    this.value = Math.max(p, this.progress);
-    if (this.inline) { this.inline.set(p); return; }
-    this.render(this.value);
+    this.value = p;
+    if (this.inline) { this.inline.set(p); return; }   // the inline controller keeps the shown value >= p
+    this.render(p);
   }
 
   /** Fill to 100 % from wherever the bar is, hold it for a beat, fade the overlay out and drop it from the DOM. */
