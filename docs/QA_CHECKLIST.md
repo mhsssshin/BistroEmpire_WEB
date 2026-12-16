@@ -19,7 +19,7 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 ## A. Technical
 | # | Requirement | Test | Status |
 |---|---|---|---|
-| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release v1.0.0: 3 files, ≈ 273 KB unpacked, ≈ 86 KB zip (rebuilt after the art pass, 2026-12-15); whole game is the initial download (T28, T30) · E19 (dist ≤ 50 files, ≤ 5 MB) |
+| A1 | Total ≤ 250 MB, ≤ 1,500 files; initial download (to first gameplayStart) ≤ 20 MB for the mobile homepage (our target ≤ 5 MB) | zip_release, E19 | ✅ zip_release v1.0.0: 3 files, ≈ 279 KB unpacked, ≈ 86 KB zip (rebuilt after the art pass, 2026-12-15); whole game is the initial download (T28, T30) · E19 (dist ≤ 50 files, ≤ 5 MB) |
 | A2 | Only relative paths in the bundle; `index.html` at zip root | zip_release, E19 | ✅ zip_release (release_checks) · E19 later |
 | A3 | Works in Chrome and Edge; Safari OK (else disabled there) | E-suite (Chromium); Safari manual | ✅ E33: installed Chrome 158 and Edge 159 + Playwright WebKit 26 (Safari engine): boot, move, panel, rewarded ad, save/reload, no errors · 👁 `t28_*_1280x720` (T28) / ⏳ real iOS Safari in the CrazyGames QA tool |
 | A4 | Smooth on a 4 GB Chromebook | bench, E28; device check | ✅ bench + E28 on the dev laptop (T25) / ⏳ device |
@@ -102,6 +102,6 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 |---|---|---|
 | E1 | 3 covers 1920×1080, 800×1200, 800×800; title only; no borders/“Play”/logos | ✅ T29 + 2026-12-15: `store_assets/cover_*` exact sizes (check_store_assets), title only (the tagline ribbon removed from the covers), covers read at 250 px thumbnail size (`t29_cover_thumbs.png`) / ⏳ upload in the portal |
 | E2 | 2 preview videos 15–20 s, 1080p 16:9 + 2:3, ≤ 50 MB, no sound, cover as first frame, no cursor/black bars/promo text | ✅ T29 + 2026-12-15: 18.10 s, H.264 High yuv420p 30 fps, 3.38 / 2.65 MB, no audio, faststart, cover (title only) as first frame, no cursor/black bars/promo text (ffprobe in `store_assets/listing.md`) / ⏳ upload in the portal |
-| E3 | Upload zip as HTML5; orientation landscape; mobile yes; Progress save = Data module | ⏳ (2026-12-15: a single `release/single_ready/index.html`, 273.0 KB, is ready for an uploader that refuses `.zip`) |
+| E3 | Upload zip as HTML5; orientation landscape; mobile yes; Progress save = Data module | ⏳ (2026-12-15: a single `release/single_ready/index.html`, 278.6 KB, is ready for an uploader that refuses `.zip`) |
 | E4 | Preview/QA tool: SDK events, demo ads, `SDK.data` saves visible | ⏳ |
 | E5 | Basic Launch watch: play time, D1, conversion, CTR (7 days and ≥ 500 plays, max 21 days) | ⏳ |
