@@ -1944,6 +1944,118 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `10 sim-min V3 full staff + 4 rushes: served ${k.stats.served}, fx peak ${k.fxPeak}/300, heap ${h0.toFixed(1)} → ${h1.toFixed(1)} MB, frame p95 ${p95.toFixed(2)} ms (${frames.length} frames)`];
   },
+  async E35(env) { // IMPROVEMENTS P1 follow-up: every panel (5 tabs + missions) and modal (pause, investor, offline, star review, venue opening) opened by click at 390×844 portrait (KO/EN) and 844×390 landscape (KO/EN): no text/button overflow, no card outside the viewport, no sibling box overlap
+    const bad = [];
+    const audit = (p, sel) => p.evaluate((sel) => {
+      const overlay = document.querySelector(sel);
+      if (!overlay) return { missing: true };
+      const card = overlay.querySelector('.panel-card, .modal-card');
+      if (!card) return { missing: true };
+      const out = [];
+      const vw = innerWidth, vh = innerHeight;
+      const cr = card.getBoundingClientRect();
+      if (cr.left < -0.5 || cr.right > vw + 0.5 || cr.top < -0.5 || cr.bottom > vh + 0.5) out.push(`card ${cr.left.toFixed(1)},${cr.top.toFixed(1)}..${cr.right.toFixed(1)},${cr.bottom.toFixed(1)} in ${vw}x${vh}`);
+      const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+      const all = [...card.querySelectorAll('*')].filter(vis);
+      for (const e of all) {
+        const r = e.getBoundingClientRect();
+        if (r.left < cr.left - 1 || r.right > cr.right + 1 || r.left < -0.5 || r.right > vw + 0.5) out.push(`outside .${e.className || e.tagName} ${Math.round(r.left)}..${Math.round(r.right)}`);
+        const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if ((e.tagName === 'BUTTON' || hasText) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
+          out.push(`overflow .${e.className || e.tagName} "${(e.textContent || '').trim().slice(0, 24)}" ${e.scrollWidth}>${e.clientWidth}`);
+      }
+      for (const par of [card, ...all]) {
+        const kids = [...par.children].filter(vis).filter((e) => !e.classList.contains('crate-reveal'));
+        for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+          const a = kids[i], b = kids[j];
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+          const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+          if (ox > 0.5 && oy > 0.5) out.push(`overlap .${a.className || a.tagName}×.${b.className || b.tagName} ${ox.toFixed(1)}×${oy.toFixed(1)}`);
+        }
+      }
+      return { ok: out.length === 0, out: out.slice(0, 10) };
+    }, sel);
+    const waitOpen = (p, sel) => p.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.classList.contains('hidden'); }, sel, { timeout: 4000 });
+    const waitGone = (p, sel) => p.waitForFunction((sel) => { const e = document.querySelector(sel); return !e || e.classList.contains('hidden'); }, sel, { timeout: 4000 }).catch(() => {});
+    for (const [name, w, h, locale] of [['390x844_ko', 390, 844, 'ko-KR'], ['390x844_en', 390, 844, 'en-US'], ['844x390_ko', 844, 390, 'ko-KR'], ['844x390_en', 844, 390, 'en-US']]) {
+      const shot = name.endsWith('_ko');
+      const p = await open(env, { query: `seed=35&device=mobile&clock=${Date.UTC(2026, 11, 16, 9)}`, viewport: { width: w, height: h }, mobile: true, locale });
+      await waitPlaying(p);
+      await p.waitForTimeout(120);
+      await p.evaluate(() => { window.__be.grantCash(5e8); window.__be.stage({ chefs: 2, runners: 1, cashiers: 1, tables: 4, intervalSec: 3 }); window.__be.adPatch({ gems: 120 }); });
+      for (let i = 0; i < 6; i++) { await p.evaluate(() => window.__be.step(1500)); await p.waitForTimeout(15); }
+      await p.waitForTimeout(80);
+      const judge = async (id, sel) => {
+        await waitOpen(p, sel);
+        await p.waitForTimeout(100);
+        const a = await audit(p, sel);
+        if (a.missing) bad.push(`${name} ${id}: missing ${sel}`);
+        else if (!a.ok) bad.push(`${name} ${id}: ${a.out.join(' | ')}`);
+        if (shot) await p.screenshot({ path: `docs/screens/t35_${name}_${id}.png` });
+      };
+      // 5 tab panels, opened by their tab button and closed with ✕
+      for (const id of ['upgrades', 'staff', 'cards', 'boost', 'venues']) {
+        await p.click(`.tab-${id}`);
+        await judge(id, `#panel-${id}`);
+        await p.click(`#panel-${id} .panel-card .modal-x`);
+        await waitGone(p, `#panel-${id}`);
+      }
+      // missions (HUD button)
+      await p.click('.hud-missions');
+      await judge('missions', '#panel-missions');
+      await p.click('#panel-missions .panel-card .modal-x');
+      await waitGone(p, '#panel-missions');
+      // pause menu (HUD ‖ button)
+      await p.click('.hud-pause');
+      await judge('pause', '#pause-menu');
+      await p.click('#pause-menu .pause-resume');
+      await waitGone(p, '#pause-menu');
+      // investor modal (HUD badge)
+      if (!(await p.isVisible('#hud-investor'))) bad.push(`${name} investor: HUD badge not visible`);
+      else {
+        await p.click('#hud-investor');
+        await judge('investor', '#investor-modal');
+        await p.click('#investor-modal .inv-no');
+        await waitGone(p, '#investor-modal');
+      }
+      await p.evaluate(() => window.__be.adPatch({ investorReadyAt: 0 }));
+      // Star Review: ★1 toast, then ★2 review
+      await p.evaluate(() => window.__be.stage({ chefs: 0, runners: 0, cashiers: 0, tables: 3, intervalSec: 6, stars: true }));
+      await p.evaluate(() => window.__be.step(5)); await p.waitForTimeout(120);
+      await p.evaluate(() => window.__be.venuePatch({ hires: { chef: 2 } }));
+      await p.evaluate(() => window.__be.step(2));
+      await judge('star-review', '#star-review');
+      await p.click('#star-review .star-continue');
+      await waitGone(p, '#star-review');
+      // Venue Opening: 5★ + fee → OPEN venue 2 from the venues panel
+      await p.evaluate(() => window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 3 }));
+      await p.evaluate(() => window.__be.step(600));
+      const ids = (await ve(p)).stations;
+      await p.evaluate((ids) => window.__be.venuePatch({ stationLevels: Object.fromEntries(ids.map((i) => [i, 25])), earned: 300000 }), ids);
+      await p.evaluate(() => window.__be.step(2)); await p.waitForTimeout(120);
+      if ((await p.evaluate(() => window.__be.stars())).review) { await p.click('#star-review .star-continue'); await waitGone(p, '#star-review'); }
+      await p.evaluate(() => window.__be.grantCash(100000));
+      await p.click('.tab-venues'); await waitOpen(p, '#panel-venues'); await p.waitForTimeout(80);
+      await p.click('#panel-venues .venue-row[data-venue="corner-diner"] .venue-btn');
+      await judge('venue-opening', '#venue-opening');
+      await p.click('#venue-opening .vo-continue');
+      await waitGone(p, '#venue-opening');
+      // Offline modal: save, then return 2 h later with ?clock=
+      await p.evaluate(() => window.__be.stage({ chefs: 2, runners: 1, cashiers: 1, tables: 4, intervalSec: 3 }));
+      await p.evaluate(() => window.__be.step(3600));
+      const saved = await p.evaluate(() => { window.__be.save(true); return JSON.parse(window.__be.readSave()); });
+      const u = new URL(p.url()); u.searchParams.set('clock', String(saved.lastSavedAt + 2 * 3600 * 1000));
+      await p.goto(u.href); await waitPlaying(p); await p.waitForTimeout(150);
+      if (!(await p.evaluate(() => window.__be.offline().open))) bad.push(`${name} offline: modal did not open`);
+      await judge('offline', '#offline-modal');
+      await p.click('#offline-modal .off-claim'); await waitGone(p, '#offline-modal');
+      bad.push(...p.errs.map((e) => `${name} ${e}`));
+      await p.ctx.close();
+    }
+    return [bad.length === 0, bad.join('; ') || `390×844 KO/EN + 844×390 KO/EN: 5 panels + missions + pause + investor + star review + venue opening + offline opened by click; 0 text/button overflow, 0 card outside viewport, 0 sibling overlap; screens t35_*`];
+  },
+
 };
 
 /** gameplayStart / gameplayStop strictly alternate, starting with gameplayStart. */

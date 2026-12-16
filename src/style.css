@@ -130,9 +130,9 @@ html, body {
   margin-bottom: max(6px, calc(12px * var(--ui-scale, 1))); box-sizing: border-box; overflow-y: auto;
   padding: 0.5em 0.8em 0.8em; background: #fff4dc; color: #3b2412; border-radius: 18px; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25);
   font-size: max(18px, calc(22px * var(--ui-scale, 1))); }
-.panel-head { display: flex; align-items: center; gap: 0.8em; padding-right: 2.4em; min-height: 2.2em; }
-.panel-title { margin: 0; font-size: 1.3em; }
-.panel-cash { display: flex; align-items: center; gap: 0.3em; font-weight: 900; font-size: max(22px, 1.1em); }
+.panel-head { display: flex; align-items: center; gap: 0.8em; padding-right: calc(max(44px, 1.9em) + 0.6em); min-height: 2.2em; }
+.panel-title { margin: 0; font-size: 1.3em; min-width: 0; line-height: 1.15; }
+.panel-cash { display: flex; align-items: center; gap: 0.3em; font-weight: 900; font-size: max(22px, 1.1em); white-space: nowrap; flex: none; }
 .upg-list { display: flex; flex-direction: column; gap: 0.4em; }
 .upg-row { display: flex; align-items: center; gap: 0.6em; background: #f6e5c4; border-radius: 12px; padding: 0.35em 0.5em; }
 .upg-row.locked { opacity: 0.75; }
@@ -407,4 +407,60 @@ html, body {
   .tab-ic { width: 1.05em; height: 1.05em; font-size: 0.95em; }
   .guide-tip { width: min(360px, calc(100vw - 24px)); font-size: 13px; padding: 0.45em 0.75em 0.5em 0.45em; gap: 0.45em; border-radius: 13px; }
   .star-toast, .rush-banner, .visit-bar { font-size: 13px; }
+}
+
+/* ===================================================================================================================
+   Phone panels and modals (IMPROVEMENTS P1 follow-up): at a phone width (390 px portrait, 844×390 landscape) the
+   panel cards take the full width and every row wraps instead of squeezing its text under the buy buttons.
+   =================================================================================================================== */
+@media (max-width: 900px) and (max-height: 420px), (max-width: 639px) {
+  .panel-card { width: calc(100% - 12px); max-height: calc(100% - 12px); }
+  .modal-card { max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; }
+  /* long names, descriptions and milestone lines wrap rather than clip with an ellipsis */
+  .upg-name { white-space: normal; flex-wrap: wrap; line-height: 1.15; }
+  .upg-sub { white-space: normal; overflow: visible; text-overflow: clip; }
+  .upg-ms { flex-wrap: wrap; white-space: normal; }
+  .upg-ms span { overflow: visible; text-overflow: clip; }
+  .offer-btn { white-space: normal; overflow: visible; text-overflow: clip; }
+  .cal-day .cal-ok { position: static; display: block; line-height: 1; }
+}
+@media (max-width: 639px) {
+  .panel-card { font-size: 16px; padding: 0.45em 0.55em 0.6em; border-width: 4px; border-radius: 18px; }
+  .modal-card { box-sizing: border-box; width: calc(100vw - 16px); min-width: 0; max-width: calc(100vw - 16px); padding: 0.85em 0.8em 1em;
+    border-width: 4px; border-radius: 18px; font-size: 16px; }
+  .modal-x { right: 0.15em; top: 0.15em; }
+  .panel-head { gap: 0.5em; padding-right: 52px; min-height: 2em; }
+  .panel-title { font-size: 1.25em; }
+  .panel-cash { font-size: 1.05em; }
+  .upg-list { gap: 0.45em; }
+  /* rows: icon + text on the first line, buttons on their own full-width line below */
+  .upg-row { flex-wrap: wrap; row-gap: 0.35em; column-gap: 0.5em; padding: 0.4em 0.45em; }
+  .upg-info { flex: 1 1 calc(100% - 3.4em); }
+  .upg-name { gap: 0.3em; }
+  .upg-ms { gap: 0.4em; }
+  .upg-bar { flex: 0 0 4em; }
+  .upg-btns { flex: 1 1 100%; gap: 0.3em; }
+  .upg-buy { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0.15em 0.25em; }
+  .upg-buy .m { font-size: 0.82em; line-height: 1.1; }
+  .venue-row > .venue-btn, .michelin-row > .michelin-buy { flex: 1 1 100%; min-width: 0; }
+  .michelin-row > .upg-info { flex: 1 1 calc(100% - 5em); }
+  .mis-row > .upg-info { flex: 1 1 calc(100% - 5.6em); }
+  .mis-row > .mis-ok { flex: none; align-self: flex-start; }
+  .mis-row > .mis-claim { flex: 1 1 100%; min-width: 0; }
+  /* rewarded offers: one equal full-width button per line */
+  .shop-block .offer, .crate-offer .offer, .modal-card .offer { grid-template-columns: 1fr; }
+  .crate-row { gap: 0.4em; }
+  .crate-btn { flex: 1 1 auto; justify-content: center; padding: 0.35em 0.5em; }
+  .crate-offer { flex: 1 1 100%; }
+  .crate-odds { flex: 1 1 100%; text-align: left; font-size: 0.78em; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em; }
+  .card-tile { font-size: 0.86em; }
+  .cal-row { gap: 0.25em; }
+  .cal-day { padding: 0.25em 0.1em; font-size: 0.72em; }
+  .cal-day .cal-ok { font-size: 0.85em; }
+  .off-amount { font-size: 1.6em; }
+  .offline-card, .investor-card { width: calc(100vw - 16px); }
+  .star-review, .venue-opening { width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
+  .vo-band { margin: -0.85em -0.8em 0.3em; }
+  .sr-row { overflow-wrap: anywhere; }
 }
