@@ -1,6 +1,7 @@
 // Bistro Empire — boot sequence (ARCHITECTURE §3). Lands on Venue 1; later cards add offline earnings, locale,
 // assets and the app state machine between "Engine.start" and "gameplayStart".
 import './ui/font.css';
+import { loadEnv } from './ui/envArt';
 import './style.css';
 import { AdRunner } from './app/AdRunner';
 import { AdFlow, type Placement, type Reward } from './app/AdFlow';
@@ -427,6 +428,9 @@ async function boot(): Promise<void> {
 
   // the display font is inlined (data URL): wait for it (bounded) so the first canvas labels use it, not a fallback
   try { await Promise.race([document.fonts.load('20px "BEJua"'), new Promise((r) => setTimeout(r, 400))]); } catch { /* fallback font */ }
+  // the current venue's painted art (D-008, an inlined chunk): bounded wait so the first frame is not the vector fallback
+  const venueId = world.venueDef?.id;
+  if (venueId) await Promise.race([loadEnv(venueId), new Promise((r) => setTimeout(r, 1500))]);
   loader.set(85);                                          // world, renderer and every UI layer are wired up
   engine.start();                                          // rendering starts; sim runs
   sdk.loadingStop();

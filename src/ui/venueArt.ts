@@ -4,6 +4,7 @@
 import { drawMenuIcon } from './menuArt';
 import { drawAwning, drawCounterCell, drawEdge, drawFloorTile, drawLaneTile, drawSign, drawStreetEdge, drawWall, themeOf } from './venueEnv';
 import { atlas } from './atlas';
+import { drawPart, fillPart, hasEnv, hasPart } from './envArt';
 import { awningFinish, awningShadow, counterFinish, floorFinish, laneFinish, lightPools } from './venueFinish';
 import { t } from '../data/locales';
 import type { DecorKind, PadDef, VenueDef } from '../data/types';
@@ -47,32 +48,47 @@ export function drawStaticVenue(c: CanvasRenderingContext2D, v: VenueDef): void 
   const at = (x: number, y: number) => map[y]?.[x] ?? '#';
 
   const th = themeOf(v.id);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { drawFloorTile(c, th, p, x, y); floorFinish(c, th, p, x, y); }
+  const painted = hasEnv(v.id);   // D-008 painted textures, vector art as the fallback
+  if (!painted || !fillPart(c, v.id, 'floor', 0, 0, w * T, h * T)) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { drawFloorTile(c, th, p, x, y); floorFinish(c, th, p, x, y); }
+  }
   // service lane (the first walkable row, in front of the counter)
   const lane = 3;
-  for (let x = 1; x < w - 1; x++) { drawLaneTile(c, th, x, lane); laneFinish(c, th, x, lane); }
+  if (!painted || !fillPart(c, v.id, 'lane', T, lane * T, (w - 2) * T, T, 0, lane * T)) {
+    for (let x = 1; x < w - 1; x++) { drawLaneTile(c, th, x, lane); laneFinish(c, th, x, lane); }
+  }
   lightPools(c, w, h, WARM[v.id] ?? WARM['street-cart']!);
-  drawWall(c, th, p, w);
-  drawAwning(c, th, p, w);
-  awningFinish(c, th, w);
+  const id = v.id;
+  // back wall + windows (painted wall strip, windows placed like the vector art's)
+  if (painted && fillPart(c, id, 'wall', 0, 0, w * T, 2 * T)) {
+    for (const f of [0.06, 0.26, 0.68, 0.86]) drawPart(c, id, 'window', Math.round(f * w * 10) / 10 * T - 7, 10 - 7);
+  } else drawWall(c, th, p, w);
+  if (!(painted && fillPart(c, id, 'awning', 0, 62, w * T, 2 * T + 23 - 62, 0, 62))) { drawAwning(c, th, p, w); awningFinish(c, th, w); }
   // counter row: top face + front face; wall cells in the row are closed side cabinets
   for (let x = 0; x < w; x++) {
-    const ch = at(x, 2);
-    drawCounterCell(c, th, x, ch === '#');
-    counterFinish(c, th, x, ch === '#');
-    if (ch === 'R') drawRegister(c, x, 2, p.accent2);
+    const ch = at(x, 2), cab = ch === '#';
+    const done = painted && (cab ? drawPart(c, id, 'cabinet', x * T, 2 * T) : fillPart(c, id, 'counter', x * T, 2 * T, T, T, 0, 2 * T));
+    if (!done) { drawCounterCell(c, th, x, cab); counterFinish(c, th, x, cab); }
+    if (ch === 'R' && !(painted && drawPart(c, id, 'register', x * T, 2 * T - 8))) drawRegister(c, x, 2, p.accent2);
   }
   awningShadow(c, w);
   // side edging and the street edge with the door
-  for (let y = 3; y < h - 1; y++) for (const x of [0, w - 1]) drawEdge(c, th, p, x, y);
+  for (let y = 3; y < h - 1; y++) for (const x of [0, w - 1]) {
+    const part = (x + y) % 2 && painted && hasPart(id, 'edge2') ? 'edge2' : 'edge';   // alternate planter variants
+    if (!(painted && drawPart(c, id, part, x * T, y * T))) drawEdge(c, th, p, x, y);
+  }
   for (let x = 0; x < w; x++) {
     if (at(x, h - 1) === 'D') {
       c.fillStyle = p.accent2; rr(c, x * T + 4, (h - 1) * T + 6, T - 8, T - 12, 6); c.fill();
       c.fillStyle = shade(p.accent2, 0.3);
       for (let k = 0; k < 3; k++) c.fillRect(x * T + 10, (h - 1) * T + 16 + k * 12, T - 20, 4);
-    } else drawStreetEdge(c, th, p, x, h - 1);
+    } else if (!(painted && drawPart(c, id, 'street', x * T, (h - 1) * T))) drawStreetEdge(c, th, p, x, h - 1);
   }
-  for (const d of v.layout.decor) if (d.tierFromStar === undefined) drawDecor(c, d.kind, d.pos.x, d.pos.y, p.accent);
+  for (const d of v.layout.decor) {
+    if (d.tierFromStar !== undefined) continue;
+    const oy = d.kind === 'lamp' ? -34 : 0;
+    if (!(painted && drawPart(c, id, d.kind, d.pos.x * T, d.pos.y * T + oy))) drawDecor(c, d.kind, d.pos.x, d.pos.y, p.accent);
+  }
   // OPEN SHOP sign on the awning (decorative; the first input starts the game, PRD §2.2)
   drawSign(c, th, t('world.open-shop'), (w * T) / 2, 34, FONT);
 }

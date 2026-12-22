@@ -20,6 +20,7 @@ import { drawHintLabel, hintAnchor } from './hintArt';
 import { HOT_DISHES } from './menuArt';
 import { Camera } from './Camera';
 import { Ambience, bakeShade, drawFloorDressing } from './ambience';
+import { envVersion, loadEnv } from './envArt';
 import { atlas, spriteCustomer, spriteOwner, spriteStaff, warmJobs } from './atlas';
 import { T, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
@@ -245,7 +246,8 @@ export class Renderer {
   private ensureStatic(world: World): void {
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
-    const key = `${this.stage.layoutVersion}|${def.id}|${v.layoutVersion}|${this.stage.scale}|${getLocale()}`;   // OPEN SHOP sign text
+    void loadEnv(def.id);   // painted art (D-008): no-op once loaded; the key below picks it up when it arrives
+    const key = `${this.stage.layoutVersion}|${def.id}|${v.layoutVersion}|${this.stage.scale}|${getLocale()}|${envVersion()}`;   // sign text
     if (key === this.staticKey && this.staticCanvas) return;
     const s = this.stage.scale;
     const cv = this.staticCanvas ?? document.createElement('canvas');

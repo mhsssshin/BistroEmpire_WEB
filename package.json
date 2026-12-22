@@ -20,7 +20,8 @@
     "check:assets": "node scripts/check_store_assets.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
     "preview:record": "node scripts/record_preview.mjs",
-    "font": "python scripts/subset_font.py"
+    "font": "python scripts/subset_font.py",
+    "art": "python scripts/art/build_env.py"
   },
   "devDependencies": {
     "esbuild": "~0.25.12",

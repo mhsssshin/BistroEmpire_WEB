@@ -17,3 +17,4 @@ playwright-report/
 frames/
 *.raw.mp4
 tests/.cache/
+__pycache__/
