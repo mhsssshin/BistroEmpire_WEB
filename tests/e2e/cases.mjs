@@ -41,16 +41,14 @@ export const cases = {
     return [!!c && c.w > 0 && c.h > 0 && p.errs.length === 0, `canvas ${c && `${c.w}x${c.h}`} errors=${p.errs.join(' | ') || 0}`];
   },
 
-  async E00b(env) { // resize keeps a centered 16:9 letterbox; backing store = CSS × min(DPR, 2)
+  async E00b(env) { // v1.1 (D-007): the canvas fills the viewport at every aspect ratio (no letterbox); backing store = CSS × min(DPR, 2)
     const bad = [];
     const checkAt = async (p, vw, vh, dpr) => {
       await p.setViewportSize({ width: vw, height: vh });
       await p.waitForTimeout(150);
       const c = await canvasState(p);
-      const fitsW = Math.abs(c.w - vw) <= 1, fitsH = Math.abs(c.h - vh) <= 1;
-      if (Math.abs(c.w / c.h - 16 / 9) > 0.01) bad.push(`${vw}x${vh}: ratio ${c.w}x${c.h}`);
-      if (!(fitsW || fitsH) || c.w > vw + 0.5 || c.h > vh + 0.5) bad.push(`${vw}x${vh}: not fitted ${c.w}x${c.h}`);
-      if (Math.abs(c.x - (vw - c.w) / 2) > 1 || Math.abs(c.y - (vh - c.h) / 2) > 1) bad.push(`${vw}x${vh}: not centered`);
+      if (Math.abs(c.w - vw) > 1 || Math.abs(c.h - vh) > 1) bad.push(`${vw}x${vh}: not filling ${c.w}x${c.h}`);
+      if (Math.abs(c.x) > 1 || Math.abs(c.y) > 1) bad.push(`${vw}x${vh}: offset ${c.x},${c.y}`);
       const want = Math.min(dpr, 2);
       if (Math.abs(c.bw - Math.round(c.w * want)) > 1 || Math.abs(c.bh - Math.round(c.h * want)) > 1) bad.push(`${vw}x${vh}@${dpr}: backing ${c.bw}x${c.bh}`);
       return c;
@@ -1197,6 +1195,13 @@ export const cases = {
     const mi = () => be(p, () => window.__be.missions());
     let m = await mi();
     if (!m.daily?.date || m.daily.missions.length !== 3 || m.daily.loginDay !== 1 || m.gems !== 10) bad.push('day 1 ' + JSON.stringify([m.daily, m.gems]));
+    // v1.1 (D-007): one instruction at a time — during the first-session tutorial the login gift is granted at once
+    // but its toast waits until the tutorial ends (here: skipped by opening a panel)
+    const early = await p.evaluate(() => document.querySelector('#star-toast:not(.hidden)')?.textContent ?? '');
+    if (/login/i.test(early)) bad.push('login toast over the tutorial "' + early + '"');
+    await p.keyboard.press('KeyU'); await p.waitForTimeout(80);
+    await p.click('#panel-upgrades .modal-x'); await p.waitForTimeout(80);
+    await be(p, () => window.__be.step(2));
     const toast = await p.evaluate(() => document.querySelector('#star-toast')?.textContent ?? '');
     if (!/Day 1 login reward: ◆10/.test(toast)) bad.push('login toast "' + toast + '"');
     const day1 = m.daily.missions.map((x) => x.id).join();
@@ -1643,12 +1648,15 @@ export const cases = {
           const cv = document.getElementById('stage'); const g = cv.getContext('2d');
           const d = g.getImageData(0, Math.round(cv.height * 0.08), cv.width, Math.round(cv.height * 0.12)).data;
           let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
-          return { rgb: [r / n, gg / n, b / n], w: cv.width, cssW: cv.getBoundingClientRect().width };
+          const br = cv.getBoundingClientRect();
+          return { rgb: [r / n, gg / n, b / n], w: cv.width, cssW: br.width, cssH: br.height };
         });
         if (dpr === 2 && Math.abs(m.w - 2 * m.cssW) > 2) bad.push(`${id} DPR 2 canvas ${m.w} for ${m.cssW} css px`);
         const at = await p.evaluate(() => window.__be.atlas());
-        if (at.disabled || at.sprites < 10 || at.hits === 0 || at.pages > 4) bad.push(`${id} ${w}x${h}@${dpr} atlas ${JSON.stringify(at)}`);
-        if (Math.abs(at.scale * 1280 - m.w) > 2) bad.push(`${id} atlas scale ${at.scale} for a ${m.w} px canvas`);
+        if (at.disabled || at.sprites < 10 || at.hits === 0 || at.pages > 8) bad.push(`${id} ${w}x${h}@${dpr} atlas ${JSON.stringify(at)}`);   // v1.1: characters ×1.15 (D-007) → up to 6 pages at 1920
+        // v1.1 (D-007): backing px per logical px = (canvas px / CSS px) × (CSS px per logical px of the adaptive stage)
+        const shortCss = Math.min(m.cssW, m.cssH), k = shortCss / Math.min(m.cssH > m.cssW ? 576 : 640, (shortCss / (m.cssH > m.cssW ? 46 : 50)) * 64);
+        if (Math.abs(at.scale - (m.w / m.cssW) * k) > 0.01) bad.push(`${id} atlas scale ${at.scale} for a ${m.w} px canvas`);
         if (w === 1920 && id === 'skyline-bistro') {
           const png = (await p.evaluate(() => window.__be.atlas(0))).png;
           if (png) writeFileSync('docs/screens/t26_atlas_page0.png', Buffer.from(png.split(',')[1], 'base64'));
@@ -1728,42 +1736,43 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || '800×450 mobile: all controls ≥ 44×44 px (HUD, tabs, 5 panels, pause, investor); panel text ≥ 13 px, card names/effects ≥ 16 px unclipped; long-press tooltip shows/hides; tab bar is a bottom thumb row; screens t27_mobile_*'];
   },
-  async E34(env) { // IMPROVEMENTS P1: portrait 390×844 / landscape 844×390 / desktop — the HUD and the tab bar stay off the 16:9 stage on a phone, no tab is clipped, and the onboarding tooltip follows steps 1–4 then goes away
+  async E34(env) { // v1.1 (D-007): portrait 390×844 / landscape 844×390 / desktop — HUD blocks inside the viewport and never overlapping, the onboarding step lives in the objective card (1/4→4/4, then gone), the dock is hidden during the tutorial and slides in after it with no tab clipped and 44 px targets
     const bad = [];
     const measure = (p) => p.evaluate(() => {
       const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect();
-        return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-      const raw = document.getElementById('stage').getBoundingClientRect();
-      const cv = { l: raw.left, t: raw.top, r: raw.right, b: raw.bottom, w: raw.width, h: raw.height };
+        return r.width > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height } : null; };
       const hit = (a, b) => !!a && !!b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
-      const left = box('.hud-left'), right = box('.hud-right'), tabs = box('.tabbar'), tip = box('.guide-tip');
+      const left = box('.hud-left'), obj = box('.hud-obj'), right = box('.hud-right'), tabs = box('.tabbar');
+      const inV = (b) => !!b && b.l >= -0.5 && b.t >= -0.5 && b.r <= innerWidth + 0.5 && b.b <= innerHeight + 0.5;
       const cases = [...document.querySelectorAll('.tab')].map((e) => e.getBoundingClientRect());
+      const dockOut = document.querySelector('.tabbar').classList.contains('docked-out');
       return {
-        cv,
-        leftOverStage: hit(left, cv), tabsOverStage: hit(tabs, cv), tipOverStage: hit(tip, cv),
-        inside: [left, right, tabs].every((b) => b && b.l >= -0.5 && b.t >= -0.5 && b.r <= innerWidth + 0.5 && b.b <= innerHeight + 0.5),
+        overlap: hit(left, obj) || hit(obj, right) || hit(left, right),
+        inside: [left, right].every(inV) && (!obj || inV(obj)),
+        dockOut, dockInside: inV(tabs),
+        tipInCard: !!document.querySelector('.hud-obj .guide-tip'),
         clipped: [...document.querySelectorAll('.tab')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((e) => e.textContent),
         tabH: Math.min(...cases.map((r) => r.height)),
         btnMin: Math.min(...[...document.querySelectorAll('.hud-btn')].map((e) => e.getBoundingClientRect().width).filter((w) => w > 0)),
-        tipShown: !!tip && getComputedStyle(document.querySelector('.guide-tip')).display !== 'none',
+        tipShown: !!document.querySelector('.guide-tip') && getComputedStyle(document.querySelector('.guide-tip')).display !== 'none',
         tipText: document.querySelector('.guide-tip-text')?.textContent ?? '',
         tipStep: document.querySelector('.guide-tip-step')?.textContent ?? '',
         step: window.__be.progress().tutorial.step, done: window.__be.progress().tutorial.done, vw: innerWidth, vh: innerHeight,
       };
     });
-    for (const [w, h, mobile, offStage, locale, firstLine] of [[390, 844, true, true, 'en-US', 'cook your first dish'],
-      [390, 844, true, true, 'ko-KR', '첫 요리를 만드세요'], [844, 390, true, false, 'en-US', 'cook your first dish'],
-      [1280, 720, false, false, 'en-US', 'cook your first dish']]) {
+    for (const [w, h, mobile, locale, firstLine] of [[390, 844, true, 'en-US', 'cook your first dish'],
+      [390, 844, true, 'ko-KR', '첫 요리를 만드세요'], [844, 390, true, 'en-US', 'cook your first dish'],
+      [1280, 720, false, 'en-US', 'cook your first dish']]) {
       const p = await open(env, { query: `seed=34${mobile ? '&device=mobile' : ''}`, viewport: { width: w, height: h }, mobile, locale });
       await waitPlaying(p);
       await p.waitForTimeout(150);
       const m = await measure(p);
       await p.screenshot({ path: `docs/screens/t34_portrait_${w}x${h}.png` });
-      if (!m.inside) bad.push(`${w}x${h}: HUD/tabs outside the viewport`);
-      if (m.clipped.length) bad.push(`${w}x${h}: clipped tabs ${m.clipped.join(' ')}`);
-      if (m.tabH < 44 || m.btnMin < 44) bad.push(`${w}x${h}: touch targets ${m.tabH}/${m.btnMin}px`);
-      if (offStage && (m.leftOverStage || m.tabsOverStage)) bad.push(`${w}x${h}: HUD covers the stage ${JSON.stringify({ hud: m.leftOverStage, tabs: m.tabsOverStage })}`);
-      if (m.tipOverStage && offStage) bad.push(`${w}x${h}: tooltip covers the stage`);
+      if (!m.inside) bad.push(`${w}x${h}: HUD outside the viewport`);
+      if (m.overlap) bad.push(`${w}x${h}: HUD blocks overlap`);
+      if (!m.dockOut) bad.push(`${w}x${h}: dock shown during the tutorial`);
+      if (m.btnMin < 44) bad.push(`${w}x${h}: HUD buttons ${m.btnMin}px`);
+      if (!m.tipInCard) bad.push(`${w}x${h}: tutorial step not in the objective card`);
       if (!m.tipShown || !m.tipText.includes(firstLine) || m.tipStep !== '1/4') bad.push(`${w}x${h}: step 1 tooltip ${JSON.stringify({ shown: m.tipShown, text: m.tipText, step: m.tipStep })}`);
       // the tooltip follows the steps: cook at the grill, then serve, then collect
       const seen = [m.tipStep];
@@ -1787,10 +1796,17 @@ export const cases = {
       if (!end.done) bad.push(`${w}x${h}: tutorial did not finish ${end.step}`);
       if (end.tipShown) bad.push(`${w}x${h}: tooltip still shown after tutorial.done`);
       if (!seen.includes('2/4') || !seen.includes('3/4') || !seen.includes('4/4')) bad.push(`${w}x${h}: tooltip steps ${seen.join('>')}`);
+      await p.waitForTimeout(700);   // dock slide-in
+      const dock = await measure(p);
+      if (dock.dockOut || !dock.dockInside) bad.push(`${w}x${h}: dock not shown after the tutorial`);
+      if (dock.clipped.length) bad.push(`${w}x${h}: clipped tabs ${dock.clipped.join(' ')}`);
+      if (dock.tabH < 44) bad.push(`${w}x${h}: tab height ${dock.tabH}px`);
+      if (dock.overlap || !dock.inside) bad.push(`${w}x${h}: HUD after the tutorial ${JSON.stringify({ overlap: dock.overlap, inside: dock.inside })}`);
+      await p.screenshot({ path: `docs/screens/t34_after_${w}x${h}.png` });
       bad.push(...p.errs);
       await p.ctx.close();
     }
-    return [bad.length === 0, bad.join('; ') || 'portrait 390×844: HUD + tabs in the letterbox, 5 tabs unclipped, 44 px targets, tooltip 1/4→4/4 off the stage; landscape 844×390 and 1280×720: tabs unclipped, tooltip visible then gone; screens t34_*'];
+    return [bad.length === 0, bad.join('; ') || '390×844 (EN/KO), 844×390, 1280×720: HUD blocks inside + no overlap, step 1/4→4/4 in the objective card then gone, dock hidden during the tutorial then shown (5 tabs unclipped, ≥ 44 px); screens t34_*'];
   },
 
   async E32(env) { // T27: first minute on a phone (800×450, device=mobile) played with the touch joystick; a frame every 10 s for review
@@ -1881,7 +1897,7 @@ export const cases = {
     await p.ctx.close();
     return [bad.length === 0, bad.join('; ') || `10 sizes: HUD/tabs inside and apart, text ≥ 18 px, 5 panels + pause + investor inside; screens t25_size_*`];
   },
-  async E15(env) { // T25: inside a CrazyGames-style iframe (907×510) resized after load — no errors, 16:9 letterbox follows
+  async E15(env) { // T25: inside a CrazyGames-style iframe (907×510) resized after load — no errors, the canvas keeps filling the frame (v1.1)
     const bad = [];
     const ctx = await env.browser.newContext({ viewport: { width: 1300, height: 760 } });
     await ctx.route('https://sdk.crazygames.com/**', (r) => r.abort());
@@ -1897,7 +1913,7 @@ export const cases = {
     await f.waitForFunction(() => window.__be && window.__be.state().phase === 'playing', null, { timeout: 10000 });
     const frameBox = () => f.evaluate(() => { const r = document.getElementById('frame').getBoundingClientRect(); return { w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
     let b = await frameBox();
-    const ok = (b) => Math.abs(b.w / b.h - 16 / 9) < 0.02 && b.w <= b.vw + 0.5 && b.h <= b.vh + 0.5 && (Math.abs(b.w - b.vw) < 1 || Math.abs(b.h - b.vh) < 1);
+    const ok = (b) => Math.abs(b.w - b.vw) < 1 && Math.abs(b.h - b.vh) < 1;
     if (!ok(b)) bad.push('907x510 ' + JSON.stringify(b));
     await p.evaluate(() => { const g = document.getElementById('g'); g.width = '1216'; g.height = '684'; });
     await p.waitForTimeout(300);
@@ -1906,11 +1922,11 @@ export const cases = {
     await p.evaluate(() => { const g = document.getElementById('g'); g.width = '800'; g.height = '600'; });
     await p.waitForTimeout(300);
     b = await frameBox();
-    if (!ok(b)) bad.push('800x600 letterbox ' + JSON.stringify(b));
+    if (!ok(b)) bad.push('800x600 fill ' + JSON.stringify(b));
     await p.screenshot({ path: 'docs/screens/t25_iframe_800x600.png' });
     bad.push(...errs);
     await ctx.close();
-    return [bad.length === 0, bad.join('; ') || '907×510 → 1216×684 → 800×600 (letterboxed) in an iframe, no errors'];
+    return [bad.length === 0, bad.join('; ') || '907×510 → 1216×684 → 800×600 (canvas fills the frame) in an iframe, no errors'];
   },
   async E28(env) { // T25: soak — 10 sim-minutes at Venue 3 with full staff and rushes (manual clock, fast): no errors, particles ≤ 300, heap growth < 20 MB, frame p95 ≤ 8 ms
     const bad = [];

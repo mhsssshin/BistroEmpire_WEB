@@ -1,5 +1,6 @@
 // Bistro Empire — boot sequence (ARCHITECTURE §3). Lands on Venue 1; later cards add offline earnings, locale,
 // assets and the app state machine between "Engine.start" and "gameplayStart".
+import './ui/font.css';
 import './style.css';
 import { AdRunner } from './app/AdRunner';
 import { AdFlow, type Placement, type Reward } from './app/AdFlow';
@@ -99,10 +100,10 @@ async function boot(): Promise<void> {
   const autosave = new Autosave(saves, () => progress.capture(world));
   const renderer = new Renderer(stage);
   const dev = sdk.deviceType;                              // mobile UI from the SDK, never touch detection (AGENTS §5.9)
-  const input = new InputManager(window, $<HTMLCanvasElement>('stage'), dev === 'mobile' || dev === 'tablet');
+  const input = new InputManager(window, $<HTMLCanvasElement>('stage'), dev === 'mobile' || dev === 'tablet',
+    () => 1 / stage.cssPerLogical);
   const joystick = new Joystick($('hud'));
-  const guideTip = new GuideTip($('hud'));
-  let guideLayout = -1;                                     // GuideTip re-places when the stage is laid out again
+  let hudLayout = -1, hudFrames = 0;                                       // camera insets re-measured when the stage is laid out again
   // Input log for replay/determinism checks; only kept in test mode so a long session never grows memory.
   const inputLog = flags.test ? new InputLog() : null;
   let renderTime = 0, activeTicks = 0;
@@ -144,10 +145,12 @@ async function boot(): Promise<void> {
         audio.update();                                    // BGM scheduler
         refreshPanels();
         rushBanner.update(world);
+        if (pendingLogin && (world.state.tutorial.done || world.state.tutorial.skipped) && !starToast.busy) { starToast.show(pendingLogin, 4000); pendingLogin = ''; }
         renderer.render(world, alpha, renderTime, CLEAR, dt);
-        joystick.update(input.joystick, stage.cssW, stage.offsetX, stage.offsetY);
+        joystick.update(input.joystick, stage.cssPerLogical, stage.offsetX, stage.offsetY);
         guideTip.update(world.viewOnly ? null : tutorialTip(world));
-        if (guideLayout !== stage.layoutVersion) { guideLayout = stage.layoutVersion; guideTip.layout(); }
+        tabs.setVisible(world.state.tutorial.done || world.state.tutorial.skipped || world.viewOnly);
+        if (hudLayout !== stage.layoutVersion || ++hudFrames % 15 === 0) { hudLayout = stage.layoutVersion; measureHud(); }
         if (frameLog) { frameLog.push(performance.now() - r0); if (frameLog.length > 4000) frameLog.splice(0, 2000); }
         if (!firstFrameDrawn) { firstFrameDrawn = true; loader.done(); }   // 100%: the venue is on the canvas now
       },
@@ -192,6 +195,7 @@ async function boot(): Promise<void> {
       relabel();
       hud.invalidate();
       guideTip.invalidate();
+      measureHud();
       pauseMenu.setLang(next);
       document.documentElement.lang = next;
       pauseMenu.setMute(mute.muted, mute.locked);
@@ -272,11 +276,16 @@ async function boot(): Promise<void> {
     if (!g) return;
     autosave.request();
     const got = loginRewardText(g.day.day) + (g.crate ? ` (${t(g.crate.card.nameKey)})` : '');
-    starToast.show(t('login.toast', { n: g.day.day, v: got }), 4000);
+    const text = t('login.toast', { n: g.day.day, v: got });
+    // first session: one instruction at a time — the login gift waits until the tutorial is over
+    pendingLogin = text;   // shown by the frame loop once the tutorial is over and no other toast is up
   }
+  let pendingLogin = '';
+  /** v1.1: banners and toasts stack in one lane under the HUD band, so two of them never overlap each other. */
+  const toastLane = el('div', 'toast-lane', $('hud'));
   const opening = new VenueOpening($('modals'), () => continueBreak(openingCtl));
   const openingCtl = new PauseController(engine, sdk, input, opening, () => ads.blocking, 'opening', () => false);
-  const visitBar = el('div', 'visit-bar hidden', $('hud'));
+  const visitBar = el('div', 'visit-bar hidden', toastLane);
   visitBar.id = 'visit-bar';
   const visitText = el('span', '', visitBar);
   const visitBtn = el('button', 'btn btn-primary', visitBar);
@@ -323,7 +332,7 @@ async function boot(): Promise<void> {
     () => { world.execute({ kind: 'skipTutorial' }); refreshPanels(); });
   const tabs = new TabBar($('hud'), openTab);
   // Stars (T16): star 1 is a toast; stars 2–5 open the Star Review (a break) as soon as no other break is open.
-  const starToast = new StarToast($('hud'));
+  const starToast = new StarToast(toastLane);
   let pendingStar = 0;
   const review = new StarReview($('modals'), () => continueBreak(reviewCtl));
   const reviewCtl = new PauseController(engine, sdk, input, review, () => ads.blocking, 'review',
@@ -371,10 +380,29 @@ async function boot(): Promise<void> {
     investorCtl.open();
   }
   const hud = new Hud($('hud'), { onPause: () => pause?.open(), onMute: () => mute.toggle() });
+  const guideTip = new GuideTip(hud.obj);
+  const cashIcon = hud.root.querySelector('.hud-cash .hud-icon') as HTMLElement;
+  renderer.cashTarget = () => {
+    const r = cashIcon.getBoundingClientRect();
+    if (!r.width) return null;                                // HUD hidden behind a panel/modal
+    return { x: (r.left + r.width / 2) / stage.cssPerLogical, y: (r.top + r.height / 2) / stage.cssPerLogical };
+  };
+  /**
+   * v1.1: the HUD band (top) and the dock (bottom) float over the full-viewport canvas. Their heights become the
+   * camera insets (logical px) so the counter row scrolls clear of the HUD, and --hud-bottom places toasts under it.
+   */
+  const uiLayer = $('ui');
+  function measureHud(): void {
+    const top = hud.root.getBoundingClientRect(), dock = tabs.el.getBoundingClientRect();
+    const k = stage.cssPerLogical;
+    const hudBottom = Math.max(top.top, ...[...hud.root.children].map((c) => c.getBoundingClientRect().bottom));
+    uiLayer.style.setProperty('--hud-bottom', `${Math.round(hudBottom)}px`);
+    renderer.camera.setInsets((hudBottom + 4) / k, (stage.cssH - dock.top + 4) / k);
+  }
   const tooltip = new Tooltip($('hud').parentElement ?? document.body);   // inherits --ui-scale
   const hudExtras = new HudExtras($('hud'), () => openTab('missions'), openInvestor);
-  const rewardToast = new StarToast($('hud'), 'reward-toast');
-  const rushBanner = new RushBanner($('hud'));
+  const rewardToast = new StarToast(toastLane, 'reward-toast');
+  const rushBanner = new RushBanner(toastLane);
   // P = pause, M = mute (event.code, PRD §2.3). No Escape binding.
   addEventListener('keydown', (e) => {
     if (e.repeat || ads.blocking) return;
@@ -397,6 +425,8 @@ async function boot(): Promise<void> {
   addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
+  // the display font is inlined (data URL): wait for it (bounded) so the first canvas labels use it, not a fallback
+  try { await Promise.race([document.fonts.load('20px "BEJua"'), new Promise((r) => setTimeout(r, 400))]); } catch { /* fallback font */ }
   loader.set(85);                                          // world, renderer and every UI layer are wired up
   engine.start();                                          // rendering starts; sim runs
   sdk.loadingStop();

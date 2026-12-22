@@ -3,7 +3,6 @@
 // e2e tests can read its box. Shown only while a touch-enabled drag is active.
 import { balance } from '../data/balance';
 import type { JoystickView } from '../core/InputManager';
-import { LOGICAL_W } from '../core/Stage';
 
 export class Joystick {
   readonly el: HTMLDivElement;
@@ -20,13 +19,13 @@ export class Joystick {
     parent.appendChild(this.el);
   }
 
-  /** Called once per frame with the stage's CSS width and its offset inside the UI layer (letterboxed screens). */
-  update(v: JoystickView, cssW: number, offX = 0, offY = 0): void {
+  /** Called once per frame with CSS px per logical px and the stage's offset inside the UI layer. */
+  update(v: JoystickView, cssPerLogical: number, offX = 0, offY = 0): void {
     if (!v.visible) {
       if (this.shown) { this.el.className = 'hidden'; this.shown = false; }
       return;
     }
-    const s = cssW / LOGICAL_W, R = balance.input.joystickRadius * s;
+    const s = cssPerLogical, R = balance.input.joystickRadius * s;
     const st = this.el.style;
     st.width = st.height = `${2 * R}px`;
     st.left = `${offX + v.ox * s - R}px`;

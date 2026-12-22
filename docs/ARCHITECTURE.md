@@ -12,7 +12,7 @@ src/
   main.ts                  boot sequence (§3)
   core/
     Engine.ts              rAF loop, FixedStepper (60 Hz), interpolation alpha, pause reasons, blur/hidden suspend (bindLifecycle)
-    Stage.ts               letterboxed 16:9 stage (1280×720 logical), backing = CSS × min(DPR,2), every resize source, opaque clear
+    Stage.ts               full-viewport adaptive stage (v1.1: shorter side 640 logical px, phones zoom to ≥ 46–50 CSS px tiles), backing = CSS × min(DPR,2), every resize source, opaque clear
     FixedStepper.ts        accumulate(dtSec) -> steps; manual mode for tests (?manual=1)
     Clock.ts               interface Clock { now(): number; today(): string }  (SystemClock, FakeClock)
     Rng.ts                 mulberry32 + fork(label)
@@ -306,7 +306,10 @@ script) with `word-break: keep-all`; tabs are `nowrap`. `tests/i18n.test.ts` lin
 player-visible literals.
 
 ## 5. Rendering
-- Logical stage 1280×720 letterboxed into the container; canvas backing store = CSS size × min(DPR, 2).
+- v1.1 (D-007): the canvas fills the container at every aspect ratio (no letterbox). Logical px = world px; the shorter
+  side spans `VIEW_SHORT` (640; portrait 576) logical px, capped so a tile is ≥ 50 (portrait 46) CSS px on phones. The
+  HUD band and the dock float over the canvas; main.ts measures them into the camera insets, and the camera favours the
+  counter row (Camera.idealY). Canvas backing store = CSS size × min(DPR, 2).
 - 2.5D top-down: tiles 64 px logical, objects drawn with a vertical offset for height; sort dynamic objects by `y`.
 - Layers: (1) static cache: floor, walls, counters, decor (offscreen canvas per venue, rebuilt on resize/DPR/context
   loss); (2) dynamic: tables, stations (with upgrade tier deco), cash stacks, agents, dishes; (3) FX: particles, magnet

@@ -19,14 +19,20 @@ import { formatCash } from './format';
 import { drawHintLabel, hintAnchor } from './hintArt';
 import { HOT_DISHES } from './menuArt';
 import { Camera } from './Camera';
+import { Ambience, bakeShade, drawFloorDressing } from './ambience';
 import { atlas, spriteCustomer, spriteOwner, spriteStaff, warmJobs } from './atlas';
-import { T, shade, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
+import { T, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
 
 interface Drawable { sortY: number; sortX: number; draw(c: CanvasRenderingContext2D): void }
 
 export class Renderer {
   readonly camera = new Camera();
   readonly fx = new Juice();
+  /** v1.1 art: lighting, blueprints, surroundings, coins to the HUD, confetti. */
+  readonly amb = new Ambience();
+  /** Where coins fly to: the HUD cash icon in logical screen px (set by main), or null. */
+  cashTarget: (() => { x: number; y: number } | null) | null = null;
+  private lastCam = { x: 0, y: 0 };
   /** The onboarding arrow was drawn on the last frame (tests). */
   arrowShown = false;
   private staticCanvas: HTMLCanvasElement | null = null;
@@ -35,6 +41,7 @@ export class Renderer {
   staticBuilds = 0;
   /** The camera snaps to the player on the first frame, then follows with a dead zone. */
   private followed = false;
+  private followVenue = '';
   private warmKey = '';
 
   constructor(private stage: Stage) {}
@@ -58,10 +65,12 @@ export class Renderer {
         if (pl) { this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 10); }
         continue;
       }
+      if (e.type === 'CashCollected') { this.amb.spawnCoins(e.x * T - this.lastCam.x, e.y * T - 20 - this.lastCam.y, 6); continue; }
       if (e.type === 'PadUnlocked' && def) {
         const pad = def.layout.pads.find((x) => x.id === e.pad);
         if (pad) {
           const x = (pad.pos.x + 0.5) * T, y = (pad.pos.y + 0.5) * T;
+          this.amb.spawnConfetti(x - this.lastCam.x, y - this.lastCam.y);
           this.fx.burst('star', x, y, 12);
           this.fx.label(x, y - 50, t(`fx.unlock.${e.effect}`), '#ffe066', true);
         }
@@ -92,12 +101,15 @@ export class Renderer {
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
     const worldW = def.layout.size.w * T, worldH = def.layout.size.h * T;
+    this.camera.setView(this.stage.logicalW, this.stage.logicalH);
     this.camera.setWorld(worldW, worldH);
     const pl = world.state.player;
     const px = pl ? (world.prev.x + (pl.x - world.prev.x) * alpha) * T : 0;
     const py = pl ? (world.prev.y + (pl.y - world.prev.y) * alpha) * T : 0;
     if (pl) {
-      if (this.followed) this.camera.follow(px, py); else this.camera.centerOn(px, py);
+      if (this.followVenue !== def.id + world.viewOnly) { this.followVenue = def.id + world.viewOnly; this.followed = false; }
+      const focus = 1.55 * T;   // just above the counter row: stations and the service lane stay in view
+      if (this.followed) this.camera.track(px, py, focus, dt); else this.camera.snap(px, py, focus);
       this.followed = true;
     }
 
@@ -112,13 +124,12 @@ export class Renderer {
     atlas.pump(2, () => performance.now());
     const s = this.stage.scale;
     const camX = Math.round(this.camera.x * s) / s, camY = Math.round(this.camera.y * s) / s;
-    // backdrop bands beyond the world (camera insets, T27): dark wall colour above, street below
-    if (camY < 0) { c.fillStyle = shade(def.palette.wall, -0.35); c.fillRect(0, 0, this.camera.viewW, -camY + 1); }
-    if (camY + this.camera.viewH > worldH) { c.fillStyle = shade(def.palette.floor, -0.45); c.fillRect(0, worldH - camY - 1, this.camera.viewW, camY + this.camera.viewH - worldH + 1); }
-    if (this.staticCanvas) c.drawImage(this.staticCanvas, -camX, -camY, worldW, worldH);
-
+    this.lastCam = { x: camX, y: camY };
     c.save();
     c.translate(-camX, -camY);
+    this.amb.drawSurroundings(c, def, camX, camY, this.camera.viewW, this.camera.viewH, timeSec, s);
+    if (this.staticCanvas) c.drawImage(this.staticCanvas, 0, 0, worldW, worldH);
+    this.amb.drawBlueprints(c, world, timeSec);
     const items: Drawable[] = [];
     const labels: Drawable[] = [];
     const accent = def.palette.accent;
@@ -161,6 +172,7 @@ export class Renderer {
     if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => { spriteOwner(k, px, py, def.palette.accent2, pl.face, pl.walk); drawCarry(k, px, py, pl.carry.map((s) => stationById(s)?.icon ?? '')); } });
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
+    this.amb.drawLight(c, world, camX, camY, this.camera.viewW, this.camera.viewH, timeSec);
     // world labels (order bubbles, emotes) above every body so a table in front never hides them
     for (const it of labels) it.draw(c);
     const hint = world.state.hint;
@@ -171,6 +183,9 @@ export class Renderer {
     if (arrow) drawGuideArrow(c, arrow.x, arrow.y, px / T, py / T, timeSec);
     this.fx.draw(c, dt, px, py);
     c.restore();
+    this.amb.drawMotes(c, this.camera.viewW, this.camera.viewH, timeSec);
+    const tgt = this.cashTarget ? this.cashTarget() : null;
+    this.amb.drawScreen(c, dt, tgt ? tgt.x : null, tgt ? tgt.y : null);
   }
 
   /** Runners and cashiers: interpolated walk; runners show the dishes they carry. */
@@ -240,6 +255,8 @@ export class Renderer {
     if (!c) return;
     c.setTransform(s, 0, 0, s, 0, 0);
     drawStaticVenue(c, def);
+    drawFloorDressing(c, def);
+    bakeShade(c, def);
     this.staticCanvas = cv;
     this.staticKey = key;
     this.staticBuilds++;

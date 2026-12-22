@@ -6,7 +6,7 @@ this file wins; if this file disagrees with a CrazyGames requirement, the requir
 
 ## 0. What you are building
 **Bistro Empire — Street to Skyline**: an active-to-idle restaurant tycoon for **CrazyGames** (desktop + mobile web,
-landscape 16:9). The player walks a chef-owner around a street cart, serves food and picks up cash, unlocks build pads,
+landscape and portrait; full-viewport adaptive stage since v1.1, D-007). The player walks a chef-owner around a street cart, serves food and picks up cash, unlocks build pads,
 hires Chef / Runner / Cashier staff, removes bottlenecks, and opens 5 venues up to a skyline bistro.
 
 Read in this order before touching code:
@@ -33,7 +33,7 @@ on an OPEN item in a way the default does not cover, stop and ask.
 ```
 src/
   main.ts              boot: SDK.init -> loadingStart -> Save.load -> Offline calc -> Engine.start -> loadingStop -> gameplayStart
-  core/                Engine (FixedStepper, letterboxed 16:9 stage), InputManager, AudioManager, SaveManager, Clock, Rng, events
+  core/                Engine (FixedStepper, full-viewport adaptive stage — D-007), InputManager, AudioManager, SaveManager, Clock, Rng, events
   sdk/                 CrazyGamesAdapter (+ stub). The ONLY place that touches window.CrazyGames
   sim/                 PURE simulation: World, agents (Player, Chef, Runner, Cashier, Customer), Economy, Events (rush/critic),
                        Stars, Missions, Cards, Offline. No DOM, no window, no Date.now, no Math.random.

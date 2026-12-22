@@ -4,6 +4,8 @@ Newest first. Every entry: date, decision, why, who decided, link. OPEN items st
 
 | Date | ID | Decision | Why | By |
 |---|---|---|---|---|
+| 2026-12-22 | D-007 | v1.1 UI overhaul after QA rejection: full-viewport adaptive stage (no 16:9 letterbox; shorter side = 640 logical px, phones zoom so a tile ≥ 46–50 CSS px), new HUD band (currencies · objective card that also hosts the tutorial step · buttons), toast lane, bottom dock hidden during the first-session tutorial, bottom-sheet panels | The letterbox left a 219 px strip on portrait phones and characters were dot-sized; the tutorial card, login toast and goal line stacked over the counter on the first screen; 5 tabs were shown before the player could use any | Agent, user request "UI 다 집어 엎고 QA 통과" |
+| 2026-12-22 | D-006 | Display font Jua (SIL OFL 1.1, `art/source/`) subset to the locale glyphs and inlined as a data URL in `src/ui/font.css` (`npm run font`) | A chunky rounded display face is most of the casual-tycoon look; inlining keeps 0 extra files, no external URL and the single-file build working (~78 KB woff2) | Agent (v1.1) |
 | 2026-12-12 | D-001 | Pre-development repo created; PRD v1.1 adopts all ✅ items from PRD_ANALYSIS and the 🟡 proposals as defaults | Remove contradictions and CrazyGames QA risks before coding | Hark (prep), pending user review |
 | 2026-12-12 | D-002 | No runtime dependencies; dev deps limited to typescript, vite, esbuild, playwright | Small build (≤ 5 MB target), same toolchain as earlier games | Hark (prep) |
 | 2026-12-12 | D-003 | `Escape` not bound; pause on `P`, tabs on `1–5`/`U` | CrazyGames restricted keys; `S` conflicted with movement | Hark (prep) |

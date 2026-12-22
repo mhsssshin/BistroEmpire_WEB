@@ -16,6 +16,19 @@ Sources: [Technical](https://docs.crazygames.com/requirements/technical/) ·
 [CrazyGames App](https://docs.crazygames.com/resources/crazygames-app/) ·
 [Basic Launch Guide](https://docs.crazygames.com/resources/basic-launch-metrics/)
 
+## v1.1 resubmission (2026-12-22)
+The first QA review was declined without a recorded reason. v1.1 targets the usual rejection causes listed in the
+CrazyGames quality guidelines — an unclear goal, slow or noisy onboarding, an unpolished look — and the four Basic
+Launch KPIs (playtime, D1 retention, conversion, cover CTR):
+
+| Risk | v1.1 change | Proof |
+|---|---|---|
+| Unclear goal on the first screen | one objective card at top centre: stars + next goal; during the tutorial the 1/4…4/4 step lives in it | E02b, E34 |
+| Noisy first minute | dock hidden and login toast held back until the tutorial ends; one instruction at a time | E29, E34 |
+| "Looks unfinished" | Jua display font, SVG icons, coloured panel headers, lighting, street surroundings, blueprint ghosts of locked tables, coin flights to the HUD, confetti, characters ×1.15 | screens `t34_*`, `t26_*` |
+| Black bars / tiny world on phones | canvas fills any aspect ratio; tiles ≥ 46–50 CSS px | E00b, E15, E14 |
+| Performance | lighting baked/sprite-based, street from cached tiles: frame p95 6.6 ms | E28 |
+
 ## A. Technical
 | # | Requirement | Test | Status |
 |---|---|---|---|

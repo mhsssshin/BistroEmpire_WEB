@@ -54,6 +54,9 @@ export class StarToast {
     parent.appendChild(this.el);
   }
 
+  /** A toast is on screen: lower-priority messages (the login gift) wait for it instead of replacing it. */
+  get busy(): boolean { return this.timer !== null; }
+
   show(text: string, ms = 3000): void {
     this.el.textContent = text;
     this.el.className = 'star-toast';

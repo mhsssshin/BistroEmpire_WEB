@@ -46,7 +46,12 @@ export class InputManager {
   private dragX = 0;
   private dragY = 0;
 
-  constructor(win: InputTarget, private surface: InputSurface, mobileDevice: boolean) {
+  /**
+   * logicalPerCss: logical px per CSS px of the surface (the adaptive stage, v1.1); default = the classic 1280-wide
+   * frame, which unit tests use.
+   */
+  constructor(win: InputTarget, private surface: InputSurface, mobileDevice: boolean,
+    private logicalPerCss: ((cssW: number) => number) | null = null) {
     this.joystickEnabled = mobileDevice;
     win.addEventListener('keydown', (e) => this.onKey(e, true));
     win.addEventListener('keyup', (e) => this.onKey(e, false));
@@ -91,7 +96,7 @@ export class InputManager {
 
   private toLogical(e: PointerLike): [number, number] {
     const r = this.surface.getBoundingClientRect();
-    const s = r.width > 0 ? LOGICAL_W / r.width : 1;
+    const s = this.logicalPerCss ? this.logicalPerCss(r.width) : r.width > 0 ? LOGICAL_W / r.width : 1;
     return [((e.clientX ?? 0) - r.left) * s, ((e.clientY ?? 0) - r.top) * s];
   }
 

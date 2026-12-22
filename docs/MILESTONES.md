@@ -59,5 +59,10 @@ Status: M0–M6 done — v1.0.0 upload-ready (tag v1.0.0). Next: the user's Craz
 - [x] [T29 Store assets and listing](tasks/T29-store-assets.md) (27a458c)
 - [x] [T30 Release build and handoff](tasks/T30-release.md) (a0e423b)
 
+## M7 QA resubmission (v1.1, D-007)
+- [x] V1.1 UI + art overhaul after the first QA review was declined: adaptive full-viewport stage, HUD band + objective
+  card (tutorial step inside it), dock hidden during the tutorial, bottom-sheet panels, Jua font, lighting / street /
+  blueprint ghosts / coin flights / confetti, characters ×1.15. Tests E00b, E15, E29, E30, E34 updated to the new spec.
+
 ## Post-launch (not scheduled)
 - Season prestige "Grand Re-Opening" (OPEN Q6), menu banner experiment (OPEN Q8), cover A/B tests after Full Launch.

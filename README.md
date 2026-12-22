@@ -1,11 +1,13 @@
 # Bistro Empire — Street to Skyline
 
-> **Status: v1.0.0 — upload-ready** (M0–M6 done, see [docs/MILESTONES.md](docs/MILESTONES.md)). Next step is yours:
-> the CrazyGames portal ([Upload to CrazyGames](#upload-to-crazygames--crazygames-업로드)).
+> **Status: v1.1.0 — QA resubmission build.** After the first QA review was declined, the whole UI was rebuilt
+> (full-viewport adaptive stage, new HUD/objective card/dock, bottom-sheet panels, Jua display font) and the world art was
+> pushed further (lighting, street surroundings, blueprint ghosts, coin flights, confetti, larger characters) — see
+> [v1.1 overhaul](#v11-ui--art-overhaul--v11-ui아트-전면-개편) and D-007 in [docs/DECISIONS.md](docs/DECISIONS.md).
 >
-> **상태: v1.0.0 업로드 준비 완료.** 남은 일은 CrazyGames 개발자 포털 업로드입니다(아래 절차).
+> **상태: v1.1.0 — QA 재제출용 빌드.** 1차 QA 반려 후 UI 전면 교체와 아트 강화를 마쳤습니다. 남은 일은 포털 업로드입니다.
 
-An active-to-idle restaurant tycoon for **CrazyGames** (HTML5, desktop + mobile, landscape 16:9): start at a tiny street
+An active-to-idle restaurant tycoon for **CrazyGames** (HTML5, desktop + mobile, landscape and portrait): start at a tiny street
 cart, cook, serve and grab the cash, hire chefs, runners and cashiers, fix bottlenecks, and grow five venues up to a
 skyline bistro. TypeScript + Vite + Canvas 2D + Web Audio + CrazyGames SDK v3, no game framework.
 
@@ -42,17 +44,32 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | `npm run preview:record` + `bash scripts/encode_preview.sh landscape\|portrait …` | preview video frames and encoding (see `store_assets/listing.md`) |
 | `npm run check:assets` | cover sizes and ffprobe checks of the videos |
 
-**Build v1.0.0:** `release/bistro-empire-web-v1.0.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.7 KB unpacked,
+**Build v1.0.0:** `release/bistro-empire-web-v1.1.0.zip` — 3 files (index.html, one JS, one CSS), ≈ 293.7 KB unpacked,
 ≈ 92.6 KB zipped; no images, fonts or audio files (art drawn in code, sound synthesized). Single-file alternative:
 `release/single_ready/index.html` (293.6 KB). 196 unit tests, 46 e2e cases, 35/35 balance rows (40 seeds).
 
+## v1.1 UI + art overhaul / v1.1 UI·아트 전면 개편
+- **Screen**: the canvas fills the viewport at every aspect ratio (no 16:9 letterbox). The shorter side shows 10 tiles on
+  desktop; phones zoom so a tile is ≥ 46–50 CSS px. Portrait phones see the whole venue plus a street scene above/below.
+- **HUD**: one top band — currencies (left), an objective card (stars + next goal; during the first-session tutorial it
+  shows the 1/4…4/4 step instead), buttons (right). Toasts stack in one lane under it. The login gift toast waits until
+  the tutorial ends, so the first screen has exactly one instruction.
+- **Dock**: five icon buttons (SVG icons, red "!" when something is affordable, orange ring for the bottleneck fix);
+  hidden during the tutorial, slides in after it. Full-width thumb row on phones.
+- **Panels / modals**: colour-coded header per panel, white rows with green buy buttons, bottom sheets on portrait; ad and
+  non-ad offer buttons still share one class (same size/font/colour).
+- **Art**: Jua display font (OFL, inlined), lighting (baked vignette + flickering warm glows), rugs, blueprint ghosts of
+  tables not yet bought, dust motes, building facade with lit windows and a street with passing cars, coins that fly
+  into the HUD cash counter, confetti on every unlock, characters 15 % larger, a camera that keeps the counter in view.
+- Budgets: frame p95 6.6 ms in the 10-minute Venue 3 soak (≤ 8 ms), build ≈ 410 KB unpacked (font included).
+
 ## Upload to CrazyGames / CrazyGames 업로드
-1. `npm run release` → upload `release/bistro-empire-web-v1.0.0.zip` in the
+1. `npm run release` → upload `release/bistro-empire-web-v1.1.0.zip` in the
    [developer portal](https://developer.crazygames.com/) as an **HTML5** game (index.html is at the zip root).
    If the uploader refuses the `.zip`, `node scripts/make_single_html.mjs` (after `npm run build`) writes
-   `release/single_ready/index.html` — the same build with the CSS and JS inlined (293.6 KB, the CrazyGames SDK is the
+   `release/single_ready/index.html` — the same build with the CSS and JS inlined (412.5 KB, the CrazyGames SDK is the
    only external file) — and that single file is what you upload. Both were checked against the e2e suite
-   (42/43; E33's WebKit smoke needs a WebKit install, the build itself is unchanged).
+   (46/46 on v1.1.0, including the WebKit smoke E33 and the real-SDK local runs E20/E17b).
 2. Settings: **orientation landscape**, **mobile yes**, **Progress save: "Yes, using the Data module from the CrazyGames
    SDK"**, SDK v3, in-game purchases none, multiplayer none, languages English (+ Korean).
 3. Listing: copy title, short description, description, controls, tags and category from
@@ -87,7 +104,8 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 ## Credits / art
 All art is original and drawn in code by this project (TypeScript Canvas 2D: `src/ui/venueArt.ts`, `venueEnv.ts`,
 `agentArt.ts`, `menuArt.ts`, `wordmark.ts`; sprites baked at runtime by `atlas.ts`). Sound is synthesized at runtime
-(Web Audio). No third-party images, fonts or audio are bundled; text uses the system UI font.
+(Web Audio). No third-party images or audio are bundled. Font: **Jua** (© 2018 The Jua Project Authors, SIL Open Font License 1.1,
+`art/source/Jua-OFL.txt`), subset to the game's glyphs and inlined in `src/ui/font.css` (`npm run font`).
 
 ## Lessons carried over from earlier CrazyGames games
 Echo Heist and Chroma Frontier (same author) shipped with: a pure deterministic sim tested at 30–240 Hz, headless

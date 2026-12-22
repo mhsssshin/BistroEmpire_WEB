@@ -1,6 +1,6 @@
 # Bistro Empire: Street to Skyline — CrazyGames listing (T29)
 
-Paste these into the CrazyGames developer portal. Numbers match build v1.0.0 (5 venues, 20 dishes, 12 manager cards,
+Paste these into the CrazyGames developer portal. Numbers match build v1.1.0 (5 venues, 20 dishes, 12 manager cards,
 20 daily missions, 25 achievements, 7-day login calendar).
 
 ## Title
@@ -40,7 +40,7 @@ Tycoon, Idle, Restaurant, Cooking, Management, Simulation, Casual, Upgrade, Mobi
 Simulation (secondary: Clicker / Idle) — pick the closest available in the portal.
 
 ## Submission settings
-- Upload `release/bistro-empire-web-v1.0.0.zip` as HTML5 (index.html at the zip root, relative paths). If the uploader
+- Upload `release/bistro-empire-web-v1.1.0.zip` as HTML5 (index.html at the zip root, relative paths). If the uploader
   refuses the zip, upload `release/single_ready/index.html` instead (same build, CSS/JS inlined, 278.6 KB).
 - Orientation: landscape. Mobile: yes. Languages: English (+ Korean, chosen from `systemInfo.locale`).
 - Progress save: "Yes, using the Data module from the CrazyGames SDK".

@@ -126,21 +126,25 @@ function frame(t: number, period: number): [number, number] {
 // pre-warming (warmJobs) can never disagree on a key.
 type Role = 'chef' | 'runner' | 'cashier';
 const LOOK_COUNT = 6;
+/** v1.1: characters are drawn 15 % larger than their source art (feet anchor unchanged) so they read as heroes. */
+export const CHAR_SCALE = 1.15;
+function big(x0: number, y0: number, w: number, h: number, paint: (k: CanvasRenderingContext2D) => void) {
+  const S = CHAR_SCALE;
+  return { x0: x0 * S, y0: y0 * S, w: w * S, h: h * S, paint: (k: CanvasRenderingContext2D) => { k.scale(S, S); paint(k); } };
+}
 
 function customerJob(look: number, face: 1 | -1, f: number, seated: boolean): BakeJob {
   const qp = f < 0 ? 0 : f === 0 ? 18 : (f * 18) / FRAMES;   // phase 0 means idle to drawCustomer; a full cycle is the same pose
-  return { key: `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, x0: -22, y0: -40, w: 44, h: 66,
-    paint: (k) => drawCustomer(k, 0, 0, look, face, qp, seated) };
+  return { key: `cu|${look}|${face}|${seated ? 1 : 0}|${f}`, ...big(-22, -40, 44, 66, (k) => drawCustomer(k, 0, 0, look, face, qp, seated)) };
 }
 function staffJob(role: Role, face: 1 | -1, fw: number, fb: number, busy: boolean): BakeJob {
   // drawStaff: legs swing with sin(walk/8·π) (period 16), a busy body bobs with |sin(walk/6)| (period 6π)
   const wp = fw < 0 ? 0 : fw === 0 ? 16 : (fw * 16) / FRAMES, pb = fb < 0 ? 0 : (fb * 6 * Math.PI) / FRAMES;
-  return { key: `st|${role}|${face}|${fw}|${fb}|${busy ? 1 : 0}`, x0: -24, y0: -58, w: 48, h: 84,
-    paint: (k) => drawStaff(k, 0, 0, role, face, wp, busy, pb) };
+  return { key: `st|${role}|${face}|${fw}|${fb}|${busy ? 1 : 0}`, ...big(-24, -58, 48, 84, (k) => drawStaff(k, 0, 0, role, face, wp, busy, pb)) };
 }
 function ownerJob(accent: string, face: 1 | -1, f: number): BakeJob {
   const qp = f < 0 ? 0 : f === 0 ? 20 : (f * 20) / FRAMES;
-  return { key: `ow|${accent}|${face}|${f}`, x0: -26, y0: -60, w: 52, h: 88, paint: (k) => drawOwner(k, 0, 0, accent, face, qp) };
+  return { key: `ow|${accent}|${face}|${f}`, ...big(-26, -60, 52, 88, (k) => drawOwner(k, 0, 0, accent, face, qp)) };
 }
 function dishJob(icon: string, size: number): BakeJob {
   return { key: `di|${icon}|${size}`, x0: -16 * size, y0: -16 * size, w: 32 * size, h: 32 * size, paint: (k) => {

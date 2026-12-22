@@ -3,6 +3,7 @@
 // v1.1 §4.3 #3) shown only when the investor is ready; no countdown (hidden during the cooldown).
 import { tAria } from './i18nDom';
 import { formatDuration } from './format';
+import { ICONS } from './icons';
 
 export class HudExtras {
   private btn: HTMLButtonElement;
@@ -17,14 +18,14 @@ export class HudExtras {
     this.investor.className = 'hud-btn hud-investor hidden';
     this.investor.id = 'hud-investor';
     tAria(this.investor, 'investor.badge');
-    this.investor.textContent = '💼';
+    this.investor.innerHTML = ICONS.investor;
     this.investor.addEventListener('click', onInvestor);
     this.investor.addEventListener('pointerdown', (e) => e.stopPropagation());
     right.insertBefore(this.investor, right.firstChild);
     this.btn = document.createElement('button');
     this.btn.className = 'hud-btn hud-missions';
     tAria(this.btn, 'missions.title');
-    this.btn.innerHTML = '<span class="mis-ic">📋</span><span class="hud-badge hidden"></span>';
+    this.btn.innerHTML = `<span class="mis-ic">${ICONS.missions}</span><span class="hud-badge hidden"></span>`;
     this.badge = this.btn.querySelector('.hud-badge') as HTMLSpanElement;
     this.btn.addEventListener('click', onMissions);
     this.btn.addEventListener('pointerdown', (e) => e.stopPropagation());

@@ -1,10 +1,21 @@
-// Letterboxed 16:9 stage (AGENTS §4, ARCHITECTURE §5). Logical space is 1280×720; the frame is the largest 16:9 box
-// that fits the container, the canvas backing store is CSS size × min(DPR, 2), and every draw call happens in logical
-// units through the transform set by begin(). Size is re-checked on every known trigger and once per frame, because
-// CrazyGames iframes and mobile browsers do not always fire resize.
+// Full-viewport adaptive stage (v1.1 UI overhaul, ARCHITECTURE §5). The canvas covers the whole container at every
+// aspect ratio — no letterbox — so a phone in portrait gets a tall view instead of a 219 px strip. Logical units are
+// world pixels (64 per tile): the shorter side of the viewport always spans VIEW_SHORT logical px (portrait a little
+// more, so a tile stays thumb-sized), the longer side follows the aspect ratio. The backing store is CSS size ×
+// min(DPR, 2) and every draw call happens in logical units through the transform set by begin(). Size is re-checked on
+// every known trigger and once per frame, because CrazyGames iframes and mobile browsers do not always fire resize.
+
+/** Reference logical size of the classic 16:9 frame; the DOM still derives --ui-scale from it. */
 export const LOGICAL_W = 1280;
 export const LOGICAL_H = 720;
 export const MAX_DPR = 2;
+/** Logical px across the shorter viewport side (landscape: 10 tiles tall — characters 1.1–1.7× the old 16:9 frame). */
+export const VIEW_SHORT = 640;
+/** Portrait phones: logical px across the width (9 tiles). */
+export const VIEW_SHORT_PORTRAIT = 576;
+/** Smallest on-screen tile (CSS px): phones in landscape / portrait. */
+export const MIN_TILE_CSS = 50;
+export const MIN_TILE_CSS_PORTRAIT = 46;
 
 export class Stage {
   readonly ctx: CanvasRenderingContext2D;
@@ -13,7 +24,12 @@ export class Stage {
   dpr = 1;
   /** Backing-store pixels per logical pixel. */
   scale = 1;
-  /** CSS px between the viewport's top-left corner and the stage's, so DOM placed in the UI layer can find the stage. */
+  /** Logical size of the view (world px the camera shows). */
+  logicalW = LOGICAL_W;
+  logicalH = LOGICAL_H;
+  /** CSS px per logical px. */
+  cssPerLogical = 1;
+  /** The canvas fills the container; kept for DOM layers that used to find a letterboxed stage. */
   offsetX = 0;
   offsetY = 0;
   /** Number of layouts done (static caches rebuild when this changes). */
@@ -45,22 +61,29 @@ export class Stage {
     return true;
   }
 
+  get portrait(): boolean { return this.cssH > this.cssW; }
+
   private layout(availW: number, availH: number, dpr: number): void {
-    let w = Math.min(availW, Math.floor((availH * 16) / 9));
-    let h = Math.round((w * 9) / 16);
-    if (h > availH) { h = availH; w = Math.floor((h * 16) / 9); }
-    w = Math.max(w, 16); h = Math.max(h, 9);
+    const w = Math.max(availW, 16), h = Math.max(availH, 9);
     this.cssW = w; this.cssH = h; this.dpr = dpr;
     for (const el of [this.frameEl, this.canvas]) { el.style.width = `${w}px`; el.style.height = `${h}px`; }
-    this.offsetX = Math.round((availW - w) / 2);
-    this.offsetY = Math.round((availH - h) / 2);
+    this.offsetX = 0;
+    this.offsetY = 0;
+    // small screens zoom in further so a tile never drops under MIN_TILE_CSS px (thumb-sized characters on phones)
+    const cap = h > w ? VIEW_SHORT_PORTRAIT : VIEW_SHORT;
+    const short = Math.min(cap, (Math.min(w, h) / (h > w ? MIN_TILE_CSS_PORTRAIT : MIN_TILE_CSS)) * 64);
+    const k = Math.min(w, h) / short;                       // CSS px per logical px
+    this.cssPerLogical = k;
+    this.logicalW = w / k;
+    this.logicalH = h / k;
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
-    this.scale = this.canvas.width / LOGICAL_W;
-    // CSS var for DOM layers (HUD) that size themselves in logical units. The UI layer sits outside #frame, so the
-    // variable goes on the resize root too and both inherit it.
-    this.frameEl.style.setProperty('--ui-scale', String(w / LOGICAL_W));
-    this.root.style.setProperty('--ui-scale', String(w / LOGICAL_W));
+    this.scale = (this.canvas.width / w) * k;
+    // DOM sizes some decorations from the classic 16:9 frame; the HUD itself uses CSS clamp() on the viewport.
+    const ui = Math.min(w / LOGICAL_W, h / LOGICAL_H);
+    this.frameEl.style.setProperty('--ui-scale', String(ui));
+    this.root.style.setProperty('--ui-scale', String(ui));
+    this.root.classList.toggle('portrait', h > w);
     this.layoutVersion++;
     this.watchDpr(dpr);
   }
@@ -79,7 +102,7 @@ export class Stage {
     c.globalAlpha = 1;
     c.fillStyle = clearColor;
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    c.setTransform(this.scale, 0, 0, this.canvas.height / LOGICAL_H, 0, 0);
+    c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     return c;
   }
 }

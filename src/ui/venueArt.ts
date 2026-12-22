@@ -36,7 +36,7 @@ const WARM: Record<string, string> = {
   'night-market': 'rgba(255, 170, 80, 0.13)', 'harbor-sushi': 'rgba(255, 230, 190, 0.09)', 'skyline-bistro': 'rgba(255, 215, 140, 0.11)',
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+export const FONT = '"BEJua", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';   // v1.1: the UI's display font
 
 // ---------------------------------------------------------------- static layer
 
