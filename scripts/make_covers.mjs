@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { serve } from '../tests/serve.mjs';
 
-const OUT = 'store_assets';
+const OUT = process.env.COVER_OUT || 'store_assets';
 const COVERS = [['landscape', 'cover_landscape_1920x1080.png'], ['portrait', 'cover_portrait_800x1200.png'], ['square', 'cover_square_800x800.png']];
 
 mkdirSync(OUT, { recursive: true });
@@ -19,6 +19,7 @@ try {
   const p = await ctx.newPage();
   await p.goto(`http://127.0.0.1:${port}/index.html?test=1&manual=1&nosdk=1&seed=29`);
   await p.waitForFunction(() => window.__be && window.__be.cover, null, { timeout: 15000 });
+  await p.evaluate(() => document.fonts.load('900 64px "BEJua"'));   // the wordmark uses the inlined display font (v1.1)
   const urls = {};
   for (const [kind, file] of COVERS) {
     const url = await p.evaluate((k) => window.__be.cover(k), kind);

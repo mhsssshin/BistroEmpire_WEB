@@ -16,6 +16,10 @@ Restrictions (from the docs): no borders; no text except the game title (no "New
 logos; no copyrighted visuals; not blurry or pixelated. Guidelines: not a plain screenshot, one clear focal point, bold
 stylized font, consistent look across the three, honest about the genre (a restaurant tycoon).
 
+v1.1 (2026-12-22): the illustrated key-art covers were replaced by in-engine covers in the v1.1 game look (sharp
+scene with rugs and lamp light, dusk skyline, close-up guests, coins and confetti) so the cover matches what the player
+sees after the click.
+
 Production: the hero, food and cart come from the game's own atlas/renderer (T26) rendered at high resolution by
 `scripts/make_covers.mjs` (a cover scene entry that reuses the renderer, as done for the earlier games), then composited
 with the wordmark. Check each at 100% and at thumbnail size (≈ 300×169) before committing.
