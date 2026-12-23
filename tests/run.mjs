@@ -6,8 +6,8 @@ import { build } from 'esbuild';
 const inlineStub = {
   name: 'inline-stub',
   setup(b) {
-    b.onResolve({ filter: /\?inline$/ }, (a) => ({ path: a.path, namespace: 'inline-stub' }));
-    b.onLoad({ filter: /.*/, namespace: 'inline-stub' }, () => ({ contents: "export default '';", loader: 'js' }));
+    b.onResolve({ filter: /\?(inline|worker&inline)$/ }, (a) => ({ path: a.path, namespace: 'inline-stub' }));
+    b.onLoad({ filter: /.*/, namespace: 'inline-stub' }, (a) => ({ contents: /worker/.test(a.path) ? "export default class { postMessage() {} terminate() {} };" : "export default '';", loader: 'js' }));
   },
 };
 import { readdirSync, statSync, mkdirSync, rmSync } from 'fs';

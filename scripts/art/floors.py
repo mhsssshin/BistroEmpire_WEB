@@ -102,7 +102,7 @@ def paving(base='#c98f5a', seed=1):
     row_h = TILE * 0.8          # 5 rows a patch: big calm stones, so characters read on top
     rects, tints, hues = [], [], []
     for r in range(int(h / row_h)):
-        x = rng.uniform(0, 60)
+        x = rng.uniform(0, w)          # full-width offset: joints must not line up at the patch edge
         start = x
         while x < start + w - 1:
             sw = rng.choice([1.0, 1.3, 0.8, 1.6]) * TILE * 0.85
@@ -117,7 +117,7 @@ def paving(base='#c98f5a', seed=1):
     stones = rough_edges(stones, seed + 2, amt=0.45)
     tint = _label_fill(w, h, rects, tints)
     hue = _label_fill(w, h, rects, hues)
-    warm, cool = P.rgb(base), P.rgb('#c9a882')
+    warm, cool = P.rgb(base), P.rgb('#c8b49a')
     col = P.blank(w, h, base)
     col[:, :, :3] = P.mix(warm, cool, (hue ** 2)[:, :, None] * 0.45)
     P.apply_light(col, tint * 0.05)
@@ -152,22 +152,28 @@ def checker(seed=2):
     return P.paint(out, tiles, col[:, :, :3])
 
 
-def grid(base='#2b2d5c', seed=3):
-    """Night-market stone: big dark indigo slabs with an amber-lit sheen and wet glints."""
+def grid(base='#3d3a58', seed=3):
+    """Night-market stone: calm indigo slabs in a running bond, each with its own tone, lit by warm lantern sheen."""
     w = h = S
-    q = TILE
     g = 3.0
     rng = np.random.default_rng(seed)
-    rects = [(i * q, j * q, q, q) for i in range(PATCH) for j in range(PATCH)]
-    slabs = _wrap_rects(w, h, [(x + g, y + g, rw - 2 * g, rh - 2 * g) for x, y, rw, rh in rects], 6)
-    tint = _label_fill(w, h, rects, rng.uniform(-1, 1, len(rects)))
-    slabs = rough_edges(slabs, seed + 4, amt=0.25)
-    col = P.material(w, h, base, P.fbm(w, h, 5, 5, seed), 0.22)
-    P.apply_light(col, tint * 0.07)
-    stone_surface(col, slabs, seed + 5, pits=0.003, crack_n=6, relief=0.7)
-    glow = np.clip(P.fbm(w, h, 3, 3, seed + 6) - 0.45, 0, 1) * 1.6
-    col[:, :, :3] = col[:, :, :3] + glow[:, :, None] * np.array([70, 38, 6], np.float32) * slabs[:, :, None]
-    out = P.blank(w, h, '#14142e')
+    rects, tints = [], []
+    sw = w / 3                                  # running bond: three slabs a row (4/3 tile), rows offset by half a slab
+    for r in range(PATCH):
+        x = (r % 2) * sw / 2
+        for _ in range(3):
+            rects.append((x, r * TILE, sw, TILE)); tints.append(rng.uniform(-1, 1))
+            x += sw
+    rects = [(x % w, y, rw, rh) for x, y, rw, rh in rects]
+    slabs = _wrap_rects(w, h, [(x + g, y + g, rw - 2 * g, rh - 2 * g) for x, y, rw, rh in rects], 7)
+    tint = _label_fill(w, h, rects, np.array(tints))
+    slabs = rough_edges(slabs, seed + 4, amt=0.2)
+    col = P.material(w, h, base, P.fbm(w, h, 6, 4, seed), 0.08)
+    P.apply_light(col, tint * 0.1)
+    stone_surface(col, slabs, seed + 5, pits=0.002, crack_n=5, relief=0.65, calm=0.7)
+    sheen = np.clip(P.fbm(w, h, 2, 2, seed + 6) - 0.5, 0, 1) * 0.8   # broad, soft amber reflections
+    col[:, :, :3] = col[:, :, :3] + sheen[:, :, None] * np.array([46, 26, 6], np.float32) * slabs[:, :, None]
+    out = P.blank(w, h, '#17173a')
     return P.paint(out, slabs, col[:, :, :3])
 
 

@@ -20,9 +20,9 @@ QUALITY = 86
 
 # venue -> (floor kind, floor base, lane kind); mirrors src/ui/venueEnv.ts THEMES
 VENUES = {
-    'street-cart': ('paving', '#c98f5a', 'planks'),
+    'street-cart': ('paving', '#d6a878', 'planks'),
     'corner-diner': ('checker', None, 'chequer'),
-    'night-market': ('grid', '#2b2d5c', 'boards'),
+    'night-market': ('grid', '#3d3a58', 'boards'),
     'harbor-sushi': ('deck', '#7d8f8c', 'tatami'),
     'skyline-bistro': ('marble', '#ece8e1', 'parquet'),
 }
@@ -45,20 +45,31 @@ def parts(venue: str) -> dict[str, np.ndarray]:
     return out
 
 
+TILED = {'floor', 'lane', 'wall', 'awning', 'counter'}
+BLEED = 8   # px of padding around every frame: lossy WebP bleeds across frame edges, so the frame never touches a gutter
+
+
 def pack(items: dict[str, np.ndarray]):
-    """Shelf packing, 2 px gutters; returns (atlas, frames)."""
+    """Shelf packing with BLEED px of padding (wrapped content for tiling parts, transparent for sprites);
+    returns (atlas, frames) where frames are the inner rects."""
+    padded = {}
+    for name, im in items.items():
+        mode = 'wrap' if name in TILED else 'constant'
+        padded[name] = np.pad(im, ((BLEED, BLEED), (BLEED, BLEED), (0, 0)), mode=mode)
     x = y = shelf = 0
-    frames = {}
-    for name, im in sorted(items.items(), key=lambda kv: -kv[1].shape[0]):
+    frames, places = {}, {}
+    for name, im in sorted(padded.items(), key=lambda kv: -kv[1].shape[0]):
         h, w = im.shape[:2]
         if x + w > ATLAS_W:
-            x, y, shelf = 0, y + shelf + 2, 0
-        frames[name] = (x, y, w, h)
-        x += w + 2
+            x, y, shelf = 0, y + shelf, 0
+        places[name] = (x, y)
+        frames[name] = (x + BLEED, y + BLEED, w - 2 * BLEED, h - 2 * BLEED)
+        x += w
         shelf = max(shelf, h)
     atlas = P.blank(ATLAS_W, y + shelf)
-    for name, (fx, fy, w, h) in frames.items():
-        atlas[fy:fy + h, fx:fx + w] = items[name]
+    for name, (px0, py0) in places.items():
+        im = padded[name]
+        atlas[py0:py0 + im.shape[0], px0:px0 + im.shape[1]] = im
     return atlas, frames
 
 

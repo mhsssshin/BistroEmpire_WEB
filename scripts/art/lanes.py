@@ -8,7 +8,7 @@ LANE_TILES = 4
 W, H = TILE * LANE_TILES, TILE
 
 
-def _wood(w, h, base, seed, rects, gap=1.6, r=2.5, light=0.45):
+def _wood(w, h, base, seed, rects, gap=1.6, r=2.5, light=0.45, gap_col='#2b170c'):
     rng = np.random.default_rng(seed)
     boards = _wrap_rects(w, h, [(x + gap, y + gap, rw - 2 * gap, rh - 2 * gap) for x, y, rw, rh in rects], r)
     tint = _label_fill(w, h, rects, rng.uniform(-1, 1, len(rects)))
@@ -17,7 +17,7 @@ def _wood(w, h, base, seed, rects, gap=1.6, r=2.5, light=0.45):
     col = P.blank(w, h, base)
     P.apply_light(col, (grain - 0.5) * 0.4 + tint * 0.12 - lines * 0.28)
     P.apply_light(col, P.bevel(boards, 2.2, wrap=True) * light)
-    out = P.blank(w, h, '#2b170c')
+    out = P.blank(w, h, gap_col)
     return P.paint(out, boards, col[:, :, :3])
 
 
@@ -25,10 +25,10 @@ def planks(seed=11):
     """Light honey deck boards running toward the counter (across the lane), so the lane reads apart from the
     lengthwise counter top."""
     rects = []
-    bw = TILE / 4
-    for i in range(int(W / bw)):
+    bw = TILE / 3
+    for i in range(int(round(W / bw))):
         rects.append((i * bw, 0, bw, H))
-    im = _wood(H, W, '#c99a62', seed, [(y, x, h, w) for (x, y, w, h) in rects])   # paint lengthwise, then rotate
+    im = _wood(H, W, '#c4955f', seed, [(y, x, h, w) for (x, y, w, h) in rects], gap=0.9, light=0.25, gap_col='#6e4426')   # paint lengthwise, rotate
     return np.ascontiguousarray(np.rot90(im, 1))
 
 

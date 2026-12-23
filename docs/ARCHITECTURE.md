@@ -320,7 +320,9 @@ player-visible literals.
   clear the tab bar at the smallest sizes.
 - Tooltips (T27, `ui/Tooltip.ts`): `data-tip-key` / `data-tip` elements explain themselves on hover (300 ms) or touch
   long-press (450 ms, shown while held); HUD cash, gems, $/s, stars and every card tile have one.
-- Art (OPEN Q4 default, T26): characters and food icons come from a sprite atlas, environment and UI are drawn in code.
+- Art (OPEN Q4 default, T26; D-008): characters, food icons, tables and stations come from a sprite atlas lit by a
+  paint pass in a Web Worker (`ui/spritePaint*.ts`); the environment is painted offline (`scripts/art/`, WebP per venue,
+  `ui/envArt.ts`) with the code-drawn art as fallback; UI is DOM/CSS.
   The atlas (`ui/atlas.ts`) is baked **at runtime** from the vector source art (`agentArt`, `menuArt`, `drawOwner`) at
   the backing-store scale into 1024² pages (shelf packing, walk/bob cycles quantized to 8 frames), so sprites map 1:1
   to device pixels at DPR 1 and 2 and add no download; a scale or stage-layout change drops the pages (D-005). Each

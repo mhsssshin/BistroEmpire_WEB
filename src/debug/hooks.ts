@@ -96,7 +96,7 @@ export function installHooks(app: AppRefs): void {
     },
     /** Sprite atlas (T26): pages, sprites, draws served, backing scale; `sheet` returns page `i` as a PNG data URL. */
     atlas(sheet?: number) {
-      return { pages: atlas.pageCount, sprites: atlas.spriteCount, baked: atlas.baked, hits: atlas.hits, disabled: atlas.disabled,
+      return { pages: atlas.pageCount, sprites: atlas.spriteCount, baked: atlas.baked, hits: atlas.hits, disabled: atlas.disabled, litN: atlas.litN, litMs: Math.round(atlas.litMs), unlit: atlas.unlit,
         scale: atlas.currentScale, png: sheet === undefined ? null : atlas.pageCanvas(sheet)?.toDataURL('image/png') ?? null };
     },
     /** Venue / grid / renderer facts for layout tests (T04). */

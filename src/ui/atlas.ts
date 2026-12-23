@@ -5,6 +5,8 @@
 // Walk/bob cycles are quantized to 8 frames per cycle (a frame lasts 2 ticks at 60 Hz).
 import { drawCustomer, drawMenuIcon, drawStaff } from './agentArt';
 import { drawOwner } from './charArt';
+import { paintSprite } from './spritePaint';
+import PaintWorker from './spritePaint.worker?worker&inline';
 
 const PAGE = 1024;
 const PAD = 2;
@@ -28,6 +30,23 @@ export class SpriteAtlas {
   disabled = false;
 
   private version = -1;
+  /** Paint-pass work so far (tests): count and wall ms. */
+  litN = 0;
+  litMs = 0;
+  /** Paint pass on baked sprites (D-008); tests may switch it off to compare. */
+  lit = true;
+  private scratch: CanvasRenderingContext2D | null = null;
+
+  private scratchCtx(w: number, h: number): CanvasRenderingContext2D | null {
+    if (!this.scratch) {
+      const cv = document.createElement('canvas');
+      this.scratch = cv.getContext('2d', { willReadFrequently: true });
+      if (!this.scratch) return null;
+    }
+    const cv = this.scratch.canvas;
+    if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
+    return this.scratch;
+  }
 
   /** Called every frame: a new backing scale or stage layout (resize, DPR, restored context) drops every page. */
   setScale(s: number, layoutVersion = 0): void {
@@ -50,12 +69,74 @@ export class SpriteAtlas {
     const t0 = now();
     while (this.queue.length > 0 && now() - t0 < budgetMs) {
       const j = this.queue.shift()!;
-      if (!this.sprites.has(j.key)) this.bake(j.key, j.x0, j.y0, j.w, j.h, j.paint);
+      if (!this.sprites.has(j.key) && this.bake(j.key, j.x0, j.y0, j.w, j.h, j.paint, false) && this.lit) this.relight.push(j);
     }
+    // sprites baked on demand were drawn unlit (no frame spike): light them here, inside the same budget
+    while (this.relight.length > 0 && now() - t0 < budgetMs) this.light(this.relight.shift()!);
+  }
+
+  /** Sprites baked on first use without the paint pass, waiting for pump() to light them (D-008). */
+  private relight: BakeJob[] = [];
+  /** Sprites still waiting for their paint pass (tests). */
+  get unlit(): number { return this.relight.length; }
+
+  private worker: Worker | null | undefined;
+  private inflight = new Map<number, { key: string; gen: number; w: number; h: number }>();
+  private nextId = 1;
+  private gen = 0;
+
+  /** The paint-pass worker, or null where workers are unavailable (then the pass runs here, inside pump's budget). */
+  private paintWorker(): Worker | null {
+    if (this.worker !== undefined) return this.worker;
+    try {
+      const w: Worker = new (PaintWorker as unknown as { new(): Worker })();
+      w.onmessage = (e: MessageEvent<{ id: number; buf: ArrayBuffer }>) => this.landed(e.data.id, e.data.buf);
+      w.onerror = () => { this.worker = null; };
+      this.worker = w;
+    } catch { this.worker = null; }
+    return this.worker;
+  }
+
+  /** A lit sprite came back from the worker: put it on its page unless the atlas was reset meanwhile. */
+  private landed(id: number, buf: ArrayBuffer): void {
+    const job = this.inflight.get(id);
+    this.inflight.delete(id);
+    if (!job || job.gen !== this.gen) return;
+    const sp = this.sprites.get(job.key), g = sp ? this.pages[sp.page]?.getContext('2d') : null;
+    if (!sp || !g) return;
+    g.putImageData(new ImageData(new Uint8ClampedArray(buf), job.w, job.h), sp.sx, sp.sy);
+    this.litN++;
+  }
+
+  /** Re-render a sprite into the CPU scratch canvas and light it (worker when available; no GPU readback). */
+  private light(j: BakeJob): void {
+    const sp = this.sprites.get(j.key), page = sp ? this.pages[sp.page] : undefined;
+    if (!sp || !page) return;
+    const k = this.scratchCtx(sp.sw, sp.sh), g = page.getContext('2d');
+    if (!k || !g) return;
+    const s = this.scale;
+    k.setTransform(1, 0, 0, 1, 0, 0);
+    k.clearRect(0, 0, sp.sw, sp.sh);
+    k.setTransform(s, 0, 0, s, PAD - j.x0 * s, PAD - j.y0 * s);
+    j.paint(k);
+    k.setTransform(1, 0, 0, 1, 0, 0);
+    const t0 = performance.now();
+    const img = k.getImageData(0, 0, sp.sw, sp.sh);
+    const wk = this.paintWorker();
+    if (wk) {
+      const id = this.nextId++;
+      this.inflight.set(id, { key: j.key, gen: this.gen, w: sp.sw, h: sp.sh });
+      wk.postMessage({ id, w: sp.sw, h: sp.sh, s, buf: img.data.buffer }, [img.data.buffer]);
+    } else {
+      paintSprite(img, s);
+      g.putImageData(img, sp.sx, sp.sy);
+      this.litN++;
+    }
+    this.litMs += performance.now() - t0;
   }
 
   reset(): void {
-    this.pages = []; this.sprites.clear(); this.queue = [];
+    this.pages = []; this.sprites.clear(); this.queue = []; this.relight = []; this.gen++; this.inflight.clear();
     this.shelfX = 0; this.shelfY = 0; this.shelfH = 0; this.baked = 0;
   }
 
@@ -73,7 +154,10 @@ export class SpriteAtlas {
     paint: (k: CanvasRenderingContext2D) => void): void {
     const s = this.scale;
     let sp = this.sprites.get(key);
-    if (!sp && !this.disabled && s > 0) sp = this.bake(key, x0, y0, w, h, paint) ?? undefined;
+    if (!sp && !this.disabled && s > 0) {
+      sp = this.bake(key, x0, y0, w, h, paint, false) ?? undefined;
+      if (sp && this.lit) this.relight.push({ key, x0, y0, w, h, paint });
+    }
     const page = sp ? this.pages[sp.page] : undefined;
     if (!sp || !page) {   // fallback: vector draw
       c.save(); c.translate(wx, wy); paint(c); c.restore();
@@ -85,7 +169,8 @@ export class SpriteAtlas {
     c.drawImage(page, sp.sx, sp.sy, sp.sw, sp.sh, dx, dy, sp.sw / s, sp.sh / s);
   }
 
-  private bake(key: string, x0: number, y0: number, w: number, h: number, paint: (k: CanvasRenderingContext2D) => void): Sprite | null {
+  private bake(key: string, x0: number, y0: number, w: number, h: number, paint: (k: CanvasRenderingContext2D) => void,
+    lit = this.lit): Sprite | null {
     const s = this.scale;
     const sw = Math.ceil(w * s) + PAD * 2, sh = Math.ceil(h * s) + PAD * 2;
     if (sw > PAGE || sh > PAGE) return null;
@@ -100,11 +185,31 @@ export class SpriteAtlas {
     const pi = this.pages.length - 1;
     const g = this.pages[pi]!.getContext('2d')!;
     const sx = this.shelfX, sy = this.shelfY;
-    g.save();
-    g.beginPath(); g.rect(sx, sy, sw, sh); g.clip();
-    g.setTransform(s, 0, 0, s, sx + PAD - x0 * s, sy + PAD - y0 * s);
-    paint(g);
-    g.restore();
+    // draw into a CPU-readable scratch canvas, run the paint pass (D-008), then copy onto the page
+    const k = this.scratchCtx(sw, sh);
+    if (k) {
+      k.setTransform(1, 0, 0, 1, 0, 0);
+      k.clearRect(0, 0, sw, sh);
+      k.setTransform(s, 0, 0, s, PAD - x0 * s, PAD - y0 * s);
+      paint(k);
+      k.setTransform(1, 0, 0, 1, 0, 0);
+      if (lit) {
+        const t0 = performance.now();
+        const img = k.getImageData(0, 0, sw, sh);
+        paintSprite(img, s);
+        g.putImageData(img, sx, sy);
+        this.litN++; this.litMs += performance.now() - t0;
+      } else {
+        g.clearRect(sx, sy, sw, sh);
+        g.drawImage(k.canvas, 0, 0, sw, sh, sx, sy, sw, sh);
+      }   // replaces the slot's pixels outright (sprites never overlap)
+    } else {
+      g.save();
+      g.beginPath(); g.rect(sx, sy, sw, sh); g.clip();
+      g.setTransform(s, 0, 0, s, sx + PAD - x0 * s, sy + PAD - y0 * s);
+      paint(g);
+      g.restore();
+    }
     this.shelfX += sw; this.shelfH = Math.max(this.shelfH, sh);
     const sp: Sprite = { page: pi, sx, sy, sw, sh, x0, y0, w, h };
     this.sprites.set(key, sp);
@@ -126,8 +231,8 @@ function frame(t: number, period: number): [number, number] {
 // pre-warming (warmJobs) can never disagree on a key.
 type Role = 'chef' | 'runner' | 'cashier';
 const LOOK_COUNT = 6;
-/** v1.1: characters are drawn 15 % larger than their source art (feet anchor unchanged) so they read as heroes. */
-export const CHAR_SCALE = 1.15;
+/** v1.1: characters are drawn 25 % larger than their source art (feet anchor unchanged) so they read as heroes. */
+export const CHAR_SCALE = 1.25;
 function big(x0: number, y0: number, w: number, h: number, paint: (k: CanvasRenderingContext2D) => void) {
   const S = CHAR_SCALE;
   return { x0: x0 * S, y0: y0 * S, w: w * S, h: h * S, paint: (k: CanvasRenderingContext2D) => { k.scale(S, S); paint(k); } };

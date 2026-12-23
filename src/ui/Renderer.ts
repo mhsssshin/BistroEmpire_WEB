@@ -119,6 +119,8 @@ export class Renderer {
     // pre-bake this venue's poses and dishes in the first frames (≤ 2 ms a frame) instead of on first use
     const warm = `${def.id}|${this.stage.scale}|${this.stage.layoutVersion}`;
     if (warm !== this.warmKey) {
+      // a new venue starts a fresh atlas: the last venue's dishes, stations and tables would only hold pages (D-008)
+      if (this.warmKey && !this.warmKey.startsWith(def.id + '|')) atlas.reset();
       this.warmKey = warm;
       atlas.prewarm(warmJobs(def.palette.accent2, def.stations.map((id) => stationById(id)?.icon ?? '').filter(Boolean)));
     }

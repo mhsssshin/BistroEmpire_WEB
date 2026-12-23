@@ -139,7 +139,11 @@ def rect_mask(w: int, h: int, x: float, y: float, rw: float, rh: float) -> np.nd
 def bevel(mask: np.ndarray, radius: float, light=(-0.6, -0.8), wrap: bool = False) -> np.ndarray:
     """Pillow-shaped relief of a mask: -1 (shadow side) .. +1 (lit side), light from the top-left by default."""
     hgt = blur(mask, radius, wrap)
-    gy, gx = np.gradient(hgt)
+    if wrap:   # central differences that wrap, so tiles have no seam column/row at their borders
+        gx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.5
+        gy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5
+    else:
+        gy, gx = np.gradient(hgt)
     n = np.sqrt(gx * gx + gy * gy) + 1e-6
     k = (gx * light[0] + gy * light[1]) / n
     edge = np.clip(n * radius * 2.2, 0, 1)

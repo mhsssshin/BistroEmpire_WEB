@@ -135,14 +135,41 @@ function drawDecor(c: CanvasRenderingContext2D, kind: DecorKind, x: number, y: n
 // ---------------------------------------------------------------- dynamic objects
 
 export function drawStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string, tier = 0): void {
+  // through the sprite atlas (D-008 paint pass); one sprite per icon × locked/unlocked × tier × accent
+  const on = level > 0 ? 1 : 0;
+  atlas.draw(c, `sn|${icon}|${on}|${tier}|${accent}`, x * T, y * T, -2, -20, T + 4, 70,
+    (k) => paintStation(k, icon, on, 0, 0, accent, tier));
+}
+
+function paintStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string, tier = 0): void {
   const px = x * T, py = y * T;
   if (level <= 0) {
-    // covered slot waiting for its pad
-    c.fillStyle = '#9a8f84'; rr(c, px + 6, py + 2, T - 12, 42, 8); c.fill();
-    c.fillStyle = '#857a70'; c.fillRect(px + 6, py + 30, T - 12, 14);
-    c.fillStyle = '#4a433d'; rr(c, px + 24, py + 12, 16, 14, 3); c.fill();
-    c.strokeStyle = '#4a433d'; c.lineWidth = 3;
-    c.beginPath(); c.arc(px + 32, py + 12, 6, Math.PI, 0); c.stroke();
+    // covered slot waiting for its pad: a striped canvas tarp over the appliance, tied with rope, with a lock tag
+    c.fillStyle = 'rgba(40, 20, 10, 0.25)'; c.beginPath(); c.ellipse(px + T / 2, py + 44, 28, 6, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.moveTo(px + 6, py + 44);
+    c.quadraticCurveTo(px + 2, py + 10, px + 12, py - 2);
+    c.quadraticCurveTo(px + T / 2, py - 10, px + T - 12, py - 2);
+    c.quadraticCurveTo(px + T - 2, py + 10, px + T - 6, py + 44);
+    for (let k = 0; k < 4; k++) {   // scalloped hem
+      const x1 = px + T - 6 - (k + 1) * ((T - 12) / 4);
+      c.quadraticCurveTo(x1 + (T - 12) / 8, py + 49, x1, py + 44);
+    }
+    c.closePath();
+    c.fillStyle = '#efe2c8'; c.fill();
+    c.save(); c.clip();
+    c.fillStyle = 'rgba(217, 87, 43, 0.75)';
+    for (let k = -1; k < 4; k++) c.fillRect(px + 8 + k * 14, py - 12, 6, 64);
+    c.fillStyle = 'rgba(90, 50, 25, 0.18)';   // folds
+    for (const fx of [18, 34, 48]) { c.beginPath(); c.ellipse(px + fx, py + 26, 3, 20, 0.12, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+    c.strokeStyle = '#8a5a2b'; c.lineWidth = 3;   // rope
+    c.beginPath(); c.moveTo(px + 5, py + 22); c.quadraticCurveTo(px + T / 2, py + 28, px + T - 5, py + 22); c.stroke();
+    c.fillStyle = '#e0b04a'; rr(c, px + T / 2 - 9, py + 18, 18, 16, 4); c.fill();   // brass lock
+    c.strokeStyle = '#e0b04a'; c.lineWidth = 3;
+    c.beginPath(); c.arc(px + T / 2, py + 18, 6, Math.PI, 0); c.stroke();
+    c.fillStyle = '#6b4518'; c.beginPath(); c.arc(px + T / 2, py + 25, 2.4, 0, Math.PI * 2); c.fill();
+    c.fillRect(px + T / 2 - 1, py + 25, 2, 5);
     return;
   }
   // appliance body
