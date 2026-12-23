@@ -102,9 +102,11 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
 
 ## Credits / art
-Characters, dishes, tables and stations are rendered from **Kenney** 3D asset packs — Mini Characters, Food Kit and
-Furniture Kit by Kenney (www.kenney.nl), **CC0 1.0** (sources and License.txt in `art-src/kenney/`; rendered by
-`scripts/art/build_sprites.py` in Blender, D-009). Floors, walls and props are painted by `scripts/art/` (D-008); UI and
+Characters, dishes, tables and stations are rendered from CC0 1.0 3D asset packs (D-010): **KayKit Adventurers** and
+**KayKit Restaurant Bits** by Kay Lousberg (www.kaylousberg.com), **Tiny Treats Charming Kitchen** and **Tiny Treats
+Baked Goods** by Isa Lousberg (tinytreats.itch.io), and the **Food Kit** by Kenney (www.kenney.nl). Sources and their
+licence files are in `art-src/kaykit/`, `art-src/tinytreats/` and `art-src/kenney/`; they are rendered by
+`scripts/art/build_sprites.py` in Blender (D-009). Floors, walls and props are painted by `scripts/art/` (D-008); UI and
 fallback art are drawn in code (`src/ui/*Art.ts`). Sound is synthesized at runtime (Web Audio). Font: **Jua** (© 2018 The Jua Project Authors, SIL Open Font License 1.1,
 `art/source/Jua-OFL.txt`), subset to the game's glyphs and inlined in `src/ui/font.css` (`npm run font`).
 

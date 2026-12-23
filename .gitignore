@@ -19,3 +19,4 @@ frames/
 tests/.cache/
 __pycache__/
 art-src/.render/
+art-src/.tools/

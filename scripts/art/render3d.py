@@ -67,7 +67,7 @@ def srgb(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-def fix_materials(mats, tint=None):
+def fix_materials(mats, tint=None, hsv=None):
     """Kenney GLBs leave the colormap's alpha unwired: wire it (hidden helper texels vanish) and optionally tint."""
     for m in mats:
         nt = m.node_tree
@@ -90,6 +90,13 @@ def fix_materials(mats, tint=None):
                 nt.links.new(tex.outputs['Color'], mix.inputs[6])
                 mix.inputs[7].default_value = (*srgb(tint), 1)
                 nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+            if hsv:   # (hue shift, saturation, value): recolours the palette, greys stay grey
+                hn = nt.nodes.new('ShaderNodeHueSaturation')
+                hn.inputs['Hue'].default_value = 0.5 + hsv[0]
+                hn.inputs['Saturation'].default_value = hsv[1]
+                hn.inputs['Value'].default_value = hsv[2]
+                nt.links.new(tex.outputs['Color'], hn.inputs['Color'])
+                nt.links.new(hn.outputs['Color'], bsdf.inputs['Base Color'])
         m.surface_render_method = 'DITHERED'
 
 
@@ -97,11 +104,12 @@ def import_part(sc, holder, p):
     before_o, before_m = set(bpy.data.objects), set(bpy.data.materials)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, p['file']))
     new = [o for o in bpy.data.objects if o not in before_o]
+    hide = p.get('hide', [])
     for o in list(new):
-        if o.name.startswith('Icosphere'):
+        if o.name.startswith('Icosphere') or (o.type == 'MESH' and any(o.name.startswith(h) for h in hide)):
             new.remove(o)
             bpy.data.objects.remove(o)
-    fix_materials([m for m in bpy.data.materials if m not in before_m], p.get('tint'))
+    fix_materials([m for m in bpy.data.materials if m not in before_m], p.get('tint'), p.get('hsv'))
     if p.get('char'):
         for o in new:   # helper islands beyond the hands (hidden by the pack's own engine)
             if o.type == 'MESH' and o.name.startswith('body'):
@@ -141,8 +149,18 @@ def attach(obj, arm, bone):
     obj.matrix_world = mw
 
 
+def mesh_box(objs, word):
+    ms = [o for o in objs if o.type == 'MESH' and word in o.name.lower()]
+    pts = [o.matrix_world @ Vector(c) for o in ms for c in o.bound_box]
+    return Vector([min(q[i] for q in pts) for i in range(3)]), Vector([max(q[i] for q in pts) for i in range(3)])
+
+
+def bone_named(arm, word):
+    return next(b.name for b in arm.data.bones if word in b.name.lower())
+
+
 def head_top(objs):
-    hm = next(o for o in objs if o.type == 'MESH' and o.name.startswith('head'))
+    hm = next(o for o in objs if o.type == 'MESH' and 'head' in o.name.lower())
     pts = [hm.matrix_world @ Vector(c) for c in hm.bound_box]
     return (Vector(((min(q.x for q in pts) + max(q.x for q in pts)) / 2, (min(q.y for q in pts) + max(q.y for q in pts)) / 2,
                     max(q.z for q in pts))), max(q.x for q in pts) - min(q.x for q in pts))
@@ -155,13 +173,16 @@ def add_accessories(sc, objs, acc):
     arm.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     top, hw = head_top(objs)
+    hb = bone_named(arm, 'head')
+    tb = next((b.name for b in arm.data.bones if b.name.lower() in ('torso', 'chest', 'spine', 'body')), None) or bone_named(arm, 'spine')
+    bmn, bmx = mesh_box(objs, 'body')
     for a in acc:
         kind = a['kind']
         col = srgb(a.get('color', '#ffffff'))
         if kind == 'chef-hat':
-            tall = a.get('tall', 0.07)
+            tall = a.get('tall', 0.23) * hw   # in head widths
             bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=hw * 0.36, depth=tall,
-                                                location=(top.x, top.y, top.z + tall / 2 - 0.012))
+                                                location=(top.x, top.y, top.z + tall / 2 - hw * 0.04))
             band = bpy.context.object
             band.data.materials.append(mat_flat('hat', col, 0.8))
             bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=hw * 0.46,
@@ -171,10 +192,10 @@ def add_accessories(sc, objs, acc):
             puff.data.materials.append(mat_flat('hat', col, 0.8))
             bpy.ops.object.shade_smooth()
             for o in (band, puff):
-                attach(o, arm, 'head')
+                attach(o, arm, hb)
             if a.get('band'):
-                bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=hw * 0.365, depth=0.014,
-                                                    location=(top.x, top.y, top.z + 0.008))
+                bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=hw * 0.365, depth=hw * 0.05,
+                                                    location=(top.x, top.y, top.z + hw * 0.03))
                 b2 = bpy.context.object
                 b2.data.materials.append(mat_flat('band', srgb(a['band']), 0.4))
                 attach(b2, arm, 'head')
@@ -188,18 +209,26 @@ def add_accessories(sc, objs, acc):
             brim.scale = (hw * 0.8, hw * 0.3, 0.016)
             brim.data.materials.append(mat_flat('cap', tuple(c * 0.85 for c in col), 0.7))
             for o in (cap, brim):
-                attach(o, arm, 'head')
+                attach(o, arm, hb)
         elif kind == 'apron':
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.089, 0.235))
+            bw, bh = bmx.x - bmn.x, bmx.z - bmn.z
+            bd = bmx.y - bmn.y
+            cy = (bmn.y + bmx.y) / 2
+            # a waist apron wrapped round the body (a flat panel reads as a held card on these chibi bodies)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=1, depth=bh * 0.5,
+                                                location=(0, cy, bmn.z + bh * 0.25))
             ap = bpy.context.object
-            ap.scale = (0.19, 0.008, 0.15)
+            ap.scale = (bw * 0.47, bd * 0.54, 1)
+            bv = ap.modifiers.new('bv', 'BEVEL')
+            bv.width = bh * 0.03
+            bv.segments = 3
             ap.data.materials.append(mat_flat('apron', col, 0.75))
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.091, 0.205))
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, bmn.y - bd * 0.02, bmn.z + bh * 0.2))
             pk = bpy.context.object   # pocket stripe
-            pk.scale = (0.12, 0.006, 0.03)
+            pk.scale = (bw * 0.4, bd * 0.08, bh * 0.1)
             pk.data.materials.append(mat_flat('pocket', tuple(min(1, c * 0.75) for c in col), 0.75))
             for o in (ap, pk):
-                attach(o, arm, 'torso')
+                attach(o, arm, tb)
     arm.data.pose_position = 'POSE'
 
 
@@ -207,7 +236,7 @@ def set_action(objs, name):
     arm = next((o for o in objs if o.type == 'ARMATURE'), None)
     if not arm:
         return None
-    act = next((x for x in bpy.data.actions if x.name.split('_')[0] == name), None)
+    act = next((x for x in bpy.data.actions if x.name == name or x.name.rsplit('_', 1)[0] == name), None)   # importer adds _<armature>
     if not act:
         raise SystemExit(f'no action {name}')
     arm.animation_data_create()

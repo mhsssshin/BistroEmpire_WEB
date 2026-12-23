@@ -138,7 +138,7 @@ function drawDecor(c: CanvasRenderingContext2D, kind: DecorKind, x: number, y: n
 export function drawStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string, tier = 0): void {
   // through the sprite atlas (D-008 paint pass); one sprite per icon × locked/unlocked × tier × accent
   const on = level > 0 ? 1 : 0;
-  if (on && draw3d(c, `station-${icon}.still.0`, x * T + T / 2, y * T + 58, false, 0.82)) {   // D-009: rendered counter + dish
+  if (on && draw3d(c, `station-${icon}.still.0`, x * T + T / 2, y * T + 58, false, 0.92)) {   // D-009: rendered counter + dish
     if (tier > 0) drawTierStars(c, x * T, y * T, tier);
     return;
   }
