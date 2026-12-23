@@ -24,8 +24,9 @@ let out = html
   .replace(js[0][0], () => `<script type="module">\n${jsBody}\n</script>`)
   .replace(css[0][0], () => `<style>\n${cssBody}\n</style>`);
 
-// no relative asset references may survive (a lone absolute SDK URL is the only external file)
-const leftovers = [...out.matchAll(/(?:src|href)="(?!https:\/\/sdk\.crazygames\.com|data:|#)([^"]*)"/g)].map((m) => m[1]);
+// no relative asset references may survive (a lone absolute SDK URL is the only external file); `${…}` values are
+// template expressions in code (Vite's preload helper builds a querySelector string), not references
+const leftovers = [...out.matchAll(/(?:src|href)="(?!https:\/\/sdk\.crazygames\.com|data:|#|\$\{)([^"]*)"/g)].map((m) => m[1]);
 if (leftovers.length) throw new Error(`relative references left in the bundle: ${leftovers.join(', ')}`);
 
 mkdirSync('release/single_ready', { recursive: true });
