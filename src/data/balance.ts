@@ -4,12 +4,10 @@ export const balance = {
   fixedHz: 60,
   tilePx: 64,
   growth: { stationCost: 1.15, pricePerLevel: 0.25, milestoneMult: 2 },
-  player: {
-    speed: 4.0,             // tiles/s (tune)
-    radius: 0.3,            // half-size of the body square in tiles, for wall collision (tune)
-    carryCap: 3,            // dishes (tune)
-    interactRadius: 1.25,   // tiles (tune)
-    padDrainPerSec: 0.6,    // fraction of the pad price drained per second while standing on it (tune)
+  /** Walking agents (PRD v2: crew and customers; there is no player character). */
+  agent: {
+    radius: 0.3,            // half-size of the body square in tiles, for wall collision checks (tune)
+    serveRadius: 1.25,      // a runner hands a dish over within this many tiles of the customer (tune)
   },
   /** Customers (T06, all tune). Spawn numbers per venue live in VenueDef.spawn. */
   customer: {
@@ -38,6 +36,15 @@ export const balance = {
     /** Staff-only income window for offline/royalty (autoIncomePerSec, T11). */
     autoIncomeWindowSec: 60,
   },
+  /** PRD v2 §2: a table's CashStack banks itself after this long when no Cashier is hired (tune). */
+  table: { autoClearSec: 5 },
+  /** PRD v2 §2: every spot starts with this crew for free (the owner cooks inside the truck). */
+  startCrew: { runner: 1 },
+  /** PRD v2 §3 police raid (all tune). */
+  police: {
+    firstAfterSec: 150, everyMinSec: 120, everyMaxSec: 240, warnSec: 6, awaySec: 6, bustedSec: 12,
+    fineShare: 0.10, fineCapSec: 120,
+  },
   goldenStarPer: 0.10,
   /** One Golden Star per venue star: 5 venues × 5 stars (PRD v1.1 §3.2 G3). */
   goldenStarMax: 25,
@@ -51,8 +58,8 @@ export const balance = {
   crate: { adCooldownSec: 7200, freeEverySec: 14400, gemCost: 30 },
   michelin: { stepMult: 0.10, costs: [100, 200, 400, 800, 1600] },
   ads: { noRewardedBeforeSec: 120, noMidgameBeforeSec: 180, noMidgameAfterRewardedSec: 30, guardTimeoutSec: 60 },
-  /** Onboarding arrows: grill → table → cash → first pad (PRD §2.2). Steps 1–3 are fixed, the rest are pads. */
-  tutorial: { arrowSteps: 4, fixedSteps: 3 },
+  /** Onboarding (PRD v2): one guided step — tap the first table pad. */
+  tutorial: { arrowSteps: 1, fixedSteps: 0 },
   perf: { maxParticles: 300 },
 } as const;
 

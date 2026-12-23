@@ -6,7 +6,7 @@ import type { Vec2, VenueLayout } from '../src/data/types';
 
 const layout = (map: string[], version = 1): VenueLayout => ({
   version, size: { w: map[0]?.length ?? 0, h: map.length }, map, playerSpawn: { x: 1, y: 1 }, door: { x: 1, y: 1 },
-  register: { x: 0, y: 0 }, stationSlots: {}, tables: [], queue: [], pads: [], decor: [],
+  register: { x: 0, y: 0 }, stationSlots: {}, tables: [], queue: [], pads: [], decor: [], pickup: [],
 });
 const isContiguous = (p: readonly Vec2[]) => p.every((c, i) => i === 0 || (Math.abs(c.x - (p[i - 1] as Vec2).x) <= 1 && Math.abs(c.y - (p[i - 1] as Vec2).y) <= 1));
 
@@ -65,7 +65,7 @@ test('grid: path cache hits until walkability changes; a new layout version star
   assert(v2.version !== g.version && v2.version >= 2000, 'layout version not part of the grid version');
 });
 
-test('venue 1: A* reaches every table and every station from the door; player spawn reaches the register', () => {
+test('venue 1: A* reaches every table, station, queue slot and pick-up spot from the door; the lane reaches the window', () => {
   const w = new World(1);
   w.loadVenue(VENUE_1);
   const g = w.grid!;
@@ -80,7 +80,8 @@ test('venue 1: A* reaches every table and every station from the door; player sp
     assert(!g.walkable(slot.pos.x, slot.pos.y), `station ${id} is walkable`);
     assert(g.findPathToAdjacent(door, slot.pos) !== null, `door → station ${id}`);
   }
-  assert(g.findPathToAdjacent(VENUE_1.layout.playerSpawn, VENUE_1.layout.register) !== null, 'spawn → register');
+  assert(g.findPathToAdjacent(VENUE_1.layout.playerSpawn, VENUE_1.layout.register) !== null, 'service lane → window');
+  for (const q of [...VENUE_1.layout.queue, ...VENUE_1.layout.pickup]) assert(g.findPath(door, q) !== null, `door → ${q.x},${q.y}`);
   // with every table unlocked the venue is still fully connected
   for (const t of VENUE_1.layout.tables) g.setBlocked(t.pos.x, t.pos.y, true);
   for (const t of VENUE_1.layout.tables) assert(g.findPathToAdjacent(door, t.pos) !== null, `all tables placed: ${t.id}`);
@@ -93,8 +94,9 @@ test('world: loadVenue — first station level 1, initial tables, table tiles bl
   const v = w.state.venue!;
   deepEq(Object.values(v.stationLevels), [1, 0, 0, 0]);
   deepEq(v.tables.filter((t) => t.unlocked).map((t) => t.id), ['v1-t1']);
-  eq(w.grid!.walkable(4, 6), false, 'table 1 tile walkable');
-  eq(w.grid!.walkable(8, 6), true, 'locked table 2 tile blocked');
+  const tpos = (id: string) => VENUE_1.layout.tables.find((t) => t.id === id)!.pos;
+  eq(w.grid!.walkable(tpos('v1-t1').x, tpos('v1-t1').y), false, 'table 1 tile walkable');
+  eq(w.grid!.walkable(tpos('v1-t2').x, tpos('v1-t2').y), true, 'locked table 2 tile blocked');
   deepEq(w.availablePads().map((p) => p.id), ['v1-pad-table-2']);
   v.padsDone.push('v1-pad-table-2');
   deepEq(w.availablePads().map((p) => p.id), ['v1-pad-table-3', 'v1-pad-chef-1']);

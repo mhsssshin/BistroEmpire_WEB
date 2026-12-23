@@ -1,5 +1,6 @@
-// T25 determinism suite (TEST_PLAN §2): a recorded 3-minute Venue 1 session (the good bot's moves *and* purchases)
-// and a 2-minute Venue 5 session (full staff, every station, a Lunch Rush) replay through the real Engine with
+// T25 determinism suite (TEST_PLAN §2; PRD v2: input is commands only): a recorded 3-minute Venue 1 session (the good
+// bot's pad taps, purchases and FLEE! taps) and a 2-minute Venue 5 session (full staff, every station, a Lunch Rush,
+// a police raid) replay through the real Engine with
 // identical per-tick hashes at 30/60/144/165/240 Hz, seeded 50–200 Hz jitter and a 0.3 s hitch. Commands are logged
 // with the tick they ran before, like the UI's World.execute between ticks.
 import { test, eq, assert } from './harness';
@@ -11,7 +12,7 @@ import { venueById } from '../src/data/venues';
 import type { VenueDef, VenueId } from '../src/data/types';
 
 const venue = (id: VenueId): VenueDef => { const d = venueById(id); if (!d) throw new Error(id); return d; };
-import { makeIntent, NO_INTENT, type MoveIntent } from '../src/sim/input';
+import { NO_INTENT, type MoveIntent } from '../src/sim/input';
 import type { Command } from '../src/sim/commands';
 import { World } from '../src/sim/World';
 import { Bot } from './balance/bots';
@@ -68,7 +69,7 @@ function check(name: string, r: Recording, sec: number): void {
   }
 }
 
-test('determinism: Venue 1, 3 min of the good bot (moves + purchases) replays identically at 30–240 Hz, jitter, hitch', () => {
+test('determinism: Venue 1, 3 min of the good bot (pad taps + purchases) replays identically at 30–240 Hz, jitter, hitch', () => {
   const setup = () => { const w = new World(31); w.loadVenue(venue('street-cart')); return w; };
   const bot = new Bot('good');
   const r = record(setup, 3 * 60 * 60, (w) => bot.step(w));
@@ -77,7 +78,7 @@ test('determinism: Venue 1, 3 min of the good bot (moves + purchases) replays id
   check('V1', r, 180);
 });
 
-test('determinism: Venue 5 with full staff and a Lunch Rush, 2 min of scripted moves, replays identically', () => {
+test('determinism: Venue 5 with full staff, a Lunch Rush and a police raid, 2 min of scripted taps, replays identically', () => {
   const def = venue('skyline-bistro');
   const setup = () => {
     const vs = newVenueSave();
@@ -90,16 +91,26 @@ test('determinism: Venue 5 with full staff and a Lunch Rush, 2 min of scripted m
     w.state.tutorial.done = true;
     const rush = w.state.rush;
     rush.kind = 'lunch-rush'; rush.endsAt = 30 * 60; rush.nextAt = 180 * 60;
+    w.state.police.nextIn = 40 * 60;          // a raid lands inside the recording
+    w.state.cash = 1e12;                      // every scripted purchase goes through
     return w;
   };
   const rng = new Rng(5);
-  let it = NO_INTENT;
   const r = record(setup, 2 * 60 * 60, (w) => {
-    if (w.tickCount % 30 === 0) { const a = rng.next() * Math.PI * 2; it = rng.chance(0.2) ? NO_INTENT : makeIntent(Math.cos(a), Math.sin(a)); }
-    return it;
+    if (w.tickCount % 90 === 0) {
+      w.execute({ kind: 'buyStation', station: def.stations[Math.floor(rng.next() * def.stations.length)]!, mode: 'x1' });
+    }
+    if (w.state.police.phase === 'warning' && rng.chance(0.02)) w.execute({ kind: 'flee' });
+    return NO_INTENT;
   });
   const w = setup();
-  for (let i = 0; i < r.intents.length; i++) { w.tick(r.intents[i]!); w.drainEvents(); }
+  let raided = false;
+  for (let i = 0; i < r.intents.length; i++) {
+    for (const c of r.cmds.get(i) ?? []) w.execute(c);
+    w.tick(r.intents[i]!);
+    if (w.drainEvents().some((e) => e.type === 'PoliceWarning')) raided = true;
+  }
   assert(w.state.stats.served > 20, `busy venue: served ${w.state.stats.served}`);
+  assert(raided, 'the police raid never happened');
   check('V5', r, 120);
 });

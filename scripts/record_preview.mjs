@@ -13,18 +13,13 @@ const OUT = process.argv[2] || 'tests/.tmp/preview';
 const ONLY = process.argv.slice(3);
 const W = 1920, H = 1080;
 
-/** Page-side autopilot target (tiles): cash on a table first, then serving a carried dish, then pads/grill (Venue 1). */
-const TARGET = () => {
-  const be = window.__be, pl = be.player(), cu = be.customers(), k = be.kitchen(), v = be.venue(), pr = be.progress();
-  const pos = Object.fromEntries(v.tablePos.map((t) => [t.id, t]));
-  const near = (list) => list.sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y))[0];
-  const cash = near(cu.tables.filter((t) => t.cash > 0 && pos[t.id]).map((t) => ({ x: pos[t.id].x + 0.5, y: pos[t.id].y - 0.4 })));
-  if (cash) return { px: pl.x, py: pl.y, tx: cash.x, ty: cash.y };
-  if (v.id === 'street-cart' && !pr.padsDone.includes('v1-pad-table-2') && pr.cash + (pr.padPaid['v1-pad-table-2'] || 0) >= 30) return { px: pl.x, py: pl.y, tx: 8.5, ty: 6.5 };
-  const c = cu.list.find((c) => c.phase === 'waiting' && k.carry.includes(c.order) && pos[c.table]);
-  if (c) return { px: pl.x, py: pl.y, tx: pos[c.table].x + 0.5, ty: pos[c.table].y - 0.4 };
-  if (v.id === 'street-cart' && !pr.tutorial.done) return { px: pl.x, py: pl.y, tx: 4.5, ty: 3.3 };
-  return { px: pl.x, py: pl.y, tx: v.size.w / 2, ty: 5.5 };   // staffed venues: stroll the dining room
+/** Page-side manager (PRD v2: no character to steer): tap the cheapest affordable pad and FLEE! on a police warning. */
+const MANAGE = () => {
+  const be = window.__be, pr = be.progress(), k = be.kitchen();
+  if (k && k.police.phase === 'warning') be.flee?.();
+  const v = be.venue();
+  for (const id of v.pads) if (be.buyPad(id)) break;
+  return pr.cash;
 };
 
 // Staged venues start from a fresh venue save (seed cash, no income history): give them a believable balance for that
@@ -34,15 +29,15 @@ const WARM = 1800;
 const SEGMENTS = {
   cart: { frames: 150, setup: async (p, play) => { await play(420); } },
   staffed: { frames: 120, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2 }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(1250); });
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2 }); window.__be.grantCash(1250); });
     await play(WARM); await p.evaluate(() => window.__be.rush('lunch-rush')); await play(30);
   } },
   night: { frames: 120, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2, venue: 'night-market' }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(86400); });
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 2, cashiers: 1, tables: 6, intervalSec: 2, venue: 'night-market' }); window.__be.grantCash(86400); });
     await play(WARM); await p.evaluate(() => window.__be.rush('vip-critic')); await play(60);
   } },
   skyline: { frames: 150, setup: async (p, play) => {
-    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 3, cashiers: 2, tables: 6, intervalSec: 1.5, venue: 'skyline-bistro' }); window.__be.teleport(9.5, 5.5); window.__be.grantCash(2.4e6); });
+    await p.evaluate(() => { window.__be.stage({ chefs: 4, runners: 3, cashiers: 2, tables: 6, intervalSec: 1.5, venue: 'skyline-bistro' }); window.__be.grantCash(2.4e6); });
     await play(WARM);
   } },
 };
@@ -61,15 +56,7 @@ try {
     // a fixed wall clock and a finished first session: no day-1 login toast or first-session gating in the footage
     await p.goto(`http://127.0.0.1:${port}/index.html?test=1&manual=1&nosdk=1&seed=1&clock=${Date.UTC(2026, 11, 15, 12)}`);
     await p.waitForFunction(() => window.__be?.sdk?.calls?.some((c) => (c.name ?? c) === 'gameplayStart'), null, { timeout: 15000 });
-    const held = new Set();
-    const steer = async () => {
-      const g = await p.evaluate(TARGET);
-      const want = new Set(), dx = g.tx - g.px, dy = g.ty - g.py;
-      if (dx > 0.2) want.add('KeyD'); if (dx < -0.2) want.add('KeyA');
-      if (dy > 0.2) want.add('KeyS'); if (dy < -0.2) want.add('KeyW');
-      for (const k of [...held]) if (!want.has(k)) { await p.keyboard.up(k); held.delete(k); }
-      for (const k of want) if (!held.has(k)) { await p.keyboard.down(k); held.add(k); }
-    };
+    const steer = async () => { await p.evaluate(MANAGE); };
     const play = async (ticks) => { for (let t = 0; t < ticks; t += 4) { await steer(); await p.evaluate(() => window.__be.step(4)); } };
     await seg.setup(p, play);
     await p.waitForTimeout(4500);   // let any boot toast (4 s, DOM timer) finish before the first frame
@@ -78,7 +65,6 @@ try {
       await p.evaluate(() => window.__be.step(2));   // 60 Hz sim, 30 fps video
       await p.screenshot({ path: `${dir}/f${String(f).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
     }
-    for (const k of held) await p.keyboard.up(k);
     console.log(`${name}: ${seg.frames} frames → ${dir}`);
     await ctx.close();
   }

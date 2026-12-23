@@ -15,7 +15,7 @@ import { runnerCarry, staffSpeed } from '../economy';
 import type { Perks } from '../cards';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
-import { ticks, type CustomerState } from '../agents/Customer';
+import { ticks, wantsDish, type CustomerState } from '../agents/Customer';
 import { tileOf, walkStep, walkTo, type Walker } from '../agents/walk';
 import { outputSlots, type StationRun } from './Stations';
 import { collectTable, type TableState } from './Tables';
@@ -84,12 +84,18 @@ export function chefStations(def: VenueDef, chefs: number, levels: Readonly<Reco
 export interface HirePlan { ok: boolean; cost: number; reason: 'ok' | 'pad' | 'cap' | 'station' | 'cash' }
 
 /** The next hire of `role` from the panel. The first one of each role is its pad. */
+/** Free crew every truck starts with (PRD v2 §2: one runner). */
+export function startCrew(role: StaffRole): number {
+  return (balance.startCrew as Partial<Record<StaffRole, number>>)[role] ?? 0;
+}
+
 export function planHire(role: StaffRole, def: VenueDef, hires: Readonly<Record<StaffRole, number>>,
   levels: Readonly<Record<string, number>>, cash: number): HirePlan {
   const n = hires[role] ?? 0;
   const cost = (STAFF[role].hireCost[n] ?? Infinity) * def.costMult;
   if (n >= staffCap(role, def)) return { ok: false, cost, reason: 'cap' };
-  if (n === 0) return { ok: false, cost, reason: 'pad' };
+  // the first hire you buy comes from the role's pad; the free starter crew (PRD v2: one runner) does not count
+  if (n <= startCrew(role)) return { ok: false, cost, reason: 'pad' };
   if (role === 'chef' && (levels[def.stations[n] ?? ''] ?? 0) <= 0) return { ok: false, cost, reason: 'station' };
   if (cost > cash + 1e-9 * Math.max(1, cash)) return { ok: false, cost, reason: 'cash' };
   return { ok: true, cost, reason: 'ok' };
@@ -127,12 +133,12 @@ function nearestWalkable(grid: Grid, want: Vec2): Vec2 {
   return want;
 }
 
-/** Cashiers wait in front of the register; runners along the right wall near the counter. */
+/** PRD v2: runners wait at the hatch left of the order window; cashiers by the picnic tables on the left edge. */
 export function homeTile(role: 'runner' | 'cashier', index: number, def: VenueDef, grid: Grid): Vec2 {
   const reg = def.layout.register;
   const want = role === 'cashier'
-    ? { x: reg.x + [0, -1, 1][index % 3]!, y: reg.y + 1 }
-    : { x: def.layout.size.w - 2, y: reg.y + 2 + index };
+    ? { x: 1, y: 5 + 2 * (index % 3) }
+    : { x: reg.x - 1 - (index % 4) * 3, y: reg.y + 1 };
   return nearestWalkable(grid, want);
 }
 
@@ -171,7 +177,8 @@ function claimed(runners: readonly RunnerState[]): Set<number> {
   return out;
 }
 
-const waitingFor = (c: CustomerState, station: string) => c.phase === 'waiting' && c.order === station;
+/** A runner may fetch for a customer as soon as the order is placed (PRD v2: the dish meets them at their seat). */
+const waitingFor = (c: CustomerState, station: string) => wantsDish(c, station);
 
 /** Dishes of `station` held by runners (for demand). */
 export function runnerCarried(runners: readonly RunnerState[], station: string): number {
@@ -255,7 +262,7 @@ export function stepRunner(r: RunnerState, ctx: StaffCtx, all: readonly RunnerSt
       // serve anyone in reach, else walk to the nearest target
       for (const d of targets) {
         const c = ctx.customers.find((x) => x.id === d.customer);
-        if (c && near(r, c, balance.player.interactRadius) && ctx.serve(c, d.station)) {
+        if (c && near(r, c, balance.agent.serveRadius) && ctx.serve(c, d.station)) {
           r.carry.splice(r.carry.indexOf(d), 1);
           r.timer = ticks(balance.staff.handSec);
           if (!r.carry.some((x) => x.customer !== null)) r.phase = 'idle';
@@ -267,7 +274,8 @@ export function stepRunner(r: RunnerState, ctx: StaffCtx, all: readonly RunnerSt
         const c = ctx.customers.find((x) => x.id === d.customer);
         if (c && (!best || manhattan(r, c) < manhattan(r, best))) best = c;
       }
-      if (best) { goWalk(r, tileOf(best), ctx.grid); walkStep(r, step, ctx.grid); }
+      // a customer still on the way is met at their seat / pick-up spot
+      if (best) { goWalk(r, best.phase === 'waiting' ? tileOf(best) : best.dest ?? tileOf(best), ctx.grid); walkStep(r, step, ctx.grid); }
       return;
     }
     case 'returning': {

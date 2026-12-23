@@ -112,13 +112,6 @@ export function installHooks(app: AppRefs): void {
         hintAt: w.state.hint ? hintAnchor(w.venueDef, w.state.hint.kind, w.state.hint.target) : null,
       };
     },
-    /** Player position (tiles), current intent and joystick state (T05). */
-    player() {
-      const p = app.world?.state.player, i = app.input;
-      if (!p || !i) return null;
-      return { x: p.x, y: p.y, face: p.face, intent: i.intent(), joystickEnabled: i.joystickEnabled,
-        joystick: { ...i.joystick }, inputLog: app.inputLog ? app.inputLog.entries.length : 0 };
-    },
     /** Customer flow (T06): stats, queue and table states. */
     customers() {
       const w = app.world;
@@ -129,12 +122,12 @@ export function installHooks(app: AppRefs): void {
         tables: w.state.venue.tables.map((t) => ({ ...t })),
       };
     },
-    /** Kitchen and wallet (T07): cash, carried dishes, station pans, last auto-interaction. */
+    /** Kitchen and wallet (PRD v2): cash, dishes, station pans, where the owner cooks, police. */
     kitchen() {
       const w = app.world;
-      if (!w || !w.state.player) return null;
-      return { cash: w.state.cash, carry: [...w.state.player.carry], dishes: { ...w.state.dishes },
-        stations: w.state.stations.map((r) => ({ ...r })), lastAction: w.state.lastAction,
+      if (!w || !w.state.venue) return null;
+      return { cash: w.state.cash, dishes: { ...w.state.dishes },
+        stations: w.state.stations.map((r) => ({ ...r })), ownerAt: w.state.ownerAt, police: { ...w.state.police },
         stats: { ...w.state.stats }, fx: app.renderer ? app.renderer.fx.live : 0,
         fxPeak: app.renderer ? app.renderer.fx.peak : 0 };
     },
@@ -170,14 +163,10 @@ export function installHooks(app: AppRefs): void {
       return false;
     },
     saveInfo() { return app.saves ? { writes: app.saves.writes, size: app.saves.lastSize } : null; },
-    /** Test mutators (E17): give cash, move the owner to a tile centre. */
+    /** Test mutators (E17): give cash; tap a pad the way the canvas tap does (PRD v2). */
     grantCash(n: number) { const w = app.world; if (w) w.state.cash += n; return w ? w.state.cash : 0; },
-    teleport(x: number, y: number) {
-      const p = app.world?.state.player, w = app.world;
-      if (!p || !w) return false;
-      p.x = x; p.y = y; w.prev.x = x; w.prev.y = y;
-      return true;
-    },
+    buyPad(id: string) { return app.world ? app.world.execute({ kind: 'buyPad', pad: id }).ok : false; },
+    flee() { return app.world ? app.world.execute({ kind: 'flee' }).ok : false; },
     readSave() { return app.sdk.data.getItem('bistro_empire_save_v1'); },
     /** Audio state (E12): effective mute and its parts, master gain, live voices. */
     audio() {
@@ -340,8 +329,7 @@ export function installHooks(app: AppRefs): void {
       w.state.tutorial.done = true;
       // stars the setup meets count silently; Golden Stars follow the staged venue's stars (as on a load)
       if (!s.stars) { stepStars(w.state, def, () => {}); w.state.goldenStars = goldenStarsFrom([w.state.venue?.stars ?? 0]); }
-      const p = w.state.player;
-      if (p) { p.x = 1.5; p.y = 10.5; w.prev.x = p.x; w.prev.y = p.y; }
+      w.state.police.nextIn = 1e9;   // staged scenes never get raided
       return true;
     },
   };

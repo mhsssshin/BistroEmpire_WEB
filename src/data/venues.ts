@@ -1,36 +1,20 @@
 // Venues (DATA_SCHEMAS §2, PRD §3.2). Venue 1 is hand-made here; venues 2–5 are built in venuesLater.ts (T17).
 import { stationIdFor } from './stations';
 import { laterVenues } from './venuesLater';
-import type { VenueBase, VenueDef, VenueId } from './types';
+import { CREW_PADS, truckLayout } from './truckLayout';
+import type { TableDef, VenueBase, VenueDef, VenueId } from './types';
 
 const stationsOf = (id: VenueId): VenueBase['stations'] =>
   [stationIdFor(id, 0), stationIdFor(id, 1), stationIdFor(id, 2), stationIdFor(id, 3)];
 
-/**
- * Venue 1 — Sunny Street Cart: a food cart along the top (four station slots + register) facing a small plaza of
- * tables; customers walk in from the street at the bottom. Warm wood + mustard yellow.
- *
- *   x 0123456789012345678 9
- *  y0 ####################   back wall / awning
- *  y1 ####################
- *  y2 ###CSCCSCCSCCSC#R###   counter with 4 station slots (S) and the register (R)
- *  y3 #..................#   service lane (player cooks / picks up here)
- *  …                         plaza: 6 tables in two rows
- *  y11 #########D##########  street entrance (door)
- */
-const MAP_V1 = [
-  '####################',
-  '####################',
-  '###CSCCSCCSCCSC#R###',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#..................#',
-  '#########D##########',
+/** Spot 1 — Back Alley: the truck's first spot (PRD v2). Plan in truckLayout.ts. */
+const T1: TableDef[] = [
+  { id: 'v1-t1', pos: { x: 12, y: 6 }, seats: 2, initiallyUnlocked: true },
+  { id: 'v1-t2', pos: { x: 8, y: 6 }, seats: 2, initiallyUnlocked: false },
+  { id: 'v1-t3', pos: { x: 4, y: 6 }, seats: 2, initiallyUnlocked: false },
+  { id: 'v1-t4', pos: { x: 12, y: 9 }, seats: 2, initiallyUnlocked: false },
+  { id: 'v1-t5', pos: { x: 8, y: 9 }, seats: 2, initiallyUnlocked: false },
+  { id: 'v1-t6', pos: { x: 4, y: 9 }, seats: 2, initiallyUnlocked: false },
 ];
 
 export const VENUE_1: VenueDef = {
@@ -42,7 +26,7 @@ export const VENUE_1: VenueDef = {
   costMult: 1,
   stations: stationsOf('street-cart'),
   seedCash: 20, // first-session start money so the $30 table pad lands ≤ 25 s (BALANCE B2; tune)
-  spawn: { baseIntervalSec: 4.5, maxCustomers: 8, patienceSec: 60 }, // interval/max (tune); patience PRD G9
+  spawn: { baseIntervalSec: 4.5, maxCustomers: 9, patienceSec: 60, takeawayShare: 0.2 }, // interval/max (tune); patience PRD G9
   // PRD v1.1 §3.2 G1 example for venue 1; the ★5 cash target is tuned with the venue length in T22
   starGoals: [
     { conds: [{ kind: 'stations', n: 2 }] },
@@ -52,55 +36,29 @@ export const VENUE_1: VenueDef = {
     { conds: [{ kind: 'levels', level: 15 }, { kind: 'earned', amount: 150000 }] },
   ],
   franchiseFee: 0, // the first venue is free; venue n's fee is paid from venue n−1 (venuesLater.ts)
-  layout: {
-    version: 1,
-    size: { w: 20, h: 12 },
-    map: MAP_V1,
-    playerSpawn: { x: 6, y: 4 },
-    door: { x: 9, y: 11 },
-    register: { x: 16, y: 2 },
-    stationSlots: {
-      'v1-skewers': { pos: { x: 4, y: 2 }, outputSlots: 3 },
-      'v1-tacos': { pos: { x: 7, y: 2 }, outputSlots: 3 },
-      'v1-lemonade': { pos: { x: 10, y: 2 }, outputSlots: 3 },
-      'v1-churros': { pos: { x: 13, y: 2 }, outputSlots: 3 },
-    },
-    tables: [
-      { id: 'v1-t1', pos: { x: 4, y: 6 }, seats: 2, initiallyUnlocked: true },
-      { id: 'v1-t2', pos: { x: 8, y: 6 }, seats: 2, initiallyUnlocked: false },
-      { id: 'v1-t3', pos: { x: 12, y: 6 }, seats: 2, initiallyUnlocked: false },
-      { id: 'v1-t4', pos: { x: 16, y: 6 }, seats: 2, initiallyUnlocked: false },
-      { id: 'v1-t5', pos: { x: 6, y: 9 }, seats: 2, initiallyUnlocked: false },
-      { id: 'v1-t6', pos: { x: 13, y: 9 }, seats: 2, initiallyUnlocked: false },
-    ],
-    // queue along the bottom row, front at the door
-    queue: [{ x: 9, y: 10 }, { x: 10, y: 10 }, { x: 11, y: 10 }, { x: 12, y: 10 }, { x: 13, y: 10 }, { x: 14, y: 10 }],
-    // Unlock order (PRD §2.2 onboarding, BALANCE §2 V1 costs; table/hire costs are tune values).
-    pads: [
-      { id: 'v1-pad-table-2', pos: { x: 8, y: 6 }, cost: 30, effect: { kind: 'unlock-table', tableId: 'v1-t2' }, requires: [], tutorialStep: 4 },
-      { id: 'v1-pad-table-3', pos: { x: 12, y: 6 }, cost: 100, effect: { kind: 'unlock-table', tableId: 'v1-t3' }, requires: ['v1-pad-table-2'] },
-      { id: 'v1-pad-chef-1', pos: { x: 2, y: 4 }, cost: 150, effect: { kind: 'hire', role: 'chef' }, requires: ['v1-pad-table-2'] },
-      { id: 'v1-pad-table-4', pos: { x: 16, y: 6 }, cost: 250, effect: { kind: 'unlock-table', tableId: 'v1-t4' }, requires: ['v1-pad-table-3'] },
-      { id: 'v1-pad-tacos', pos: { x: 7, y: 3 }, cost: 250, effect: { kind: 'unlock-station', stationId: 'v1-tacos' }, requires: ['v1-pad-chef-1'] },
-      { id: 'v1-pad-runner-1', pos: { x: 17, y: 4 }, cost: 400, effect: { kind: 'hire', role: 'runner' }, requires: ['v1-pad-tacos'] },
-      { id: 'v1-pad-table-5', pos: { x: 6, y: 9 }, cost: 800, effect: { kind: 'unlock-table', tableId: 'v1-t5' }, requires: ['v1-pad-table-4'] },
-      { id: 'v1-pad-cashier-1', pos: { x: 17, y: 8 }, cost: 1000, effect: { kind: 'hire', role: 'cashier' }, requires: ['v1-pad-runner-1'] },
-      { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 600, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-tacos'] },
-      { id: 'v1-pad-table-6', pos: { x: 13, y: 9 }, cost: 1500, effect: { kind: 'unlock-table', tableId: 'v1-t6' }, requires: ['v1-pad-table-5'] },
-      { id: 'v1-pad-churros', pos: { x: 13, y: 3 }, cost: 1500, effect: { kind: 'unlock-station', stationId: 'v1-churros' }, requires: ['v1-pad-lemonade'] },
-    ],
-    decor: [
-      { kind: 'crate', pos: { x: 2, y: 2 } },
-      { kind: 'menu-board', pos: { x: 15, y: 2 } },
-      { kind: 'plant', pos: { x: 18, y: 2 } },
-      { kind: 'lamp', pos: { x: 8, y: 11 } },
-      { kind: 'lamp', pos: { x: 10, y: 11 } },
-      { kind: 'umbrella', pos: { x: 1, y: 11 }, tierFromStar: 3 },
-    ],
-  },
+  layout: truckLayout(stationsOf('street-cart'), T1, [
+    // Unlock order (PRD §2.2 onboarding, BALANCE §2 V1 costs; table/hire costs are tune values). Pads are tapped (v2).
+    { id: 'v1-pad-table-2', pos: { x: 8, y: 6 }, cost: 30, effect: { kind: 'unlock-table', tableId: 'v1-t2' }, requires: [], tutorialStep: 1 },
+    { id: 'v1-pad-table-3', pos: { x: 4, y: 6 }, cost: 100, effect: { kind: 'unlock-table', tableId: 'v1-t3' }, requires: ['v1-pad-table-2'] },
+    { id: 'v1-pad-chef-1', pos: CREW_PADS.chef, cost: 150, effect: { kind: 'hire', role: 'chef' }, requires: ['v1-pad-table-2'] },
+    { id: 'v1-pad-table-4', pos: { x: 12, y: 9 }, cost: 250, effect: { kind: 'unlock-table', tableId: 'v1-t4' }, requires: ['v1-pad-table-3'] },
+    { id: 'v1-pad-tacos', pos: { x: 7, y: 3 }, cost: 250, effect: { kind: 'unlock-station', stationId: 'v1-tacos' }, requires: ['v1-pad-chef-1'] },
+    { id: 'v1-pad-runner-1', pos: CREW_PADS.runner, cost: 400, effect: { kind: 'hire', role: 'runner' }, requires: ['v1-pad-tacos'] },
+    { id: 'v1-pad-table-5', pos: { x: 8, y: 9 }, cost: 800, effect: { kind: 'unlock-table', tableId: 'v1-t5' }, requires: ['v1-pad-table-4'] },
+    { id: 'v1-pad-cashier-1', pos: CREW_PADS.cashier, cost: 1000, effect: { kind: 'hire', role: 'cashier' }, requires: ['v1-pad-runner-1'] },
+    { id: 'v1-pad-lemonade', pos: { x: 10, y: 3 }, cost: 600, effect: { kind: 'unlock-station', stationId: 'v1-lemonade' }, requires: ['v1-pad-tacos'] },
+    { id: 'v1-pad-table-6', pos: { x: 4, y: 9 }, cost: 1500, effect: { kind: 'unlock-table', tableId: 'v1-t6' }, requires: ['v1-pad-table-5'] },
+    { id: 'v1-pad-churros', pos: { x: 13, y: 3 }, cost: 1500, effect: { kind: 'unlock-station', stationId: 'v1-churros' }, requires: ['v1-pad-lemonade'] },
+  ], [
+    { kind: 'crate', pos: { x: 2, y: 2 } },
+    { kind: 'menu-board', pos: { x: 17, y: 2 } },
+    { kind: 'plant', pos: { x: 0, y: 10 } },
+    { kind: 'lamp', pos: { x: 15, y: 11 } },
+    { kind: 'lamp', pos: { x: 17, y: 11 } },
+    { kind: 'umbrella', pos: { x: 6, y: 11 }, tierFromStar: 3 },
+  ]),
 };
 
-/** Venues 2–5: identity (palette, menu, multipliers); venuesLater.ts adds layouts, seed cash, fees and goals. */
 export const VENUE_STUBS: readonly VenueBase[] = [
   { id: 'corner-diner', index: 2, nameKey: 'venue.corner-diner', priceMult: 4, costMult: 16, stations: stationsOf('corner-diner'),
     palette: { floor: '#f3e6cf', wall: '#7d1f2a', accent: '#d7263d', accent2: '#2e86ab', text: '#2a1416' } },

@@ -279,10 +279,12 @@ test('save: an unlock writes the save through the real boot wiring order (read b
   pr.apply(w);
   const a = new Autosave(m, () => pr.capture(w));
   let unlockedAt = -1;
-  for (let t = 0; t < 3000 && unlockedAt < 0; t++) {
+  // play until the unlock, then one more second: a request landing inside the 1 s write window (here: right after the
+  // 15 s periodic save) is written by a later pump, as the Autosave contract says
+  for (let t = 0; t < 3000 && (unlockedAt < 0 || t <= unlockedAt + 61); t++) {
     w.tick(firstLoopIntent(w));
     clock.advance(1000 / 60);                              // wall time runs with play
-    if (w.drainEvents().some((e) => e.type === 'PadUnlocked')) { a.request(); unlockedAt = t; }
+    if (w.drainEvents().some((e) => e.type === 'PadUnlocked') && unlockedAt < 0) { a.request(); unlockedAt = t; }
     a.pump(w.tickCount);
   }
   assert(unlockedAt > 0, 'no unlock');

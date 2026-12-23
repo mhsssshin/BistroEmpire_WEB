@@ -42,7 +42,8 @@ export interface VenueDef extends VenueBase {
   layout: VenueLayout;
   /** Customer flow (T06): one arrival every baseIntervalSec (±balance.customer.intervalJitter), at most maxCustomers
    *  in the venue, patienceSec in the queue and again while waiting for food (PRD §2.1 G9: generous, 60 s). */
-  spawn: { baseIntervalSec: number; maxCustomers: number; patienceSec: number };
+  /** takeawayShare (PRD v2 §2): share of arrivals who order to go even when a table is free. */
+  spawn: { baseIntervalSec: number; maxCustomers: number; patienceSec: number; takeawayShare: number };
 }
 
 /**
@@ -60,6 +61,8 @@ export interface VenueLayout {
   tables: TableDef[];
   /** Queue tiles inside the door, front first (T06). Customers wait here when no clean table is free. */
   queue: Vec2[];
+  /** Pick-up spots next to the order window where take-away customers wait (PRD v2 §2). */
+  pickup: Vec2[];
   pads: PadDef[];
   decor: { kind: DecorKind; pos: Vec2; tierFromStar?: number }[];
 }

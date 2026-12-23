@@ -26,7 +26,14 @@ test('venues: five venues, fees grow, multipliers 1/4/16/65/250, menus differ', 
   deepEq(VENUES.map((v) => v.priceMult), [1, 4, 16, 65, 250]);
   deepEq(VENUES.map((v) => v.franchiseFee), [0, 20_000, 40_000, 240_000, 1_625_000]);
   eq(new Set(VENUES.flatMap((v) => v.stations)).size, 20);
-  eq(new Set(VENUES.map((v) => v.layout.map.join('|'))).size, 5, 'each venue has its own layout');
+  // PRD v2: one truck plan everywhere (same window, queue and hatch); each spot has its own picnic-table plan
+  eq(new Set(VENUES.map((v) => v.layout.map.join('|'))).size, 1, 'one shared truck plan');
+  eq(new Set(VENUES.map((v) => JSON.stringify(v.layout.tables.map((t) => t.pos)))).size, 5, 'each spot has its own table plan');
+  for (let i = 1; i < VENUES.length; i++) {
+    const a = VENUES[i - 1]!.spawn, b = VENUES[i]!.spawn;
+    assert(b.baseIntervalSec < a.baseIntervalSec && b.maxCustomers > a.maxCustomers && b.takeawayShare > a.takeawayShare,
+      `spot ${i + 1}: more customers, faster, more take-away`);
+  }
 });
 
 test('venues: open needs five stars and the fee; resets cash to seed cash, keeps gems / GS; royalty starts', () => {

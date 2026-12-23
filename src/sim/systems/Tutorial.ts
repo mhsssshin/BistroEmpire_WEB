@@ -1,5 +1,4 @@
-// First-session onboarding arrows (PRD §2.2): grill → customer table → cash → table-2 pad ($30). No text popups.
-// Steps 1–3 are fixed (balance.tutorial.fixedSteps); later steps are pads with `tutorialStep`, up to arrowSteps.
+// First-session onboarding (PRD v2): tap the table-2 pad ($30). Steps are pads with `tutorialStep`, up to arrowSteps.
 // A step completes when its milestone happens (first dish picked up, first serve, first cash collected, the step's pad
 // unlocked). Auto-skip: opening any panel (skip()), or 3 milestones reached out of the guided order.
 // The state is saved (T09) and gates rewarded offers (AGENTS §5.4).
@@ -27,9 +26,6 @@ export function freshTutorial(): TutorialState {
 /** Which tutorial step an event fulfils, if any. */
 export function milestoneOf(e: SimEvent, def: VenueDef): number | null {
   switch (e.type) {
-    case 'DishPickedUp': return 1;
-    case 'CustomerServed': return 2;
-    case 'CashCollected': return 3;
     case 'PadUnlocked': {
       const pad = def.layout.pads.find((p) => p.id === e.pad);
       return pad?.tutorialStep ?? null;

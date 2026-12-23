@@ -3,9 +3,9 @@
 //   kitchen — orders nobody has started cooking (demand not covered by pans, counters or hands)   → STAFF (chef)
 //   food    — dishes ready on the counter while their customers wait                            → STAFF (runner)
 //   tables  — CashStacks on tables (dirty tables), plus the queue when no table is free          → STAFF (cashier)
-//   seats   — customers queueing and no table free or about to free up, the seated guests mostly eating → table pads
-//             (mostly still waiting for food: the queue counts for the kitchen / food stage instead). Only while a
-//             table pad is left to buy (T22): with every table open the hint would point at nothing the player can do.
+//   seats   — a dine-in customer at the front of the queue and no table free (PRD v2: they hold the line), the placed
+//             guests mostly eating → table pads (mostly still waiting for food: the queue counts for the kitchen /
+//             food stage instead). Only while a table pad is left to buy (T22).
 // A stage is shown only when at least HINT_MIN customers/dishes/tables are stuck in it; ties go to the earlier stage
 // in the pipeline (seats, kitchen, food, tables). Observed state rather than the throughput model: it is what the
 // player can see, and it needs no averaging window.
@@ -66,10 +66,11 @@ export function evaluateBottleneck(v: BottleneckView): Hint | null {
   // a queue in front of full tables, half or more of which only need clearing, waits for the clearing (T15)
   const open = v.tables.filter((t) => t.unlocked).length;
   if (queueing > 0 && !free && dirty.length > 0 && dirty.length * 2 >= open) best.tables.score += queueing;
-  if (queueing > 0 && !free && dirty.length === 0) {
+  const front = v.customers.find((c) => c.phase === 'queueing' && c.slot === 0);
+  if (queueing > 0 && !free && !!front && !front.takeaway && dirty.length === 0) {
     // Full tables whose guests mostly still wait for food are blocked by the kitchen or the delivery, not by seats:
     // the queue then adds to the stage holding those guests (T15: the plain rule said "seats" almost always early on).
-    const seated = v.customers.filter((c) => c.table !== null && c.phase !== 'queueing' && c.phase !== 'leaving');
+    const seated = v.customers.filter((c) => (c.table !== null || c.pickup !== null) && c.phase !== 'queueing' && c.phase !== 'leaving');
     const hungry = seated.filter((c) => c.phase === 'ordering' || c.phase === 'waiting');
     if (hungry.length * 2 > seated.length) {
       const k: HintKind = best.food.score > best.kitchen.score ? 'food' : 'kitchen';

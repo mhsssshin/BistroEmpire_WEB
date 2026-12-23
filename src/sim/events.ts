@@ -32,7 +32,12 @@ export type SimEvent =
   /** A venue star (T16); goldenStars is the new total. */
   | { type: 'StarEarned'; venue: string; star: number; goldenStars: number }
   /** Ran out of patience, or a critic whose window ran out (no penalty besides the lost sale, PRD G9). */
-  | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' | 'critic' };
+  | { type: 'CustomerLeft'; id: number; reason: 'queue' | 'waiting' | 'critic' | 'police' }
+  /** PRD v2 §3 police raid. */
+  | { type: 'PoliceWarning'; ticks: number }
+  | { type: 'PoliceFled' }
+  | { type: 'PoliceBusted'; fine: number }
+  | { type: 'PoliceGone' };
 
 /** Undrained events are dropped beyond this (headless runs without a consumer must not grow memory). */
 export const MAX_PENDING_EVENTS = 512;

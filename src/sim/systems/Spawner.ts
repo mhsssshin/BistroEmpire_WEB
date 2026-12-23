@@ -1,13 +1,14 @@
-// Customer arrivals and the door queue (ARCHITECTURE §4.2, BALANCE §1 demand). One arrival per venue interval
-// (± seeded jitter); nobody spawns past maxCustomers or when the queue is full. Arrivals go straight to a free
-// table if nobody is queued, else to the back of the queue. The front of the queue takes the next free table.
+// Customer arrivals and the order-window queue (ARCHITECTURE §4.2, PRD v2 §2). One arrival per venue interval
+// (± seeded jitter); nobody spawns past maxCustomers or when the queue is full. Every arrival joins the back of the
+// queue at the truck. When the window is free, the front orders there and reserves where it goes next: a free picnic
+// table (dine-in), else a free pick-up spot (take-away; also anyone who rolled takeawayShare on arrival).
 // Queue slots are distinct tiles, so queued customers never overlap. Lunch Rush (T13) divides the interval by its
 // spawnMult; a due VIP Critic arrives as soon as there is room and goes to the front of the queue.
 import { balance } from '../../data/balance';
 import type { Rng } from '../../core/Rng';
 import type { VenueDef } from '../../data/types';
 import type { Grid } from '../grid';
-import { ticks, type CustomerCtx, type CustomerState } from '../agents/Customer';
+import { orderOptions, pickOrder, ticks, type CustomerCtx, type CustomerState } from '../agents/Customer';
 import { walkTo } from '../agents/walk';
 import { findFreeTable, seatTile } from './Tables';
 import { RUSHES } from '../../data/events';
@@ -33,14 +34,35 @@ function queued(customers: CustomerState[]): CustomerState[] {
   return customers.filter((c) => c.phase === 'queueing').sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
 }
 
-function sendToTable(c: CustomerState, def: VenueDef, ctx: CustomerCtx, grid: Grid): boolean {
-  const t = findFreeTable(ctx.tables);
-  const td = t ? def.layout.tables.find((x) => x.id === t.id) : undefined;
-  const seat = td ? seatTile(td, grid) : null;
-  if (!t || !seat) return false;
-  t.occupant = c.id;
-  c.table = t.id; c.slot = null; c.phase = 'walking';
-  walkTo(c, seat, grid);
+/** A pick-up spot index no customer holds, or null. */
+function freePickup(customers: CustomerState[], def: VenueDef): number | null {
+  for (let i = 0; i < def.layout.pickup.length; i++) {
+    if (!customers.some((c) => c.pickup === i && c.phase !== 'gone')) return i;
+  }
+  return null;
+}
+
+/** The front customer orders at the window if it has somewhere to go next; false = keep waiting in line. */
+function orderAtWindow(c: CustomerState, customers: CustomerState[], def: VenueDef, ctx: CustomerCtx, grid: Grid): boolean {
+  const options = orderOptions(ctx.stations, ctx.stationLevels);
+  if (options.length === 0) return false;
+  if (c.takeaway) {
+    const p = freePickup(customers, def);
+    if (p === null) return false;                    // every pick-up spot taken: wait at the window
+    c.pickup = p; c.dest = { ...def.layout.pickup[p]! };
+  } else {
+    // a dine-in customer wants a seat: with every table taken (or dirty) they wait at the window, holding the line —
+    // the reason to buy tables (PRD v2 §2; Bottleneck "Need more tables")
+    const t = findFreeTable(ctx.tables);
+    const td = t ? def.layout.tables.find((x) => x.id === t.id) : undefined;
+    const seat = td ? seatTile(td, grid) : null;
+    if (!t || !seat) return false;
+    t.occupant = c.id;
+    c.table = t.id; c.dest = seat;
+  }
+  c.slot = null; c.phase = 'ordering';
+  c.timer = ticks(balance.customer.orderSec);
+  c.order = pickOrder(options, ctx.rngOrder);
   return true;
 }
 
@@ -66,13 +88,11 @@ export interface RushInput {
 export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: VenueDef, ctx: CustomerCtx, rngSpawn: Rng,
   rngLook: Rng, rush: RushInput = { spawnMult: 1, criticDue: false }): boolean {
   const grid = ctx.grid;
-  // 1. front of the queue takes a free table once it stands in its slot
+  // 1. the front of the queue orders at the window once it stands there and nobody else is ordering
   let q = queued(customers);
-  while (q.length > 0) {
-    const front = q[0] as CustomerState;
-    if (front.path.length > 0 || !findFreeTable(ctx.tables)) break;
-    if (!sendToTable(front, def, ctx, grid)) break;
-    q = q.slice(1);
+  const front = q[0];
+  if (front && front.path.length === 0 && !customers.some((c) => c.phase === 'ordering')) {
+    orderAtWindow(front, customers, def, ctx, grid);
   }
   // 2. compact the queue
   q = compactQueue(customers, def, grid);
@@ -81,15 +101,14 @@ export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: Ve
   const critic = rush.criticDue;
   if (s.nextIn > 0 && !critic) return false;
   const inVenue = customers.filter((c) => c.phase !== 'gone').length;
-  const canSit = q.length === 0 && findFreeTable(ctx.tables) !== null;
   const canQueue = q.length < def.layout.queue.length;
-  if (inVenue >= def.spawn.maxCustomers || (!canSit && !canQueue)) return false; // wait at 0 until there is room
+  if (inVenue >= def.spawn.maxCustomers || !canQueue) return false; // wait at 0 until there is room
   const door = def.layout.door;
   const c: CustomerState = {
     id: s.nextId++, x: door.x + 0.5, y: door.y + 0.5, path: [], goal: null, face: 1,
     phase: 'queueing', timer: 0, patience: patienceTicks(def, ctx), patienceMax: patienceTicks(def, ctx),
     table: null, slot: null, order: null, look: rngLook.int(balance.customer.looks), sad: false, servedBy: null,
-    critic: null,
+    critic: null, takeaway: rngSpawn.chance(def.spawn.takeawayShare), pickup: null, dest: null,
   };
   if (critic) {
     const max = ticks(RUSHES['vip-critic'].criticWindowSec ?? 60);
@@ -99,11 +118,9 @@ export function stepSpawner(s: SpawnerState, customers: CustomerState[], def: Ve
   customers.push(c);
   ctx.stats.spawned++;
   ctx.emit({ type: 'CustomerArrived', id: c.id });
-  if (!(canSit && sendToTable(c, def, ctx, grid))) {
-    c.slot = critic ? -1 : q.length;                                     // the critic jumps the queue
-    if (critic) compactQueue(customers, def, grid);
-    else { const tile = def.layout.queue[c.slot]; if (tile) walkTo(c, tile, grid); }
-  }
+  c.slot = critic ? -1 : q.length;                                       // the critic jumps the queue
+  if (critic) compactQueue(customers, def, grid);
+  else { const tile = def.layout.queue[c.slot]; if (tile) walkTo(c, tile, grid); }
   if (!critic || s.nextIn <= 0) s.nextIn = Math.max(1, Math.round(nextInterval(def, rngSpawn) / Math.max(1, rush.spawnMult)));
   return critic;
 }

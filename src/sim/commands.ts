@@ -9,6 +9,10 @@ export type Command =
   /** Hire the next staff member of a role (STAFF panel, T11; the first of each role is its pad). */
   | { kind: 'hireStaff'; role: StaffRole }
   | { kind: 'upgradeStaff'; role: StaffRole; stat: StaffStat }
+  /** Tap a build pad in the world (PRD v2 §2): buys it at once when the wallet covers the price. */
+  | { kind: 'buyPad'; pad: string }
+  /** FLEE! during a police warning (PRD v2 §3). */
+  | { kind: 'flee' }
   /** Opening any panel ends the onboarding arrows (PRD §2.2). */
   | { kind: 'skipTutorial' }
   /** Gem purchases (T20): 2× boost for 15◆, next Michelin level. */

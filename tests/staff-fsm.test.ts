@@ -1,40 +1,37 @@
-// T11: Chef, Runner and Cashier state machines, hiring caps, upgrades, save of staff.
+// T11 (+ PRD v2: the owner cooks inside the truck, one free starter runner): Chef, Runner and Cashier state machines,
+// hiring caps, upgrades, save of staff.
 import { test, eq, assert, deepEq } from './harness';
+import { balance } from '../src/data/balance';
 import { VENUE_1 } from '../src/data/venues';
 import { STAFF } from '../src/data/staff';
 import { NO_INTENT } from '../src/sim/input';
-import { chooseInteraction } from '../src/sim/agents/Interact';
 import { runnerCarry } from '../src/sim/economy';
 import { cookTicks, outputSlots } from '../src/sim/systems/Stations';
-import { chefStations, planHire, planUpgrade, staffCap } from '../src/sim/systems/Staff';
+import { planHire, planUpgrade, staffCap } from '../src/sim/systems/Staff';
 import type { SimEvent } from '../src/sim/events';
 import { World } from '../src/sim/World';
-import { Progress, staffLevelsFromSave } from '../src/app/progress';
+import { Progress, staffLevelsFromSave, venueStateFromSave } from '../src/app/progress';
 import { FakeClock } from '../src/core/Clock';
-import { newSave } from '../src/core/SaveManager';
+import { newSave, newVenueSave } from '../src/core/SaveManager';
 import { cashBalance, dishBalance, staffedWorld } from './bots/staffed';
 import { staffModel } from '../src/ui/staffModel';
 
 const SK = 'v1-skewers';
 
-test('chef: stocks the counter ahead of orders (up to the output slots), at cookSec / (1.3 + 0.05·cookLv); the player does not assist', () => {
+test('chef: stocks the counter ahead of orders (up to the output slots), at cookSec / (1.3 + 0.05·cookLv); the owner cooks elsewhere', () => {
   // 2.5 s skewers (T15): the owner 150 ticks; a chef 30% faster from level 0 (v1.1, BALANCE §2)
   eq(cookTicks(SK), 150); eq(cookTicks(SK, 0), 115); eq(cookTicks(SK, 4), 100); eq(cookTicks(SK, 10), 83);
-  const w = staffedWorld(1, { chefs: 1, runners: 0, cashiers: 0, tables: 1, stations: 1 });
+  const w = staffedWorld(1, { chefs: 1, runners: 0, cashiers: 0, tables: 1, stations: 2 });
   w.state.spawner.nextIn = 1e9;                            // no customers yet: the chef preps anyway
   for (let t = 0; t < 115 * 2 + 1; t++) w.tick(NO_INTENT);
-  assert(w.state.dishes.cooked >= 2, `prepped ${w.state.dishes.cooked} dishes before any order`);
+  const grill = () => w.state.stations.find((r) => r.id === SK)!;
+  assert(grill().ready >= 2, `prepped ${grill().ready} skewers before any order`);
+  eq(w.state.ownerAt, 'v1-tacos', 'the owner never cooks at a chef station');
   for (let t = 0; t < 60 * 30; t++) w.tick(NO_INTENT);
-  const grill = w.state.stations.find((r) => r.id === SK)!;
-  eq(grill.ready, outputSlots(VENUE_1, SK), 'stops when the output slots are full');
-  eq(w.state.dishes.cooked, outputSlots(VENUE_1, SK), 'never cooks past the slots');
-  // stand the player at the grill: no cook-assist offered on a chef station
-  const p = w.state.player!; p.x = 4.5; p.y = 3.3;
-  const v = w.state.venue!;
-  const a = chooseInteraction(p, { def: VENUE_1, tables: v.tables, stations: w.state.stations, stationLevels: v.stationLevels,
-    customers: [], pads: [], cash: 0, chefs: chefStations(VENUE_1, v.hires.chef, v.stationLevels) });
-  assert(a?.kind !== 'cook', 'cook-assist on a chef station');
-  eq(a?.kind, 'pickup', 'the player grabs the dishes the chef prepped');
+  eq(grill().ready, outputSlots(VENUE_1, SK), 'stops when the output slots are full');
+  const tacos = w.state.stations.find((r) => r.id === 'v1-tacos')!;
+  eq(tacos.ready, outputSlots(VENUE_1, 'v1-tacos'), 'the owner stocks the other station');
+  eq(w.state.dishes.cooked, 2 * outputSlots(VENUE_1, SK), 'nobody cooks past the slots');
 });
 
 test('chef: with customers the chef never cooks more than the orders + its output slots', () => {
@@ -63,7 +60,8 @@ test('runner: never carries more than the carry cap; every dish goes to a custom
         assert(r.carry.length <= cap, `runner carries ${r.carry.length} > ${cap}`);
         for (const d of r.carry) {
           const c = d.customer === null ? undefined : w.state.customers.find((x) => x.id === d.customer);
-          if (c) eq(c.order, d.station, 'dish assigned to a customer of another station');
+          // a customer who just left (order cleared) is dropped by the runner's next step; any open order must match
+          if (c && c.order !== null) eq(c.order, d.station, 'dish assigned to a customer of another station');
         }
       }
       for (const e of w.drainEvents() as SimEvent[]) {
@@ -84,19 +82,19 @@ test('runner: with several dishes ready for several waiting customers, one trip 
   while (w.state.customers.filter((c) => c.phase === 'waiting').length < 4 && t < 60 * 120) { r.timer = 1e9; w.tick(NO_INTENT); t++; }
   r.timer = 0;
   const run = w.state.stations[0]!;
-  run.ready = 3; w.state.dishes.cooked += 3;               // three dishes on the counter (staged)
+  eq(run.ready, outputSlots(VENUE_1, SK), 'the owner filled the counter meanwhile');
   let most = 0;
   for (let i = 0; i < 60 * 20; i++) { w.tick(NO_INTENT); most = Math.max(most, r.carry.length); eq(dishBalance(w), 0); }
   eq(most, 3, 'carry cap 3 with 3 dishes and 4 waiting customers');
-  eq(w.state.dishes.served, 3);
+  assert(w.state.dishes.served >= 3, `served ${w.state.dishes.served}`);
 });
 
 test('runner: a dish whose customer left is given to another customer or put back — never lost', () => {
   const w = staffedWorld(9, { chefs: 2, runners: 3, cashiers: 1, tables: 6, stations: 2 });
   let reassigned = 0;
   for (let t = 0; t < 60 * 300; t++) {
-    // every 7 s one waiting customer runs out of patience (forces dishes in flight to lose their customer)
-    if (t % 420 === 0) {
+    // every 3 s one waiting customer runs out of patience (forces dishes in flight to lose their customer)
+    if (t % 180 === 0) {
       const c = w.state.customers.find((x) => x.phase === 'waiting' && w.state.staff.runners.some((r) => r.carry.some((d) => d.customer === x.id)));
       if (c) { c.patience = 1; reassigned++; }
     }
@@ -106,7 +104,7 @@ test('runner: a dish whose customer left is given to another customer or put bac
   assert(reassigned > 3, `scenario never triggered (${reassigned})`);
 });
 
-test('cashier: settles tables, banks the register pile at once; staff-only income counts runner-served tables', () => {
+test('cashier: settles tables, banks the register pile at once; without a cashier a table banks itself after autoClearSec', () => {
   const w = staffedWorld(4, { chefs: 1, runners: 1, cashiers: 1, tables: 3, stations: 1 });
   let banked = 0;
   for (let t = 0; t < 60 * 180; t++) {
@@ -115,15 +113,20 @@ test('cashier: settles tables, banks the register pile at once; staff-only incom
     eq(Math.abs(cashBalance(w)) < 1e-6, true, `cash balance ${cashBalance(w)}`);
   }
   assert(banked > 0, 'nothing banked');
-  assert(Math.abs(w.state.stats.cashCollected - banked) < 1e-6, 'player collected something');
-  assert(w.autoIncomePerSec() > 0, 'no staff-only income');
-  // a table the player serves does not count as staff income
-  const w2 = staffedWorld(4, { chefs: 0, runners: 0, cashiers: 1, tables: 1, stations: 1 });
+  assert(Math.abs(w.state.stats.cashCollected - banked) < 1e-6, 'cash arrived some other way than CashBanked');
+  assert(w.autoIncomePerSec() > 0, 'no automatic income');
+  // no cashier: a dirty table banks itself after balance.table.autoClearSec (PRD v2)
+  const w2 = staffedWorld(4, { chefs: 0, runners: 0, cashiers: 0, tables: 1, stations: 1 });
+  w2.state.spawner.nextIn = 1e9;
   const t1 = w2.state.venue!.tables[0]!;
-  t1.cash = 50; t1.clean = false; t1.auto = false;
+  t1.cash = 50; t1.clean = false;
   w2.state.stats.cashDropped = 50;
-  for (let t = 0; t < 600; t++) w2.tick(NO_INTENT);
-  eq(t1.cash, 0); eq(w2.autoIncomePerSec(), 0);
+  const cash0 = w2.state.cash, wait = Math.round(balance.table.autoClearSec * 60);
+  for (let t = 0; t < wait - 2; t++) w2.tick(NO_INTENT);
+  eq(t1.cash, 50, 'not before autoClearSec');
+  for (let t = 0; t < 4; t++) w2.tick(NO_INTENT);
+  eq(t1.cash, 0); eq(t1.clean, true); eq(w2.state.cash, cash0 + 50);
+  eq(Math.abs(cashBalance(w2)) < 1e-6, true);
 });
 
 test('hiring: caps (chef 4, runner 6, cashier 3), first hire from the pad, chef n needs station n', () => {
@@ -131,29 +134,37 @@ test('hiring: caps (chef 4, runner 6, cashier 3), first hire from the pad, chef 
   const w = new World(5); w.loadVenue(VENUE_1);
   const v = w.state.venue!;
   w.state.cash = 1e12;
+  eq(v.hires.runner, 1, 'the free starter runner');
+  eq(w.state.staff.runners.length, 1);
   eq(planHire('runner', VENUE_1, v.hires, v.stationLevels, w.state.cash).reason, 'pad');
-  eq(w.execute({ kind: 'hireStaff', role: 'runner' }).ok, false, 'first runner from the panel');
-  v.hires = { chef: 1, runner: 1, cashier: 1 };
+  eq(planHire('chef', VENUE_1, v.hires, v.stationLevels, w.state.cash).reason, 'pad');
+  eq(w.execute({ kind: 'hireStaff', role: 'runner' }).ok, false, 'first bought runner from the panel');
+  v.hires = { chef: 1, runner: 2, cashier: 1 };
   eq(planHire('chef', VENUE_1, v.hires, v.stationLevels, w.state.cash).reason, 'station', 'tacos locked');
   v.stationLevels['v1-tacos'] = 1; v.stationLevels['v1-lemonade'] = 1; v.stationLevels['v1-churros'] = 1;
   const counts = { chef: 0, runner: 0, cashier: 0 };
   for (let i = 0; i < 10; i++) for (const role of ['chef', 'runner', 'cashier'] as const) if (w.execute({ kind: 'hireStaff', role }).ok) counts[role]++;
   deepEq(v.hires, { chef: 4, runner: 6, cashier: 3 });
-  deepEq(counts, { chef: 3, runner: 5, cashier: 2 });
-  eq(w.state.staff.runners.length, counts.runner); eq(w.state.staff.cashiers.length, counts.cashier);
+  deepEq(counts, { chef: 3, runner: 4, cashier: 2 });
+  eq(w.state.staff.runners.length, 1 + counts.runner); eq(w.state.staff.cashiers.length, counts.cashier);
   // hire costs follow the table × costMult and are paid exactly
   const w2 = new World(6); w2.loadVenue(VENUE_1);
-  w2.state.venue!.hires.runner = 1;
-  w2.state.cash = STAFF.runner.hireCost[1]!;
+  w2.state.venue!.hires.runner = 2;
+  w2.state.cash = STAFF.runner.hireCost[2]!;
   eq(w2.execute({ kind: 'hireStaff', role: 'runner' }).ok, true);
   eq(w2.state.cash, 0);
   eq(w2.execute({ kind: 'hireStaff', role: 'runner' }).ok, false, 'no cash');
 });
 
-test('hire pads: chef/runner/cashier pads add staff (capped) and spawn walking staff', () => {
-  const w = staffedWorld(7, { chefs: 0, runners: 0, cashiers: 0 });
-  const v = w.state.venue!;
-  deepEq(v.hires, { chef: 0, runner: 0, cashier: 0 });
+test('hire pads: chef/runner/cashier pads add staff (capped) and spawn walking staff; the runner pad adds to the starter', () => {
+  const w = new World(7); w.loadVenue(VENUE_1);
+  deepEq(w.state.venue!.hires, { chef: 0, runner: 1, cashier: 0 }, 'a fresh truck: the free starter runner only');
+  // a save whose runner pad is done (pre-v2 or v2) loads with that hire on top of the starter
+  const vs = newVenueSave();
+  vs.padsDone = ['v1-pad-table-2', 'v1-pad-table-3', 'v1-pad-table-4', 'v1-pad-chef-1', 'v1-pad-runner-1'];
+  vs.staff.runner = [{ speed: 0, carry: 0 }];
+  const wl = new World(7); wl.loadVenue(VENUE_1, venueStateFromSave(VENUE_1, vs));
+  eq(wl.state.venue!.hires.runner, 2); eq(wl.state.staff.runners.length, 2);
   const w2 = staffedWorld(7, { chefs: 4, runners: 6, cashiers: 3 });
   eq(w2.state.staff.runners.length, 6); eq(w2.state.staff.cashiers.length, 3);
   const w3 = staffedWorld(7, { chefs: 4, runners: 9, cashiers: 5 });
@@ -175,7 +186,8 @@ test('staff upgrades: per role, cost × growth^lv, max levels, effects applied',
   w.execute({ kind: 'upgradeStaff', role: 'cashier', stat: 'settle' });
   eq(planUpgrade('cashier', 'settle', VENUE_1, v.hires, v.staffLv, 1e15).cost, cost3 * 1.6);
   const none = new World(1); none.loadVenue(VENUE_1); none.state.cash = 1e9;
-  eq(none.execute({ kind: 'upgradeStaff', role: 'runner', stat: 'speed' }).ok, false, 'no runner hired');
+  eq(none.execute({ kind: 'upgradeStaff', role: 'cashier', stat: 'speed' }).ok, false, 'no cashier hired');
+  eq(none.execute({ kind: 'upgradeStaff', role: 'runner', stat: 'speed' }).ok, true, 'the starter runner can be upgraded');
   // a faster runner covers the same route in fewer ticks
   const time = (speed: number) => {
     const ww = staffedWorld(10, { chefs: 1, runners: 1, cashiers: 0, levels: { speed } });
@@ -208,13 +220,13 @@ test('staff panel model: first hire points at its pad, chefs wait for their stat
   const w = new World(11); w.loadVenue(VENUE_1);
   w.state.cash = 5000;
   let rows = staffModel(w);
-  deepEq(rows.map((r) => [r.role, r.count, r.cap, r.hire.reason]), [['chef', 0, 4, 'pad'], ['runner', 0, 6, 'pad'], ['cashier', 0, 3, 'pad']]);
+  deepEq(rows.map((r) => [r.role, r.count, r.cap, r.hire.reason]), [['chef', 0, 4, 'pad'], ['runner', 1, 6, 'pad'], ['cashier', 0, 3, 'pad']]);
   deepEq(rows[1]!.pad, { id: 'v1-pad-runner-1', cost: 400 });
-  w.state.venue!.hires = { chef: 1, runner: 1, cashier: 0 };
-  w.state.cash = 9000;
+  w.state.venue!.hires = { chef: 1, runner: 2, cashier: 0 };
+  w.state.cash = 30000;
   rows = staffModel(w);
   eq(rows[0]!.hire.reason, 'station'); eq(rows[0]!.needStation, 'menu.tacos');
-  eq(rows[1]!.hire.reason, 'ok'); eq(rows[1]!.hire.cost, 8000 * VENUE_1.costMult);
+  eq(rows[1]!.hire.reason, 'ok'); eq(rows[1]!.hire.cost, STAFF.runner.hireCost[2]! * VENUE_1.costMult);
   deepEq(rows[1]!.upgrades.map((u) => [u.stat, u.plan.level, u.plan.maxLevel, u.plan.ok]), [['speed', 0, 10, true], ['carry', 0, 4, true]]);
   eq(rows[2]!.upgrades[0]!.plan.reason, 'none');
 });

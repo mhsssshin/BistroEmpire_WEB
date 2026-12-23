@@ -1,5 +1,5 @@
 // T07: station cooking, output slots and derived demand (ARCHITECTURE §4.3).
-import { test, eq, assert } from './harness';
+import { test, eq } from './harness';
 import { stationById } from '../src/data/stations';
 import { VENUE_1 } from '../src/data/venues';
 import { ticks, type CustomerState } from '../src/sim/agents/Customer';
@@ -40,16 +40,12 @@ test('stations: demand = waiting orders − ready − carried − in the pan', (
   run.cooked = 5; eq(demand(SKEWERS, cs, run, 1), 0);
 });
 
-test('stations (world): standing at the grill cooks ahead until hands and output slots are full; tacos stay locked', () => {
+test('stations (world): the owner cooks ahead until the output slots are full, then idles; locked tacos never cook', () => {
   const w = new World(1); w.loadVenue(VENUE_1);
-  const p = w.state.player!;
-  p.x = 7.5; p.y = 3.3;                 // at the locked tacos slot
-  for (let i = 0; i < 600; i++) { w.tick(); p.x = 7.5; p.y = 3.3; }
-  eq(w.state.dishes.cooked, 0, 'locked station cooked');
-  p.x = 4.5; p.y = 3.3;                 // at the grill
-  for (let i = 0; i < 60 * 60; i++) { w.tick(); p.x = 4.5; p.y = 3.3; }
-  eq(p.carry.length, 3, 'carry cap');
+  w.state.spawner.nextIn = 1e9;         // nobody orders: only cooking ahead
+  for (let i = 0; i < 60 * 60; i++) w.tick();
   eq(w.state.stations[0]!.ready, outputSlots(VENUE_1, SKEWERS));
-  eq(w.state.dishes.cooked, 3 + outputSlots(VENUE_1, SKEWERS));
-  assert(w.state.lastAction === null, 'still busy with nothing to do');
+  eq(w.state.dishes.cooked, outputSlots(VENUE_1, SKEWERS), 'never past the slots');
+  eq(w.state.stations.find((r) => r.id === 'v1-tacos')!.cooked, 0, 'locked station cooked');
+  eq(w.state.ownerAt, null, 'nothing left to cook');
 });

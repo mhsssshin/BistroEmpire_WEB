@@ -58,12 +58,12 @@ export class Renderer {
     });
     for (const e of events) {
       if (e.type === 'StarEarned') {
-        const pl = world?.state.player;
+        const pl = this.focusOf(world);
         if (pl) { this.fx.label(pl.x * T, pl.y * T - 80, t('fx.star', { n: e.star }), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 16); }
         continue;
       }
       if (e.type === 'StarBonus') {
-        const pl = world?.state.player;
+        const pl = this.focusOf(world);
         if (pl) { this.fx.label(pl.x * T, pl.y * T - 70, t('rush.starBonus'), '#ffd23f', true); this.fx.burst('star', pl.x * T, pl.y * T - 40, 10); }
         continue;
       }
@@ -78,8 +78,9 @@ export class Renderer {
         }
         continue;
       }
-      if (e.type === 'RushStarted' && world?.state.player) {
-        const pl = world.state.player;
+      const focus = this.focusOf(world);
+      if (e.type === 'RushStarted' && focus) {
+        const pl = focus;
         this.fx.label(pl.x * T, pl.y * T - 90, t(e.kind === 'lunch-rush' ? 'fx.rush' : 'fx.critic'), '#ffb347', true);
         continue;
       }
@@ -98,6 +99,12 @@ export class Renderer {
     }
   }
 
+  /** The point the camera and world FX use (tiles): the truck's order window (PRD v2: no player character). */
+  private focusOf(world?: World): { x: number; y: number } | null {
+    const def = world?.venueDef;
+    return def ? { x: def.layout.register.x + 0.5, y: def.layout.register.y + 2 } : null;
+  }
+
   render(world: World, alpha: number, timeSec: number, clear: string, dt = 0): void {
     const c = this.stage.begin(clear);
     const def = world.venueDef, v = world.state.venue;
@@ -105,15 +112,16 @@ export class Renderer {
     const worldW = def.layout.size.w * T, worldH = def.layout.size.h * T;
     this.camera.setView(this.stage.logicalW, this.stage.logicalH);
     this.camera.setWorld(worldW, worldH);
-    const pl = world.state.player;
-    const px = pl ? (world.prev.x + (pl.x - world.prev.x) * alpha) * T : 0;
-    const py = pl ? (world.prev.y + (pl.y - world.prev.y) * alpha) * T : 0;
+    // PRD v2: no character to follow — the camera frames the truck's order window (the busiest spot)
+    const pl = this.focusOf(world);
+    const px = pl ? pl.x * T : 0, py = pl ? pl.y * T : 0;
     if (pl) {
       if (this.followVenue !== def.id + world.viewOnly) { this.followVenue = def.id + world.viewOnly; this.followed = false; }
       const focus = 1.55 * T;   // just above the counter row: stations and the service lane stay in view
       if (this.followed) this.camera.track(px, py, focus, dt); else this.camera.snap(px, py, focus);
       this.followed = true;
     }
+    void alpha;
 
     this.ensureStatic(world);
     atlas.setScale(this.stage.scale, this.stage.layoutVersion);
@@ -173,7 +181,12 @@ export class Renderer {
       items.push({ sortY: pad.pos.y - 0.5, sortX: pad.pos.x, draw: (k) => drawPad(k, pad, pad.cost * def.costMult, pulse, accent) });
     }
     // agents stand on their tile row: sort by feet (y in tiles, minus the half tile tables/stations are drawn from)
-    if (pl) items.push({ sortY: py / T - 0.5, sortX: px / T, draw: (k) => { spriteOwner(k, px, py, def.palette.accent2, pl.face, pl.walk); drawCarry(k, px, py, pl.carry.map((s) => stationById(s)?.icon ?? '')); } });
+    const own = world.state.ownerAt ? def.layout.stationSlots[world.state.ownerAt] : undefined;
+    if (own) {
+      // the owner cooks behind the counter like a chef (PRD v2), drawn just before the station
+      const ox = (own.pos.x + 0.5) * T, oy = own.pos.y * T + 4;
+      items.push({ sortY: own.pos.y - 0.02, sortX: own.pos.x, draw: (k) => spriteOwner(k, ox, oy, def.palette.accent2, 1, world.tickCount) });
+    }
     items.sort((a, b) => a.sortY - b.sortY || a.sortX - b.sortX);
     for (const it of items) it.draw(c);
     this.amb.drawLight(c, world, camX, camY, this.camera.viewW, this.camera.viewH, timeSec);

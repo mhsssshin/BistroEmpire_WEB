@@ -30,7 +30,7 @@ src/
     World.ts               owns state, rng, tick(); composes systems below
     state.ts               SimState type (serializable subset -> save)
     grid.ts                tile grid, walkable mask, A* (cached paths per venue layout), spatial queries
-    agents/Player.ts       movement, auto-interact radius, carry stack
+    agents/Player.ts       square-body collision check for walkers (PRD v2: no player character)
     agents/Chef.ts         station-bound cook state machine
     agents/Runner.ts       delivery state machine
     agents/Cashier.ts      table settle state machine
@@ -38,7 +38,8 @@ src/
     systems/Spawner.ts     customer arrivals (rate from balance, rush multiplier)
     systems/Stations.ts    order queues, cook progress, output counter slots
     systems/Tables.ts      seats, dirty/clean, cash stacks
-    systems/Pads.ts        build pads: drain cash while player stands on pad, unlock effects
+    systems/Pads.ts        build pads: tapped and paid at once (World.buyPad), unlock effects
+    systems/Police.ts      police raids: warning, FLEE!, busted fine, closed time (PRD v2 §3)
     systems/Events.ts      Lunch Rush / VIP Critic scheduler (ticks)
     systems/Bottleneck.ts  every 120 ticks compute the limiting stage -> hint (World.state.hint + Bottleneck event)
     systems/Stars.ts       evaluate StarGoals, award stars, Golden Stars (T16; venueState.ts builds VenueState)
@@ -153,18 +154,21 @@ counter never advances in any state other than Playing.
 Implementation so far (T08): the Pause modal is `app/PauseController.ts` + `ui/PauseMenu.ts` (`P`, HUD ‖; closes with
 Resume, ✕, `P` or a click outside — never Escape); ignored while an ad blocks. The in-game mute is
 `save.settings.userMute`; the effective mute is SDK `muteAudio` OR the user mute (`MuteSetting`, `M` / HUD button).
-Pads (`sim/systems/Pads.ts`): the pad under the player's centre is interaction priority 2; drain = price ×
-`padDrainPerSec` per second, never more than the wallet; partial payment kept in `VenueState.padPaid`; a fully
-paid table pad completes once no customer stands on its tile, then the player is nudged off the new table; hires are
-counted in `VenueState.hires` for T11. Onboarding (`sim/systems/Tutorial.ts`): steps advance on the first
-DishPickedUp / CustomerServed / CashCollected / PadUnlocked(tutorialStep 4); `World.skipTutorial()` (panels, T10+)
+Pads (`sim/systems/Pads.ts`, PRD v2): a tap (`buyPad`) pays the whole remaining price at once; a paid table pad
+waiting for its tile is kept in `VenueState.padPaid` and completes once no customer stands there; hires are counted in
+`VenueState.hires`. Onboarding (`sim/systems/Tutorial.ts`): one step, PadUnlocked of the pad with `tutorialStep` 1
+(the $30 table); `World.skipTutorial()` (panels, T10+)
 or 3 milestones out of order end it. The arrow and the HUD goal line are pure functions in `ui/guide.ts`.
 
 ### 4.2 Customer
+PRD v2 (food truck, D-011):
 ```
-Arriving(path to door) -> Queueing(no clean free table; patience ticking) -> Walking(to table)
--> Ordering(shows menu icon, picks station by weighted unlocked menu) -> Waiting(patience ticking; food en route)
--> Eating(eatTicks) -> Paying(drops CashStack + tip on table; table becomes Dirty) -> Leaving -> Despawn
+Arriving(path from the sidewalk door) -> Queueing(order-window line, slots up column 16; patience ticking)
+-> Ordering(at the window, slot 0: picks a dish by weighted unlocked menu; dine-in reserves a free table,
+            take-away a free pick-up spot; with neither free the customer waits at the window holding the line)
+-> Walking(to the seat / pick-up spot; the order is open) -> Waiting(patience ticking; food en route)
+dine-in:  -> Eating(eatTicks) -> Paying(drops CashStack + tip on table; table Dirty) -> Leaving -> Despawn
+take-away: served -> pays price + tip into the wallet at hand-over -> Leaving -> Despawn
 Waiting|Queueing --patience <= 0--> LeavingSad (emote; no cash; order cancelled; event CustomerLeft{reason})
 VIP Critic: same machine, patience = criticWindow, on served within window -> tip x2 + star bonus event
 ```
@@ -177,8 +181,10 @@ UI: `ui/RushBanner.ts` (DOM, pointer-events none), critic beret + gold star ring
 Implementation (T06): `sim/agents/Customer.ts`, `sim/systems/Spawner.ts`, `sim/systems/Tables.ts`. One customer per
 table. Patience is full again when the order is placed (queue and food wait each get `spawn.patienceSec`). A table is
 free when unlocked, clean, unoccupied and without cash; paying drops the CashStack and makes it Dirty until collected.
-The front of the queue takes the first free table in data order once it stands in its slot; the queue is compacted at
-the end of every tick. Seeded streams: `spawn`, `order`, `tip`, `look` (forks of the world seed). Events go to
+The front of the queue orders once it stands at the window and nobody else is ordering; take-away is rolled on arrival
+(`spawn.takeawayShare`, higher at later spots). Tables are listed nearest-the-window first, so the first table is the
+one next to the truck. The queue is compacted at the end of every tick. A dirty table with no Cashier banks itself
+after `balance.table.autoClearSec`. Seeded streams: `spawn`, `order`, `tip`, `look` (forks of the world seed). Events go to
 `World.drainEvents()` (capped at 512 undrained).
 
 ### 4.3 Chef (bound to one station)
@@ -217,20 +223,18 @@ The **register pile** near the counter accumulates staff-collected cash; it is a
 when a Cashier is hired — design choice so the player is not forced to walk to the register late game. (Player-collected
 table cash is banked immediately with the magnet effect.)
 
-### 4.6 Player
-```
-Moving (intent) ; auto-interact each tick with the nearest interactable in radius, priority:
-  1. CashStack on table -> collect (magnet arc) and clean table if no Cashier is assigned to it
-  2. Pad -> drain cash at padDrainRate while standing (unlock when paid)
-  3. Station output -> pick up dish (carry stack up to playerCarryCap). Hands full and nobody ordered a carried dish but
-     someone waits for this station -> swap: the spare dish goes back to its own station (wasted if that output is full)
-  4. Waiting customer whose order is in the carry stack -> serve
-  5. Station without chef -> cook-assist (progress)
-```
-Implementation (T07, `sim/agents/Interact.ts`): one action per tick, chosen by priority then distance (tile centre of
-the table / station; for serving, the nearer of the customer and their table). Collecting banks the cash at once
-(`World.state.cash`) and emits `CashCollected` for the magnet arc (`ui/Fx.ts`). Pads (priority 2) arrive with T08.
-Invariants tested every tick: cooked = ready + carried + served; cash dropped = collected + on tables.
+### 4.6 Owner and pads (PRD v2: no player character)
+The owner cooks inside the truck: each tick it keeps the station it is cooking at until the dish in the pan is done,
+then moves to the unlocked, non-chef station with the most open orders (demand) and a free output slot; with no demand
+it stocks ahead until the output slots are full (`World.cook`, `state.ownerAt`). The player only issues commands:
+`buyPad` (tap a pad: pays the whole price at once; a table waits until no customer stands on its tile), panel
+purchases, and `flee` during a police warning. The first runner is free (`balance.startCrew`); a done runner pad is a
+hire on top of it.
+Police (`sim/systems/Police.ts`, PRD v2 §3): idle → warning (`warnSec`, FLEE! shown) → away (fled, `awaySec`) or busted
+(fine = min(`fineShare` × wallet, `fineCapSec` × income), closed `bustedSec`) → idle with a seeded next raid. Raids
+need the tutorial done and never hit a view-only venue. While closed: no arrivals, no cooking, no staff steps;
+on closing every customer walks off and table cash is banked.
+Invariants tested every tick: cooked = ready + carried by runners + served + wasted; cash dropped = collected + on tables.
 
 ### 4.7 AdFlow (rewarded)
 ```
@@ -341,7 +345,7 @@ player-visible literals.
   tick in `main.ts`; recorded run-length in an `InputLog` (kept only with `?test=1`) for determinism tests.
 - Keys win over a drag. Blur / hidden page drops held keys and drags. Arrows, Space and Tab are always
   `preventDefault`ed; pointerdown is not (an iframe must still take keyboard focus).
-- Player body: square of half-size `balance.player.radius`; x then y resolved separately (wall sliding).
+- (PRD v2: movement input is removed with the UI pass; the sim ignores MoveIntent.)
 
 ## 7. Save
 

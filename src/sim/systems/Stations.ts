@@ -8,7 +8,7 @@
 import { stationById } from '../../data/stations';
 import type { VenueDef } from '../../data/types';
 import type { CustomerState } from '../agents/Customer';
-import { ticks } from '../agents/Customer';
+import { ticks, wantsDish } from '../agents/Customer';
 import { cookSecEff } from '../economy';
 import type { Rng } from '../../core/Rng';
 
@@ -36,7 +36,7 @@ export function outputSlots(def: VenueDef, id: string): number {
 /** Orders still needing a dish from this station. `carried` = dishes of this station in hands. */
 export function demand(id: string, customers: readonly CustomerState[], run: StationRun, carried: number): number {
   let waiting = 0;
-  for (const c of customers) if ((c.phase === 'waiting' || c.phase === 'ordering') && c.order === id) waiting++;
+  for (const c of customers) if (wantsDish(c, id)) waiting++;
   return waiting - run.ready - carried - (run.cooked > 0 ? 1 : 0);
 }
 

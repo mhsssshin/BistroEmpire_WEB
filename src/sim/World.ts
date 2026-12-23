@@ -1,13 +1,11 @@
-// The simulation root (ARCHITECTURE §1, §9). T04: venue loading (grid, tables, stations, pads). T05: the Player, moved
-// by one MoveIntent per tick. T06: customers, spawner, tables. T07: stations, auto-interactions, cash. T08: pads and
-// the onboarding tutorial. tick() is the only mutator; every random draw comes from a labelled fork of the world seed,
+// The simulation root (ARCHITECTURE §1, §9; PRD v2 food truck). Venue loading (grid, tables, stations, pads), the owner
+// cooking inside the truck, crew, customers at the order window, tapped pads, police raids and the onboarding
+// tutorial. There is no player character: input arrives only as commands (execute). tick() is the only mutator; every random draw comes from a labelled fork of the world seed,
 // so adding draws to one system never shifts another.
 import { Rng } from '../core/Rng';
 import { balance } from '../data/balance';
 import type { PadDef, StaffRole, VenueDef } from '../data/types';
 import { serveCustomer, stepCustomer, type CustomerCtx, type CustomerState, type CustomerStats } from './agents/Customer';
-import { chooseInteraction, type Interaction } from './agents/Interact';
-import { stepPlayer, spawnPlayer, type PlayerState } from './agents/Player';
 import type { Command, CommandResult } from './commands';
 import { runCommand } from './execute';
 import { buildVenueState, type VenueState } from './venueState';
@@ -17,16 +15,18 @@ import { applyGrant, boostMult, buyBoost, buyMichelin, stepBoost } from './syste
 import { stepStars } from './systems/Stars';
 import { MAX_PENDING_EVENTS, type SimEvent } from './events';
 import { Grid } from './grid';
-import { NO_INTENT, type MoveIntent } from './input';
+import type { MoveIntent } from './input';
 import { hashState } from './hash';
-import { availablePads, drainAmount, nudgeOff, padCost, roundMoney } from './systems/Pads';
+import { availablePads, padCost, roundMoney } from './systems/Pads';
 import { freshTutorial, onTutorialEvent, skipTutorial, type TutorialState } from './systems/Tutorial';
-import { freshStations, outputSlots, stepStation, type DishStats, type StationRun } from './systems/Stations';
+import { demand, freshStations, outputSlots, stepStation, type DishStats, type StationRun } from './systems/Stations';
+import { flee, freshPolice, policeFine, stepPolice, truckClosed, type PoliceState } from './systems/Police';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable } from './systems/Tables';
+import { walkTo } from './agents/walk';
 import {
   autoIncomeAdd, autoIncomeRate, autoIncomeTick, chefStations, freshStaff, runnerCarried, spawnCashier, spawnRunner,
-  staffCap, stepCashier, stepRunner, type StaffCtx, type StaffState,
+  staffCap, startCrew, stepCashier, stepRunner, type StaffCtx, type StaffState,
 } from './systems/Staff';
 import { evaluateBottleneck, HINT_EVERY_TICKS, type Hint } from './systems/Bottleneck';
 import { freshRush, rushTipMult, spawnMult, stepRush, type RushState } from './systems/Events';
@@ -39,8 +39,6 @@ export interface WorldState {
   tick: number;
   rng: RngStates;
   venue: VenueState | null;
-  /** The owner; null until a venue is loaded. Not saved: every venue entry starts at the spawn tile. */
-  player: PlayerState | null;
   /** Customers in the venue (not saved: a visit restarts with an empty venue). */
   customers: CustomerState[];
   spawner: SpawnerState;
@@ -50,8 +48,6 @@ export interface WorldState {
   dishes: DishStats;
   /** Wallet cash (the save wallet maps onto it in T09). */
   cash: number;
-  /** What the player did on the last tick (render / tests). */
-  lastAction: Interaction | null;
   /** Gems (earned from missions/cards in T19–T20; shown in the HUD from T08). */
   gems: number;
   /** First-session onboarding arrows (saved in T09). */
@@ -75,6 +71,12 @@ export interface WorldState {
   royaltyPerSec: number;
   /** Card passives (T19), set by the app from the save's cards. */
   perks: Perks;
+  /** PRD v2 §2: the station the owner is cooking at inside the truck (render), or null. */
+  ownerAt: string | null;
+  /** PRD v2 §2: ticks each table's CashStack has waited for a cashier (banks itself at table.autoClearSec). */
+  tableWait: Record<string, number>;
+  /** PRD v2 §3 police raids (session-wide, not saved). */
+  police: PoliceState;
 }
 /** Previous-tick positions for render interpolation (not part of the hashed state). */
 export interface Prev { x: number; y: number }
@@ -83,9 +85,8 @@ const freshStats = (): CustomerStats => ({ spawned: 0, seated: 0, served: 0, pai
 
 export class World {
   readonly seed: number;
-  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng; rush: Rng; cook: Rng };
+  private rngs: { spawn: Rng; order: Rng; tip: Rng; look: Rng; rush: Rng; cook: Rng; police: Rng };
   state: WorldState;
-  prev: Prev;
   /** Customer positions at the previous tick, by id (render interpolation). */
   prevAgents = new Map<number, Prev>();
   /** Runner / cashier positions at the previous tick, by staff id (render interpolation). */
@@ -103,15 +104,14 @@ export class World {
     this.seed = seed >>> 0;
     const root = new Rng(this.seed);
     this.rngs = { spawn: root.fork('spawn'), order: root.fork('order'), tip: root.fork('tip'), look: root.fork('look'), rush: root.fork('rush'),
-      cook: root.fork('cook') };
+      cook: root.fork('cook'), police: root.fork('police') };
     this.state = {
-      tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
-      stations: [], dishes: { cooked: 0, served: 0, wasted: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
+      tick: 0, rng: this.rngStates(), venue: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
+      stations: [], dishes: { cooked: 0, served: 0, wasted: 0 }, cash: 0, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
       rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0, perks: { ...NO_PERKS },
-      michelinLevel: 0, boostTicks: 0,
+      michelinLevel: 0, boostTicks: 0, ownerAt: null, tableWait: {}, police: freshPolice(),
     };
-    this.prev = { x: 0, y: 0 };
   }
 
   get tickCount(): number { return this.state.tick; }
@@ -136,15 +136,19 @@ export class World {
       if (v.tables.find((s) => s.id === t.id)?.unlocked) grid.setBlocked(t.pos.x, t.pos.y, true);
     }
     this.grid = grid;
-    this.state.player = spawnPlayer(def.layout.playerSpawn);
-    this.prev.x = this.state.player.x; this.prev.y = this.state.player.y;
+    if (!this.viewOnly) {
+      // the free starter runner (PRD v2); a runner pad already done (pre-v2 saves too) is a hire on top of it
+      const padRunner = def.layout.pads.some((p) => p.effect.kind === 'hire' && p.effect.role === 'runner' && v.padsDone.includes(p.id));
+      v.hires.runner = Math.min(staffCap('runner', def), Math.max(v.hires.runner, startCrew('runner') + (padRunner ? 1 : 0)));
+    }
+    this.state.ownerAt = null;
+    this.state.tableWait = {};
     this.state.customers = [];
     this.state.spawner = freshSpawner();
     this.state.stations = freshStations(def);
     this.state.staff = freshStaff();
     for (let i = 0; i < v.hires.runner; i++) spawnRunner(this.state.staff, def, grid);
     for (let i = 0; i < v.hires.cashier; i++) spawnCashier(this.state.staff, def, grid);
-    this.state.lastAction = null;
     this.prevAgents.clear();
   }
 
@@ -171,6 +175,8 @@ export class World {
   execute(cmd: Command): CommandResult {
     if (cmd.kind === 'skipTutorial') { this.skipTutorial(); return { ok: true }; }
     if (this.viewOnly) return { ok: false };
+    if (cmd.kind === 'flee') return { ok: flee(this.state.police, (e) => this.emit(e)) };
+    if (cmd.kind === 'buyPad') return { ok: this.buyPad(cmd.pad) };
     if (cmd.kind === 'buyBoost') return { ok: buyBoost(this.state) };
     if (cmd.kind === 'buyMichelin') return { ok: buyMichelin(this.state) };
     if (cmd.kind === 'grant') return { ok: applyGrant(this.state, cmd) };
@@ -179,32 +185,34 @@ export class World {
     return runCommand(cmd, { state: this.state, venue: v, def, emit: (e) => this.emit(e), hire: (r) => this.hire(r) });
   }
 
-  /** Pay into the pad under the player; complete fully paid pads whose tile is clear. */
-  private stepPads(p: PlayerState, a: Interaction | null): void {
-    const def = this.venueDef, v = this.state.venue, grid = this.grid;
-    if (!def || !v || !grid) return;
-    if (a?.kind === 'pad') {
-      const pad = def.layout.pads.find((x) => x.id === a.pad);
-      if (pad) {
-        const amount = drainAmount(pad, def, v.padPaid[pad.id] ?? 0, this.state.cash);
-        if (amount > 0) {
-          this.state.cash = roundMoney(this.state.cash - amount);
-          v.padPaid[pad.id] = roundMoney((v.padPaid[pad.id] ?? 0) + amount);
-          this.emit({ type: 'PadPaid', pad: pad.id, amount });
-        }
-      }
-    }
+  /** Tap a pad (PRD v2 §2): pay its whole price at once, then apply it. */
+  private buyPad(id: string): boolean {
+    const def = this.venueDef, v = this.state.venue;
+    if (!def || !v) return false;
+    const pad = availablePads(def, v).find((x) => x.id === id);
+    if (!pad) return false;
+    const cost = Math.max(0, padCost(pad, def) - (v.padPaid[pad.id] ?? 0));
+    if (cost > this.state.cash + 1e-9 * Math.max(1, cost)) return false;
+    this.state.cash = roundMoney(Math.max(0, this.state.cash - cost));
+    this.emit({ type: 'PadPaid', pad: pad.id, amount: cost });
+    v.padPaid[pad.id] = padCost(pad, def);
+    this.settlePads();
+    return true;
+  }
+
+  /** Complete every fully paid pad; a table waits until no customer stands on its tile (they never stand inside one). */
+  private settlePads(): void {
+    const def = this.venueDef, v = this.state.venue;
+    if (!def || !v) return;
     for (const pad of availablePads(def, v)) {
-      const paid = v.padPaid[pad.id] ?? 0;
-      if (paid < padCost(pad, def) - 1e-9) continue;
-      // a table needs its tile free of customers before it can appear (they never stand inside a table)
+      if ((v.padPaid[pad.id] ?? 0) < padCost(pad, def) - 1e-9) continue;
       if (pad.effect.kind === 'unlock-table' && this.state.customers.some((c) =>
         Math.floor(c.x) === pad.pos.x && Math.floor(c.y) === pad.pos.y)) continue;
-      this.completePad(pad, p);
+      this.completePad(pad);
     }
   }
 
-  private completePad(pad: PadDef, p: PlayerState): void {
+  private completePad(pad: PadDef): void {
     const def = this.venueDef, v = this.state.venue, grid = this.grid;
     if (!def || !v || !grid) return;
     delete v.padPaid[pad.id];
@@ -215,7 +223,6 @@ export class World {
       if (t && td) {
         t.unlocked = true;
         grid.setBlocked(td.pos.x, td.pos.y, true);
-        nudgeOff(p, td.pos, grid);
       }
     } else if (e.kind === 'unlock-station') {
       v.stationLevels[e.stationId] = Math.max(1, v.stationLevels[e.stationId] ?? 0);
@@ -237,12 +244,12 @@ export class World {
 
   /** Re-evaluate the Bottleneck Hint; emits Bottleneck when it changes (so it can change at most every 2 s). */
   private updateHint(): void {
-    const v = this.state.venue, def = this.venueDef, p = this.state.player;
+    const v = this.state.venue, def = this.venueDef;
     if (!v || !def) return;
     const runners = this.state.staff.runners;
     const h = this.state.tutorial.done ? evaluateBottleneck({ def, customers: this.state.customers, tables: v.tables,
       stations: this.state.stations, stationLevels: v.stationLevels, availablePads: availablePads(def, v).map((x) => x.id),
-      carried: (s) => (p ? p.carry.filter((x) => x === s).length : 0) + runnerCarried(runners, s) }) : null;
+      carried: (s) => runnerCarried(runners, s) }) : null;
     const old = this.state.hint;
     if (old?.kind === h?.kind && old?.target === h?.target) { this.state.hint = h; return; }
     this.state.hint = h;
@@ -269,12 +276,9 @@ export class World {
         this.state.dishes.served++;
         return true;
       },
-      bank: (t, amount, auto) => {
-        this.state.cash = roundMoney(this.state.cash + amount);
-        this.state.stats.cashCollected += amount; v.earned += amount;
-        if (auto) autoIncomeAdd(this.state.autoIncome, this.state.tick, amount / boostMult(this.state));   // offline: boost excluded
+      bank: (t, amount) => {
         const td = def.layout.tables.find((x) => x.id === t.id);
-        if (td) this.emit({ type: 'CashBanked', table: t.id, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
+        this.bankCash(amount, t.id, td ? td.pos.x + 0.5 : 0, td ? td.pos.y + 0.5 : 0);
       },
       emit: (e) => this.emit(e),
     };
@@ -287,31 +291,48 @@ export class World {
       grid, door: def.layout.door, tables: v.tables, stationLevels: v.stationLevels, stations: def.stations,
       priceMult: def.priceMult * this.profitMult(), rngOrder: this.rngs.order, rngTip: this.rngs.tip, stats: this.state.stats,
       tipMult: rushTipMult(this.state.rush), perks: this.state.perks, emit: (e) => this.emit(e),
+      bank: (amount, x, y) => this.bankCash(amount, '', x, y),
     };
   }
 
-  /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). */
-  tick(intent: MoveIntent = NO_INTENT): void {
+  /** Cash into the wallet from a take-away hand-over or a settled table (all of it is crew income in v2). */
+  private bankCash(amount: number, table: string, x: number, y: number): void {
+    const v = this.state.venue;
+    this.state.cash = roundMoney(this.state.cash + amount);
+    this.state.stats.cashCollected += amount;
+    if (v) v.earned += amount;
+    autoIncomeAdd(this.state.autoIncome, this.state.tick, amount / boostMult(this.state));   // offline: boost excluded
+    this.emit({ type: 'CashBanked', table, amount, x, y });
+  }
+
+  /** Advance exactly one fixed step (1/60 s). The only mutator (ARCHITECTURE §9). `_intent` is ignored (PRD v2: no
+   *  character control); it stays in the signature so replays and the stepper keep one call shape. */
+  tick(_intent?: MoveIntent): void {
     autoIncomeTick(this.state.autoIncome, this.state.tick);
     const rush = this.state.rush;
-    const rushOn = this.state.tutorial.done && !!this.venueDef && !this.viewOnly;
-    stepRush(rush, this.state.tick, rushOn, this.rngs.rush, (e) => this.emit(e));
-    const p = this.state.player;
-    if (p && this.grid) {
-      this.prev.x = p.x; this.prev.y = p.y;
-      stepPlayer(p, intent, this.grid, (this.viewOnly ? 1 : boostMult(this.state)) / balance.fixedHz);   // boost: 2× speed
-    }
+    const live = this.state.tutorial.done && !!this.venueDef && !this.viewOnly;
+    stepRush(rush, this.state.tick, live, this.rngs.rush, (e) => this.emit(e));
     if (this.viewOnly) { this.state.tick++; return; }
+    const police = this.state.police;
+    const wasClosed = truckClosed(police);
+    if (stepPolice(police, live, this.rngs.police, (e) => this.emit(e)) === 'busted') {
+      const fine = roundMoney(policeFine(this.state.cash, this.autoIncomePerSec()));
+      this.state.cash = roundMoney(this.state.cash - fine);
+      this.emit({ type: 'PoliceBusted', fine });
+    }
+    const closed = truckClosed(police);
     stepBoost(this.state);
     if (this.state.royaltyPerSec > 0) this.state.cash += this.state.royaltyPerSec / balance.fixedHz;
     const ctx = this.ctx();
-    if (ctx && this.venueDef && p) this.interact(p, ctx);
+    if (ctx && closed && !wasClosed) this.closeUp();
+    if (ctx && this.venueDef && !closed) this.cook();
     const sctx = ctx ? this.staffCtx(ctx) : null;
-    if (sctx) {
+    if (sctx && !closed) {
       const st = this.state.staff;
       for (const a of [...st.runners, ...st.cashiers]) this.prevStaff.set(a.id, { x: a.x, y: a.y });
       for (const r of st.runners) stepRunner(r, sctx, st.runners);
       for (const k of st.cashiers) stepCashier(k, sctx, st.cashiers);
+      this.autoClearTables();
     }
     if (ctx && this.venueDef) {
       const cs = this.state.customers;
@@ -319,10 +340,11 @@ export class World {
         const pv = this.prevAgents.get(c.id);
         if (pv) { pv.x = c.x; pv.y = c.y; } else this.prevAgents.set(c.id, { x: c.x, y: c.y });
       }
-      if (stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look,
+      if (!closed && stepSpawner(this.state.spawner, cs, this.venueDef, ctx, this.rngs.spawn, this.rngs.look,
         { spawnMult: spawnMult(rush) * (1 + this.state.perks.spawnRate), criticDue: rush.criticDue })) rush.criticDue = false;
       for (const c of cs) stepCustomer(c, ctx);
       compactQueue(cs, this.venueDef, ctx.grid);
+      this.settlePads();
       if (cs.some((c) => c.phase === 'gone')) {
         for (const c of cs) if (c.phase === 'gone') this.prevAgents.delete(c.id);
         this.state.customers = cs.filter((c) => c.phase !== 'gone');
@@ -334,59 +356,80 @@ export class World {
     this.state.rng = this.rngStates();
   }
 
-  /** Player auto-interaction (ARCHITECTURE §4.6) and station cooking for this tick. */
-  private interact(p: PlayerState, ctx: CustomerCtx): void {
+  /**
+   * Cooking (PRD v2 §2): every Chef cooks their station; the owner works one other station — the one with the most open
+   * orders, else the first one with a free output slot (stocking ahead).
+   */
+  private cook(): void {
     const def = this.venueDef, v = this.state.venue;
     if (!def || !v) return;
     const chefs = chefStations(def, v.hires.chef, v.stationLevels);
-    const pk = this.state.perks, cook = { cookSpeed: pk.cookSpeed, instantCook: pk.instantCook, rng: this.rngs.cook };
-    const a = chooseInteraction(p, { def, tables: v.tables, stations: this.state.stations, stationLevels: v.stationLevels,
-      customers: this.state.customers, pads: availablePads(def, v), cash: this.state.cash, chefs });
-    this.state.lastAction = a;
-    let assisted: string | null = null;
-    if (a?.kind === 'collect') {
-      const t = v.tables.find((x) => x.id === a.table), td = def.layout.tables.find((x) => x.id === a.table);
-      const amount = t ? collectTable(t) : 0;
-      this.state.cash += amount;
-      this.state.stats.cashCollected += amount; v.earned += amount;
-      if (td) ctx.emit({ type: 'CashCollected', table: a.table, amount, x: td.pos.x + 0.5, y: td.pos.y + 0.5 });
-    } else if (a?.kind === 'pickup') {
-      const run = this.state.stations.find((r) => r.id === a.station);
-      if (run && run.ready > 0) { run.ready--; p.carry.push(a.station); ctx.emit({ type: 'DishPickedUp', station: a.station }); }
-    } else if (a?.kind === 'swap') {
-      const run = this.state.stations.find((r) => r.id === a.station);
-      const back = this.state.stations.find((r) => r.id === a.drop);
-      const i = p.carry.indexOf(a.drop);
-      if (run && run.ready > 0 && i >= 0) {
-        p.carry.splice(i, 1);
-        if (back && back.ready < outputSlots(def, back.id)) back.ready++;
-        else this.state.dishes.wasted++;   // its station is full: the spare dish is thrown away
-        ctx.emit({ type: 'DishReturned', station: a.drop });
-        run.ready--; p.carry.push(a.station); ctx.emit({ type: 'DishPickedUp', station: a.station });
+    const pk = this.state.perks, perks = { cookSpeed: pk.cookSpeed, instantCook: pk.instantCook, rng: this.rngs.cook };
+    const cookable = (run: StationRun) => !chefs.includes(run.id) && (v.stationLevels[run.id] ?? 0) > 0
+      && run.ready < outputSlots(def, run.id);
+    // the owner finishes the dish in the pan before moving on (half-cooked dishes everywhere would waste the owner)
+    const cur = this.state.stations.find((r) => r.id === this.state.ownerAt);
+    let owner: string | null = cur && cur.cooked > 0 && cookable(cur) ? cur.id : null;
+    if (!owner) {
+      let best = -Infinity;
+      for (const run of this.state.stations) {
+        if (!cookable(run)) continue;
+        const d = demand(run.id, this.state.customers, run, runnerCarried(this.state.staff.runners, run.id));
+        if (d > best) { best = d; owner = run.id; }
       }
-    } else if (a?.kind === 'serve') {
-      const c = this.state.customers.find((x) => x.id === a.customer);
-      const i = p.carry.indexOf(a.station);
-      if (c && i >= 0 && serveCustomer(c, a.station, ctx)) { p.carry.splice(i, 1); this.state.dishes.served++; }
-    } else if (a?.kind === 'cook') {
-      assisted = a.station;
     }
-    this.stepPads(p, a);
+    this.state.ownerAt = owner;
     for (const run of this.state.stations) {
       const chef = chefs.includes(run.id) ? { cookLv: v.staffLv.chef.cook } : null;
-      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, cook)) {
-        ctx.emit({ type: 'DishCooked', station: run.id });
+      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === owner, this.state.dishes, chef, perks)) {
+        this.emit({ type: 'DishCooked', station: run.id });
       }
     }
   }
 
-  /** Give a waiting customer their dish. Called by systems inside tick() (T07 player, T11 runner) and by tests. */
+  /** No cashier yet: a table's CashStack banks itself after table.autoClearSec (PRD v2 §2). */
+  private autoClearTables(): void {
+    const v = this.state.venue, def = this.venueDef;
+    if (!v || !def) return;
+    const wait = this.state.tableWait;
+    const limit = Math.round(balance.table.autoClearSec * balance.fixedHz);
+    for (const t of v.tables) {
+      if (t.cash <= 0) { delete wait[t.id]; continue; }
+      if (this.state.staff.cashiers.length > 0) continue;
+      wait[t.id] = (wait[t.id] ?? 0) + 1;
+      if (wait[t.id]! < limit) continue;
+      delete wait[t.id];
+      const td = def.layout.tables.find((x) => x.id === t.id);
+      this.bankCash(collectTable(t), t.id, td ? td.pos.x + 0.5 : 0, td ? td.pos.y + 0.5 : 0);
+    }
+  }
+
+  /** The truck leaves (fled or busted): customers walk off without penalty, cash on the tables is banked. */
+  private closeUp(): void {
+    const v = this.state.venue, def = this.venueDef, grid = this.grid;
+    if (!v || !def || !grid) return;
+    for (const c of this.state.customers) {
+      if (c.phase === 'leaving' || c.phase === 'gone') continue;
+      if (c.table) { const t = v.tables.find((x) => x.id === c.table); if (t && t.occupant === c.id) t.occupant = null; }
+      c.table = null; c.pickup = null; c.slot = null; c.order = null;
+      c.phase = 'leaving';
+      walkTo(c, def.layout.door, grid);
+    }
+    for (const t of v.tables) {
+      if (t.cash <= 0) continue;
+      const td = def.layout.tables.find((x) => x.id === t.id);
+      this.bankCash(collectTable(t), t.id, td ? td.pos.x + 0.5 : 0, td ? td.pos.y + 0.5 : 0);
+    }
+    this.state.tableWait = {};
+  }
+
+  /** Give a waiting customer their dish. Called by systems inside tick() (the runner) and by tests. */
   serve(customerId: number, station: string): boolean {
     const c = this.state.customers.find((x) => x.id === customerId), ctx = this.ctx();
     return !!c && !!ctx && serveCustomer(c, station, ctx);
   }
 
-  /** Collect a table cash stack and clean it; inside tick() only (T07 player, T11 cashier) or tests. */
+  /** Collect a table cash stack and clean it; inside tick() only (cashier, auto-clear) or tests. */
   collect(tableId: string): number {
     const t = this.state.venue?.tables.find((x) => x.id === tableId);
     return t ? collectTable(t) : 0;

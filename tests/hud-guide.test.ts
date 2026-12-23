@@ -1,4 +1,4 @@
-// T08: HUD next-goal line, onboarding arrow target, $/s meter, pause/mute controllers (no DOM).
+// T08 (+ PRD v2 tap tutorial): HUD next-goal line, onboarding arrow target, $/s meter, pause/mute controllers (no DOM).
 import { test, eq, assert, deepEq } from './harness';
 import { MuteSetting, PauseController, effectiveMute } from '../src/app/PauseController';
 import type { Engine } from '../src/core/Engine';
@@ -10,50 +10,33 @@ import { World } from '../src/sim/World';
 import { RateMeter, arrowTarget, nextGoal, tutorialTip } from '../src/ui/guide';
 import { firstLoopIntent } from './bots/firstLoop';
 
-test('guide: goal line and arrow follow the tutorial; after it, the cheapest available pad', () => {
+test('guide: the goal line names the tutorial pad (then the cheapest pad) and the arrow points at it until it is tapped', () => {
   const w = new World(1); w.loadVenue(VENUE_1);
-  eq(nextGoal(w), 'Cook at the grill');
-  const a1 = arrowTarget(w)!;
-  eq(a1.x, 4.5, 'arrow at the grill lane');
-  const seen = new Set<string>();
+  const p2 = VENUE_1.layout.pads.find((p) => p.id === 'v1-pad-table-2')!;
+  eq(nextGoal(w), 'Next: New table · $30');
+  deepEq(arrowTarget(w), { x: p2.pos.x + 0.5, y: p2.pos.y + 0.5 }, 'arrow on the $30 table pad');
   for (let t = 0; t < 1800 && !w.state.tutorial.done; t++) {
     w.tick(firstLoopIntent(w));
-    seen.add(nextGoal(w));
-    if (w.state.tutorial.step === 4) {
-      const a = arrowTarget(w)!;
-      eq(a.x, 8.5); eq(a.y, 6.5);
-    }
+    if (!w.state.tutorial.done) eq(arrowTarget(w)!.x, p2.pos.x + 0.5);
   }
-  for (const g of ['Cook at the grill', 'Serve the waiting customer', 'Collect the cash']) assert(seen.has(g), `missing goal "${g}"`);
-  assert([...seen].some((g) => /^Next: New table · \$\d+/.test(g)), 'pad goal with remaining price');
-  eq(arrowTarget(w), null, 'arrow gone after step 4');
-  eq(nextGoal(w), 'Next: New table · $100', 'cheapest available pad after the tutorial');
-  for (const g of seen) assert(!/NaN|undefined|\{/.test(g), `bad goal text ${g}`);
+  eq(w.state.tutorial.done, true, 'the tutorial ends with the first tap');
+  eq(arrowTarget(w), null, 'arrow gone after the tutorial');
+  assert(/^Next: .+ · \$\d+/.test(nextGoal(w)), `cheapest available pad after the tutorial: ${nextGoal(w)}`);
+  assert(!/NaN|undefined|\{/.test(nextGoal(w)), `bad goal text ${nextGoal(w)}`);
 });
 
-test('guide: the onboarding tooltip follows tutorial steps 1–4 and never shows once the tutorial is done', () => {
+test('guide: the onboarding tooltip says to tap the pad (crew works by itself) and never shows once the tutorial is done', () => {
   const w = new World(1); w.loadVenue(VENUE_1);
   const first = tutorialTip(w)!;
-  eq(first.step, 1); eq(first.total, 4);
-  eq(first.text, 'Stand at the counter and cook your first dish');
-  eq(first.hint, 'Drag anywhere or use the arrow keys to walk', 'the move hint only on step 1');
-  const seen: Record<number, string> = {};
-  for (let t = 0; t < 1800 && !w.state.tutorial.done; t++) {
-    w.tick(firstLoopIntent(w));
-    const tip = tutorialTip(w);
-    if (!tip) continue;
-    seen[tip.step] = tip.text;
-    eq(tip.hint, tip.step === 1 ? 'Drag anywhere or use the arrow keys to walk' : '', `hint on step ${tip.step}`);
-    if (tip.step === 4) { eq(tip.text, 'Step on the green pad to unlock a new table or staff'); }
-  }
-  deepEq(Object.keys(seen).sort(), ['1', '2', '3', '4'], 'every step shows its own line');
-  eq(seen[2], 'Bring the finished dish to the customer table');
-  eq(seen[3], 'Step on the coins on the table to collect them');
+  eq(first.step, 1); eq(first.total, 1);
+  eq(first.text, 'Tap the glowing pad to add a picnic table');
+  eq(first.hint, 'Your crew cooks and serves by itself — you spend the cash');
+  for (let t = 0; t < 1800 && !w.state.tutorial.done; t++) w.tick(firstLoopIntent(w));
   eq(tutorialTip(w), null, 'gone once tutorial.done');
   // Korean wording (EN/KO parity is checked in i18n.test.ts)
   setLocale('ko');
   const w2 = new World(1); w2.loadVenue(VENUE_1);
-  eq(tutorialTip(w2)!.text, '조리대 앞에 서서 첫 요리를 만드세요');
+  eq(tutorialTip(w2)!.text, '반짝이는 패드를 탭해서 피크닉 테이블을 놓으세요');
   setLocale('en');
 });
 

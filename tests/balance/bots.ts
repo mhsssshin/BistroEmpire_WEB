@@ -1,15 +1,16 @@
-// Balance bots (BALANCE §3): they play the real sim headless, through the same inputs as a person — one MoveIntent per
-// tick (walk a grid path to a target; the auto-interactions do the rest) and panel commands via World.execute.
+// Balance bots (BALANCE §3, PRD v2): they manage the truck headless through the same commands as a person — tapping
+// pads (buyPad), panel purchases and FLEE! via World.execute. There is no character to steer (PRD v2), so step()
+// always returns NO_INTENT.
 //   casual: reacts every 2.5 s, buys the cheapest thing it can afford (the cheapest step of the HUD's next star first,
-//           T22), walks to the nearest cash, ignores the bottleneck hint.
-//   good:   reacts every 1.0 s, follows the bottleneck hint, buys the best income-per-cost (estimate.ts), collects
-//           cash on the way, saves up for the best option.
+//           T22), ignores the bottleneck hint, taps FLEE! after its reaction time.
+//   good:   reacts every 1.0 s, follows the bottleneck hint, buys the best income-per-cost (estimate.ts), saves up
+//           for the best option.
 //   admax / noad: need ads, gems and boosts (T19–T23); until then they play exactly like good (stub rows).
 import { balance } from '../../src/data/balance';
 import { STAFF } from '../../src/data/staff';
 import type { PadDef, StaffRole, StaffStat } from '../../src/data/types';
 import type { Command } from '../../src/sim/commands';
-import { makeIntent, NO_INTENT, type MoveIntent } from '../../src/sim/input';
+import { NO_INTENT, type MoveIntent } from '../../src/sim/input';
 import { padCost } from '../../src/sim/systems/Pads';
 import { planHire, planUpgrade, type StaffLevels } from '../../src/sim/systems/Staff';
 import { planStationBuy } from '../../src/sim/systems/Upgrades';
@@ -19,7 +20,6 @@ import { incomeEstimate, type EstState } from './estimate';
 import { nextStarGoal } from '../../src/sim/systems/Stars';
 
 export type BotName = 'casual' | 'good' | 'admax' | 'noad';
-interface Spot { x: number; y: number }
 
 export interface BotProfile { reactSec: number; policy: 'cheapest' | 'value'; followHint: boolean }
 export const PROFILES: Record<BotName, BotProfile> = {
@@ -62,22 +62,27 @@ function fixes(o: Option, kind: HintKind): boolean {
 }
 
 export class Bot {
-  private goal: Spot | null = null;
-  private path: Spot[] = [];
   private nextThink = 0;
+  /** Tick at which the bot noticed the current police warning (it taps FLEE! one reaction time later). */
+  private sawPolice = -1;
   /** (tick, banked cash) at recent thinks: measured income for the saving rule. */
   private earned: [number, number][] = [];
-  /** Saving for the franchise fee (T22 full game): no purchases, still serves and collects. */
+  /** Saving for the franchise fee (T22 full game): no purchases. */
   hold = false;
   constructor(readonly name: BotName, readonly profile: BotProfile = PROFILES[name]) {}
 
-  /** One tick: maybe think (panel purchase + where to walk), then steer along the path. */
+  /** One tick: react to a police warning, maybe think (one purchase). Never steers (PRD v2). */
   step(w: World): MoveIntent {
+    const pol = w.state.police;
+    if (pol.phase === 'warning') {
+      if (this.sawPolice < 0) this.sawPolice = w.state.tick;
+      if (w.state.tick - this.sawPolice >= Math.round(Math.min(this.profile.reactSec, 4) * balance.fixedHz)) w.execute({ kind: 'flee' });
+    } else this.sawPolice = -1;
     if (w.state.tick >= this.nextThink) {
       this.nextThink = w.state.tick + Math.round(this.profile.reactSec * balance.fixedHz);
       this.think(w);
     }
-    return this.steer(w);
+    return NO_INTENT;
   }
 
   private think(w: World): void {
@@ -89,18 +94,10 @@ export class Bot {
     if (this.profile.followHint) for (const o of opts) if (advancesStar(w, o)) o.value *= STAR_BOOST;
     const pick = this.hold ? null : this.choose(w, opts);
     if (pick?.cmd) w.execute(pick.cmd);
-    const target = this.target(w, pick?.pad ?? null);
-    if (target && (!this.goal || target.x !== this.goal.x || target.y !== this.goal.y)) {
-      this.goal = target;
-      const p = w.state.player!;
-      const path = w.grid!.findPath({ x: Math.floor(p.x), y: Math.floor(p.y) }, { x: Math.floor(target.x), y: Math.floor(target.y) });
-      this.path = path ? path.slice(1).map((s) => ({ x: s.x + 0.5, y: s.y + 0.5 })) : [];
-      if (this.path.length) this.path[this.path.length - 1] = target;
-      else this.path = [target];
-    }
+    else if (pick?.pad) w.execute({ kind: 'buyPad', pad: pick.pad.id });
   }
 
-  /** casual: the cheapest thing (walks to a pad, buys a panel item when it can). good: the best value, saving for it. */
+  /** casual: the cheapest thing it can afford. good: the best value, saving for it. */
   private choose(w: World, opts: Option[]): Option | null {
     if (!opts.length) return null;
     const cash = w.state.cash;
@@ -110,7 +107,7 @@ export class Bot {
       const cheap = [...opts].sort((a, b) => a.cost - b.cost)[0]!;
       // while saving for the star step it still buys small things (≤ 20% of it), like a person tapping what glows
       const o = star && (star.cost <= cash || cheap.cost > 0.2 * star.cost) ? star : cheap;
-      return o.pad || o.cost <= cash ? o : null;
+      return o.cost <= cash ? o : null;
     }
     const sorted = [...opts].sort((a, b) => b.value - a.value);
     const top = sorted[0]!;
@@ -122,65 +119,13 @@ export class Bot {
       if (o.cost > cash) continue;
       if (wait > 45 || (o.cost <= 0.25 * top.cost && o.value >= 0.2 * top.value)) return o;
     }
-    // a far pad is paid in at the end, not dripped into: dripped cash could not buy the cheap items meanwhile
-    if (wait > 45 && sorted.some((o) => o.cost <= 0.25 * top.cost)) return null;
-    return top.pad ? top : null;
-  }
-
-  /** Where to walk: cash first, then a pad it can pay in full, then food duties, else the pad it saves for / the grill. */
-  private target(w: World, pad: PadDef | null): Spot | null {
-    const def = w.venueDef!, v = w.state.venue!, p = w.state.player!;
-    const tableSpot = (id: string): Spot | null => {
-      const td = def.layout.tables.find((t) => t.id === id);
-      return td ? { x: td.pos.x + 0.5, y: td.pos.y - 0.4 } : null;
-    };
-    const near = (a: Spot) => Math.hypot(a.x - p.x, a.y - p.y);
-    const hint = this.profile.followHint ? w.state.hint : null;
-    const cashTables = v.tables.filter((t) => t.cash > 0).map((t) => tableSpot(t.id)).filter((s): s is Spot => !!s);
-    // with a cashier the good bot leaves tables to them unless the hint says they pile up
-    const skipCash = v.hires.cashier > 0 && hint?.kind !== 'tables';
-    // casual runs to every stack; good collects in a route: when two tables wait, guests queue, or nothing else to do
-    const queue = w.state.customers.some((c) => c.phase === 'queueing');
-    const urgentCash = this.profile.policy === 'cheapest' || cashTables.length >= 2 || queue;
-    if (cashTables.length && !skipCash && urgentCash) return cashTables.sort((a, b) => near(a) - near(b))[0]!;
-    if (pad && w.state.cash >= padCost(pad, def) - (v.padPaid[pad.id] ?? 0) - 1e-6) return { x: pad.pos.x + 0.5, y: pad.pos.y + 0.5 };
-    for (const c of w.state.customers) {
-      if (c.phase === 'waiting' && c.order && p.carry.includes(c.order) && c.table) return tableSpot(c.table);
-    }
-    const chefs = new Set(def.stations.slice(0, v.hires.chef));
-    let best: { s: Spot; score: number } | null = null;
-    for (const run of w.state.stations) {
-      const slot = def.layout.stationSlots[run.id];
-      if (!slot || (v.stationLevels[run.id] ?? 0) <= 0) continue;
-      const waiting = w.state.customers.filter((c) => (c.phase === 'waiting' || c.phase === 'ordering') && c.order === run.id).length;
-      const need = waiting - p.carry.filter((x) => x === run.id).length;
-      if (need <= 0) continue;
-      if (run.ready <= 0 && chefs.has(run.id)) continue;          // the chef cooks it; nothing to pick up yet
-      const s = { x: slot.pos.x + 0.5, y: slot.pos.y + 1.3 };
-      const score = need * 10 - near(s) + (hint?.target === run.id ? 15 : 0);
-      if (!best || score > best.score) best = { s, score };
-    }
-    if (best) return best.s;
-    if (cashTables.length && !skipCash) return cashTables.sort((a, b) => near(a) - near(b))[0]!;
-    const first = def.layout.stationSlots[def.stations[0]!];
-    return first ? { x: first.pos.x + 0.5, y: first.pos.y + 1.3 } : null;
+    return null;
   }
 
   private incomePerSec(w: World): number {
     const a = this.earned[0];
     if (!a || w.state.tick - a[0] < 60) return 1;
     return (w.state.stats.cashCollected - a[1]) / ((w.state.tick - a[0]) / balance.fixedHz);
-  }
-
-  private steer(w: World): MoveIntent {
-    const p = w.state.player!;
-    while (this.path.length) {
-      const n = this.path[0]!;
-      const d = Math.hypot(n.x - p.x, n.y - p.y);
-      if (d > (this.path.length === 1 ? 0.2 : 0.35)) return makeIntent((n.x - p.x) / d, (n.y - p.y) / d);
-      this.path.shift();
-    }
-    return NO_INTENT;
   }
 }
 
