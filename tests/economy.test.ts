@@ -46,7 +46,7 @@ test('economy: dish price = basePrice × priceMult × (1 + 0.25·Lv) × 2^milest
 });
 
 test('economy: cook time, staff speed, carry, staff upgrade cost', () => {
-  close(cookSecEff(3, 0), 3); close(cookSecEff(3, 10), 2); close(cookSecEff(3, 10, 0.1), 1.8);
+  close(cookSecEff(3), 3); close(cookSecEff(3, 0), 3 / 1.3); close(cookSecEff(3, 10), 3 / 1.8); close(cookSecEff(3, 10, 0.1), 1.5);   // owner; chef 1.3 + 0.05·lv (v1.1)
   close(staffSpeed(3.2, 0), 3.2); close(staffSpeed(3.2, 10), 5.12); close(staffSpeed(3.2, 10, 0.1), 5.632);
   eq(runnerCarry(0), 1); eq(runnerCarry(4), 5); eq(runnerCarry(9), 5); eq(runnerCarry(4, 1), 6);
   close(staffUpgradeCost(100, 4, 2), 1024); close(staffUpgradeCost(100, 1, 0), 100);

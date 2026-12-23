@@ -75,7 +75,7 @@ test('cards: passives in the agents — runner speed and carry, cook time, insta
   eq(cookTicks(sk, null, 0.2), Math.round(cookTicks(sk) * 0.8));
   // instant cook: with 100% every dish is done the tick it starts; 0 keeps the normal time
   const runs = freshStations(VENUE_1), stats = { cooked: 0, served: 0 };
-  eq(stepStation(runs[0]!, VENUE_1, 1, true, stats, null, 0, { cookSpeed: 0, instantCook: 1, rng: new Rng(3) }), true);
+  eq(stepStation(runs[0]!, VENUE_1, 1, true, stats, null, { cookSpeed: 0, instantCook: 1, rng: new Rng(3) }), true);
   // in the world: tip chance, patience and arrival rate
   const run = (p: Perks, sec: number) => {
     const w = new World(9); w.loadVenue(VENUE_1); w.state.perks = p;

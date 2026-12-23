@@ -39,11 +39,11 @@ export function demand(id: string, customers: readonly CustomerState[], run: Sta
   return waiting - run.ready - carried - (run.cooked > 0 ? 1 : 0);
 }
 
-/** Ticks per dish: cookSec / (1 + 0.05·chef cookLv) × (1 − Sharp Knives) (BALANCE §2; no chef = level 0). */
+/** Ticks per dish: cookSec / (1 + 0.3 + 0.05·chef cookLv) × (1 − Sharp Knives) (BALANCE §2; null = the owner). */
 export function cookTicks(id: string, chefCookLv: number | null = null, sharpKnives = 0): number {
   const st = stationById(id);
   const sec = st ? st.cookSec : 3;
-  return Math.max(1, ticks(cookSecEff(sec, chefCookLv ?? 0, sharpKnives)));
+  return Math.max(1, ticks(cookSecEff(sec, chefCookLv, sharpKnives)));
 }
 
 /** Card passives for cooking (T19): Sharp Knives (cook time) and Head Chef Rosa (instant cook chance, seeded). */
@@ -57,20 +57,19 @@ export interface ChefAt { cookLv: number }
 
 /**
  * True if cooking may advance this tick: the station is unlocked, an output slot is free, and someone works it —
- * the player's assist (cooks ahead of demand), or a Chef, who cooks only while there is demand (a dish already in the
- * pan is always finished).
+ * the player's assist or a Chef. Both cook ahead of demand until the output slots are full (v1.1: a Chef that waited
+ * for orders felt slower than the owner, who stocks the counter).
  */
-export function canCook(run: StationRun, def: VenueDef, level: number, assisted: boolean, chef: ChefAt | null = null,
-  demandNow = 0): boolean {
+export function canCook(run: StationRun, def: VenueDef, level: number, assisted: boolean, chef: ChefAt | null = null): boolean {
   if (level <= 0 || run.ready >= outputSlots(def, run.id)) return false;
-  if (chef) return run.cooked > 0 || demandNow > 0;
+  if (chef) return true;
   return assisted;
 }
 
 /** Advance one tick; returns true if a dish was finished and placed on an output slot. */
 export function stepStation(run: StationRun, def: VenueDef, level: number, assisted: boolean, stats: DishStats,
-  chef: ChefAt | null = null, demandNow = 0, perks: CookPerks | null = null): boolean {
-  if (!canCook(run, def, level, assisted, chef, demandNow)) return false;
+  chef: ChefAt | null = null, perks: CookPerks | null = null): boolean {
+  if (!canCook(run, def, level, assisted, chef)) return false;
   if (run.cooked === 0) {
     run.need = cookTicks(run.id, chef ? chef.cookLv : null, perks?.cookSpeed ?? 0);
     // instant cook: drawn only when the card is owned, so a game without it keeps the same streams

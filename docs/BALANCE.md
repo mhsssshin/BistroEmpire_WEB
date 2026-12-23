@@ -41,7 +41,7 @@ same prices. With Golden Stars the good bot saved ~100 s for the `$6,000` Lemona
 |---|---|---|
 | Station level cost | `baseCost × costMult × 1.15^Lv` | growth 1.15 (PRD) |
 | Dish price | `basePrice × priceMult × (1 + 0.25·Lv) × 2^m`, m = milestones reached among 10/25/50/100 | PRD |
-| Cook time | `cookSec / (1 + 0.05·chefCookLv) × (1 − sharpKnives)` | +5%/lv (tune) |
+| Cook time | owner: `cookSec × (1 − sharpKnives)`; chef: `cookSec / (1 + 0.3 + 0.05·chefCookLv) × (1 − sharpKnives)` | chefBaseSpeed 0.3, +5%/lv (tune) |
 | Staff speed | `baseSpeed × (1 + 0.06·speedLv) × (1 + quickFeet)` | tiles/s: player 4.0, runner 2.6 (T15), cashier 3.0 (tune) |
 | Runner carry | `1 + carryLv` (max 5) `+ bigTrays` | PRD 1→5 |
 | Staff upgrade cost | `baseCost × costMult × 1.6^lv` | growth 1.6 (tune) |
@@ -97,7 +97,7 @@ Staff (T11, tune; before costMult): hires chef 150 / 1,500 / 15,000 / 150,000 (t
 800 / 8,000 / 25,000 / 80,000 / 250,000 / 800,000, cashier 2,500 / 40,000 / 250,000 (first hires = pad prices, T15). Upgrades: chef cook (10 lv,
 300 × 1.6^lv, −5% cook time/lv), runner speed (10 lv, 250 × 1.6^lv, +6%/lv) and carry (4 lv, 900 × 2.5^lv, +1 dish/lv),
 cashier speed (10 lv, 400 × 1.6^lv) and clear (10 lv, 400 × 1.6^lv, settle 1.2 s ÷ (1 + 0.08·lv)). Hand-over 0.15 s per
-dish. Chefs cook only for demand. Staff-only income (`autoIncomePerSec`): cash banked by cashiers from runner-served
+dish. Chefs stock the counter ahead (cook until the station's output slots are full, like a player cooking ahead) and cook 30% faster than the owner from level 0 (`staff.chefBaseSpeed`), so a hire is felt at once. Staff-only income (`autoIncomePerSec`): cash banked by cashiers from runner-served
 tables over the last 60 sim-seconds. T15's bots tune all of these.
 Rush (T13, tune, `src/data/events.ts`): every 180 s, first at 240 s of session, 30 s. Lunch Rush: arrivals ×2, tips ×2.
 VIP Critic: 60 s window from arrival, sure tip (25% × 2), star bonus 1 (counted by T16).

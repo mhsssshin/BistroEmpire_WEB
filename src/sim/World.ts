@@ -28,7 +28,6 @@ import {
   autoIncomeAdd, autoIncomeRate, autoIncomeTick, chefStations, freshStaff, runnerCarried, spawnCashier, spawnRunner,
   staffCap, stepCashier, stepRunner, type StaffCtx, type StaffState,
 } from './systems/Staff';
-import { demand } from './systems/Stations';
 import { evaluateBottleneck, HINT_EVERY_TICKS, type Hint } from './systems/Bottleneck';
 import { freshRush, rushTipMult, spawnMult, stepRush, type RushState } from './systems/Events';
 
@@ -364,9 +363,7 @@ export class World {
     this.stepPads(p, a);
     for (const run of this.state.stations) {
       const chef = chefs.includes(run.id) ? { cookLv: v.staffLv.chef.cook } : null;
-      const carried = p.carry.filter((s) => s === run.id).length + runnerCarried(this.state.staff.runners, run.id);
-      const want = chef ? demand(run.id, this.state.customers, run, carried) : 0;
-      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, want, cook)) {
+      if (stepStation(run, def, v.stationLevels[run.id] ?? 0, run.id === assisted, this.state.dishes, chef, cook)) {
         ctx.emit({ type: 'DishCooked', station: run.id });
       }
     }

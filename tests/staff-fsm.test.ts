@@ -5,7 +5,7 @@ import { STAFF } from '../src/data/staff';
 import { NO_INTENT } from '../src/sim/input';
 import { chooseInteraction } from '../src/sim/agents/Interact';
 import { runnerCarry } from '../src/sim/economy';
-import { cookTicks } from '../src/sim/systems/Stations';
+import { cookTicks, outputSlots } from '../src/sim/systems/Stations';
 import { chefStations, planHire, planUpgrade, staffCap } from '../src/sim/systems/Staff';
 import type { SimEvent } from '../src/sim/events';
 import { World } from '../src/sim/World';
@@ -17,21 +17,27 @@ import { staffModel } from '../src/ui/staffModel';
 
 const SK = 'v1-skewers';
 
-test('chef: cooks only while there is demand, at cookSec / (1 + 0.05·cookLv); the player does not assist', () => {
-  eq(cookTicks(SK), 150); eq(cookTicks(SK, 10), 100); eq(cookTicks(SK, 4), 125);   // 2.5 s (T15)
+test('chef: stocks the counter ahead of orders (up to the output slots), at cookSec / (1.3 + 0.05·cookLv); the player does not assist', () => {
+  // 2.5 s skewers (T15): the owner 150 ticks; a chef 30% faster from level 0 (v1.1, BALANCE §2)
+  eq(cookTicks(SK), 150); eq(cookTicks(SK, 0), 115); eq(cookTicks(SK, 4), 100); eq(cookTicks(SK, 10), 83);
   const w = staffedWorld(1, { chefs: 1, runners: 0, cashiers: 0, tables: 1, stations: 1 });
-  w.state.spawner.nextIn = 1e9;                            // no customers: no demand
-  for (let t = 0; t < 600; t++) w.tick(NO_INTENT);
-  eq(w.state.dishes.cooked, 0, 'cooked without demand');
+  w.state.spawner.nextIn = 1e9;                            // no customers yet: the chef preps anyway
+  for (let t = 0; t < 115 * 2 + 1; t++) w.tick(NO_INTENT);
+  assert(w.state.dishes.cooked >= 2, `prepped ${w.state.dishes.cooked} dishes before any order`);
+  for (let t = 0; t < 60 * 30; t++) w.tick(NO_INTENT);
+  const grill = w.state.stations.find((r) => r.id === SK)!;
+  eq(grill.ready, outputSlots(VENUE_1, SK), 'stops when the output slots are full');
+  eq(w.state.dishes.cooked, outputSlots(VENUE_1, SK), 'never cooks past the slots');
   // stand the player at the grill: no cook-assist offered on a chef station
   const p = w.state.player!; p.x = 4.5; p.y = 3.3;
   const v = w.state.venue!;
   const a = chooseInteraction(p, { def: VENUE_1, tables: v.tables, stations: w.state.stations, stationLevels: v.stationLevels,
     customers: [], pads: [], cash: 0, chefs: chefStations(VENUE_1, v.hires.chef, v.stationLevels) });
-  eq(a, null, 'cook-assist on a chef station');
+  assert(a?.kind !== 'cook', 'cook-assist on a chef station');
+  eq(a?.kind, 'pickup', 'the player grabs the dishes the chef prepped');
 });
 
-test('chef: with customers the chef cooks exactly the dishes ordered (never more than demand + output slots)', () => {
+test('chef: with customers the chef never cooks more than the orders + its output slots', () => {
   const w = staffedWorld(2, { chefs: 1, runners: 1, cashiers: 1, tables: 2, stations: 1 });
   let ordered = 0;
   for (let t = 0; t < 60 * 120; t++) {
@@ -40,7 +46,8 @@ test('chef: with customers the chef cooks exactly the dishes ordered (never more
     eq(dishBalance(w), 0, `dish balance at ${t}`);
   }
   assert(w.state.dishes.served > 5, `served ${w.state.dishes.served}`);
-  assert(w.state.dishes.cooked <= ordered, `cooked ${w.state.dishes.cooked} > ordered ${ordered}`);
+  const slots = outputSlots(VENUE_1, SK);
+  assert(w.state.dishes.cooked <= ordered + slots, `cooked ${w.state.dishes.cooked} > ordered ${ordered} + ${slots}`);
 });
 
 test('runner: never carries more than the carry cap; every dish goes to a customer who ordered that station', () => {

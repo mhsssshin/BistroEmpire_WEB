@@ -55,9 +55,13 @@ export function affordableLevels(
   return { count, cost };
 }
 
-/** Cook time in seconds: `cookSec / (1 + 0.05·chefCookLv) × (1 − sharpKnives)` (BALANCE §2). */
-export function cookSecEff(cookSec: number, chefCookLv = 0, sharpKnives = 0): number {
-  return (cookSec / (1 + balance.staff.cookPerLevel * chefCookLv)) * (1 - sharpKnives);
+/**
+ * Cook time in seconds (BALANCE §2): owner `cookSec × (1 − sharpKnives)`; a Chef
+ * `cookSec / (1 + 0.3 + 0.05·cookLv) × (1 − sharpKnives)`. `chefCookLv` null = the owner cooks.
+ */
+export function cookSecEff(cookSec: number, chefCookLv: number | null = null, sharpKnives = 0): number {
+  const k = chefCookLv === null ? 1 : 1 + balance.staff.chefBaseSpeed + balance.staff.cookPerLevel * chefCookLv;
+  return (cookSec / k) * (1 - sharpKnives);
 }
 
 /** Staff move speed (tiles/s): `baseSpeed × (1 + 0.06·speedLv) × (1 + quickFeet)` (BALANCE §2). */
