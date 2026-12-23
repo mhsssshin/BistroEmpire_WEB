@@ -2,6 +2,7 @@
 // assets and the app state machine between "Engine.start" and "gameplayStart".
 import './ui/font.css';
 import { loadEnv } from './ui/envArt';
+import { loadSprites3d } from './ui/sprites3d';
 import './style.css';
 import { AdRunner } from './app/AdRunner';
 import { AdFlow, type Placement, type Reward } from './app/AdFlow';
@@ -430,7 +431,7 @@ async function boot(): Promise<void> {
   try { await Promise.race([document.fonts.load('20px "BEJua"'), new Promise((r) => setTimeout(r, 400))]); } catch { /* fallback font */ }
   // the current venue's painted art (D-008, an inlined chunk): bounded wait so the first frame is not the vector fallback
   const venueId = world.venueDef?.id;
-  if (venueId) await Promise.race([loadEnv(venueId), new Promise((r) => setTimeout(r, 1500))]);
+  if (venueId) await Promise.race([Promise.all([loadEnv(venueId), loadSprites3d()]), new Promise((r) => setTimeout(r, 1500))]);
   loader.set(85);                                          // world, renderer and every UI layer are wired up
   engine.start();                                          // rendering starts; sim runs
   sdk.loadingStop();

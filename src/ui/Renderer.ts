@@ -20,6 +20,7 @@ import { drawHintLabel, hintAnchor } from './hintArt';
 import { HOT_DISHES } from './menuArt';
 import { Camera } from './Camera';
 import { Ambience, bakeShade, drawFloorDressing } from './ambience';
+import { has3d, loadSprites3d } from './sprites3d';
 import { envVersion, loadEnv } from './envArt';
 import { atlas, spriteCustomer, spriteOwner, spriteStaff, warmJobs } from './atlas';
 import { T, drawPad, drawStaticVenue, drawStation, drawTable } from './venueArt';
@@ -122,7 +123,7 @@ export class Renderer {
       // a new venue starts a fresh atlas: the last venue's dishes, stations and tables would only hold pages (D-008)
       if (this.warmKey && !this.warmKey.startsWith(def.id + '|')) atlas.reset();
       this.warmKey = warm;
-      atlas.prewarm(warmJobs(def.palette.accent2, def.stations.map((id) => stationById(id)?.icon ?? '').filter(Boolean)));
+      if (!has3d()) atlas.prewarm(warmJobs(def.palette.accent2, def.stations.map((id) => stationById(id)?.icon ?? '').filter(Boolean)));
     }
     atlas.pump(2, () => performance.now());
     const s = this.stage.scale;
@@ -146,7 +147,7 @@ export class Renderer {
       if (chefs.includes(id)) {
         // the chef stands behind the counter: drawn just before the station so the appliance hides the body
         const cx = (slot.pos.x + 0.5) * T, cy = slot.pos.y * T + 4, busy = !!run && run.cooked > 0;
-        items.push({ sortY: slot.pos.y - 0.01, sortX: slot.pos.x, draw: (k) => spriteStaff(k, cx, cy, 'chef', 1, world.tickCount, busy) });
+        items.push({ sortY: slot.pos.y - 0.01, sortX: slot.pos.x, draw: (k) => spriteStaff(k, cx, cy, 'chef', 1, busy ? world.tickCount : 0, busy) });
       }
       items.push({ sortY: slot.pos.y, sortX: slot.pos.x, draw: (k) => {
         drawStation(k, st.icon, level, slot.pos.x, slot.pos.y, accent, milestonesReached(level, st.milestones));
@@ -219,7 +220,12 @@ export class Renderer {
       let face = cu.face;
       if (seated) {
         const td = def.layout.tables.find((t) => t.id === cu.table);
-        if (td) { const dir = td.pos.x * T + T / 2 > x ? 1 : -1; x += dir * 0.53 * T; face = dir; y = td.pos.y * T + T / 2 - 4; }
+        if (td) {
+          const tcx = td.pos.x * T + T / 2, dir = tcx > x ? 1 : -1;
+          face = dir;
+          if (has3d()) { x = tcx - dir * 0.94 * T; y = td.pos.y * T + T / 2 + 15; }   // on the rendered stool (D-009)
+          else { x += dir * 0.53 * T; y = td.pos.y * T + T / 2 - 4; }
+        }
       }
       const moving = cu.path.length > 0;
       const st = cu.order ? stationById(cu.order) : undefined;
@@ -227,7 +233,7 @@ export class Renderer {
       const frac = cu.phase === 'waiting' ? cu.patience / cu.patienceMax : null;
       items.push({
         sortY: y / T - 0.5, sortX: x / T,
-        draw: (k) => spriteCustomer(k, x, y, cu.look, face, moving ? tick + cu.id * 5 : 0, seated),
+        draw: (k) => spriteCustomer(k, x, y, cu.look + 6 * (cu.id % 2), face, moving ? tick + cu.id * 5 : 0, seated),
       });
       const cr = cu.critic;
       if (cr && !cu.sad) {
@@ -249,6 +255,7 @@ export class Renderer {
     const def = world.venueDef, v = world.state.venue;
     if (!def || !v) return;
     void loadEnv(def.id);   // painted art (D-008): no-op once loaded; the key below picks it up when it arrives
+    void loadSprites3d();   // rendered sprites (D-009): drawn per frame, so no key change needed
     const key = `${this.stage.layoutVersion}|${def.id}|${v.layoutVersion}|${this.stage.scale}|${getLocale()}|${envVersion()}`;   // sign text
     if (key === this.staticKey && this.staticCanvas) return;
     const s = this.stage.scale;

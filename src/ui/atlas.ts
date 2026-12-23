@@ -6,6 +6,7 @@
 import { drawCustomer, drawMenuIcon, drawStaff } from './agentArt';
 import { drawOwner } from './charArt';
 import { paintSprite } from './spritePaint';
+import { draw3d, footShadow, has3d } from './sprites3d';
 import PaintWorker from './spritePaint.worker?worker&inline';
 
 const PAGE = 1024;
@@ -156,7 +157,8 @@ export class SpriteAtlas {
     let sp = this.sprites.get(key);
     if (!sp && !this.disabled && s > 0) {
       sp = this.bake(key, x0, y0, w, h, paint, false) ?? undefined;
-      if (sp && this.lit) this.relight.push({ key, x0, y0, w, h, paint });
+      // rendered 3D frames (D-009) are already lit: no paint pass
+      if (sp && this.lit && !key.startsWith('3d|')) this.relight.push({ key, x0, y0, w, h, paint });
     }
     const page = sp ? this.pages[sp.page] : undefined;
     if (!sp || !page) {   // fallback: vector draw
@@ -221,6 +223,11 @@ export class SpriteAtlas {
 export const atlas = new SpriteAtlas();
 
 const FRAMES = 8;
+/** D-009: ticks per walk cycle of the rendered characters, and how many guest models the sheet has. */
+const WALK3D = 34;
+const GUESTS3D = 8;
+/** Rendered characters' size relative to their 150 world px per metre render scale (fits the 64 px tile grid). */
+const CHAR3D = 0.72;
 /** Quantize a cycle phase `t` of period `period` to one of 8 frames: returns [frame, phase at that frame]. */
 function frame(t: number, period: number): [number, number] {
   const f = Math.floor((((t % period) + period) % period) / period * FRAMES) % FRAMES;
@@ -264,12 +271,23 @@ function drawJob(c: CanvasRenderingContext2D, j: BakeJob, wx: number, wy: number
 /** Customer sprite (look × facing × seated × 8 walk frames + idle). */
 export function spriteCustomer(c: CanvasRenderingContext2D, wx: number, wy: number, look: number, face: 1 | -1,
   walkPhase: number, seated: boolean): void {
+  if (has3d()) {   // D-009: rendered Kenney characters (8 guests), mirrored for facing left
+    const pose = seated ? 'sit.0' : walkPhase > 0 ? `walk.${frame(walkPhase, WALK3D)[0]}` : 'idle.0';
+    if (!seated) footShadow(c, wx, wy, 12, 4.5);
+    if (draw3d(c, `cu${((look % GUESTS3D) + GUESTS3D) % GUESTS3D}.${pose}`, wx, wy, face < 0, CHAR3D)) return;
+  }
   drawJob(c, customerJob(look % LOOK_COUNT, face, walkPhase > 0 ? frame(walkPhase, 18)[0] : -1, seated), wx, wy);
 }
 
 /** Staff sprite (role × facing × walk frame × busy-bob frame). */
 export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number, role: Role,
   face: 1 | -1, walkPhase: number, busy: boolean): void {
+  if (has3d()) {
+    const work = busy && role !== 'runner';
+    const pose = work ? `work.${Math.floor(walkPhase / 6) % 6}` : walkPhase > 0 ? `walk.${frame(walkPhase, WALK3D)[0]}` : 'idle.0';
+    footShadow(c, wx, wy, 12, 4.5);
+    if (draw3d(c, `${role}.${pose}`, wx, wy, face < 0, CHAR3D)) return;
+  }
   const fw = walkPhase > 0 ? frame(walkPhase, 16)[0] : -1;
   const fb = busy && walkPhase > 0 ? frame(walkPhase, 6 * Math.PI)[0] : -1;
   drawJob(c, staffJob(role, face, fw, fb, busy), wx, wy);
@@ -277,11 +295,16 @@ export function spriteStaff(c: CanvasRenderingContext2D, wx: number, wy: number,
 
 /** Owner sprite (accent × facing × 8 walk frames + idle). */
 export function spriteOwner(c: CanvasRenderingContext2D, wx: number, wy: number, accent: string, face: 1 | -1, walk: number): void {
+  if (has3d()) {
+    footShadow(c, wx, wy, 13, 5);
+    if (draw3d(c, `owner.${walk > 0 ? `walk.${frame(walk, WALK3D)[0]}` : 'idle.0'}`, wx, wy, face < 0, CHAR3D * 1.08)) return;
+  }
   drawJob(c, ownerJob(accent, face, walk > 0 ? frame(walk, 20)[0] : -1), wx, wy);
 }
 
 /** Dish icon sprite at a given size factor (bubbles 1, ready dishes 0.7, carried 0.6). */
 export function spriteDish(c: CanvasRenderingContext2D, icon: string, cx: number, cy: number, size = 1): void {
+  if (draw3d(c, `dish-${icon}.still.0`, cx, cy, false, size)) return;
   drawJob(c, dishJob(icon, size), cx, cy);
 }
 

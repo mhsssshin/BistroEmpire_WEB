@@ -18,3 +18,4 @@ frames/
 *.raw.mp4
 tests/.cache/
 __pycache__/
+art-src/.render/

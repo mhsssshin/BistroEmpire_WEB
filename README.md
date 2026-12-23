@@ -102,9 +102,10 @@ Optional: `npx playwright install webkit` (E33 Safari-engine smoke) and ffmpeg/f
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
 
 ## Credits / art
-All art is original and drawn in code by this project (TypeScript Canvas 2D: `src/ui/venueArt.ts`, `venueEnv.ts`,
-`agentArt.ts`, `menuArt.ts`, `wordmark.ts`; sprites baked at runtime by `atlas.ts`). Sound is synthesized at runtime
-(Web Audio). No third-party images or audio are bundled. Font: **Jua** (© 2018 The Jua Project Authors, SIL Open Font License 1.1,
+Characters, dishes, tables and stations are rendered from **Kenney** 3D asset packs — Mini Characters, Food Kit and
+Furniture Kit by Kenney (www.kenney.nl), **CC0 1.0** (sources and License.txt in `art-src/kenney/`; rendered by
+`scripts/art/build_sprites.py` in Blender, D-009). Floors, walls and props are painted by `scripts/art/` (D-008); UI and
+fallback art are drawn in code (`src/ui/*Art.ts`). Sound is synthesized at runtime (Web Audio). Font: **Jua** (© 2018 The Jua Project Authors, SIL Open Font License 1.1,
 `art/source/Jua-OFL.txt`), subset to the game's glyphs and inlined in `src/ui/font.css` (`npm run font`).
 
 ## Lessons carried over from earlier CrazyGames games

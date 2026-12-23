@@ -4,6 +4,7 @@
 import { drawMenuIcon } from './menuArt';
 import { drawAwning, drawCounterCell, drawEdge, drawFloorTile, drawLaneTile, drawSign, drawStreetEdge, drawWall, themeOf } from './venueEnv';
 import { atlas } from './atlas';
+import { draw3d } from './sprites3d';
 import { drawPart, fillPart, hasEnv, hasPart } from './envArt';
 import { awningFinish, awningShadow, counterFinish, floorFinish, laneFinish, lightPools } from './venueFinish';
 import { t } from '../data/locales';
@@ -137,6 +138,10 @@ function drawDecor(c: CanvasRenderingContext2D, kind: DecorKind, x: number, y: n
 export function drawStation(c: CanvasRenderingContext2D, icon: string, level: number, x: number, y: number, accent: string, tier = 0): void {
   // through the sprite atlas (D-008 paint pass); one sprite per icon × locked/unlocked × tier × accent
   const on = level > 0 ? 1 : 0;
+  if (on && draw3d(c, `station-${icon}.still.0`, x * T + T / 2, y * T + 58, false, 0.82)) {   // D-009: rendered counter + dish
+    if (tier > 0) drawTierStars(c, x * T, y * T, tier);
+    return;
+  }
   atlas.draw(c, `sn|${icon}|${on}|${tier}|${accent}`, x * T, y * T, -2, -20, T + 4, 70,
     (k) => paintStation(k, icon, on, 0, 0, accent, tier));
 }
@@ -221,6 +226,11 @@ function drawStationTier(c: CanvasRenderingContext2D, px: number, py: number, ti
   c.strokeStyle = trim; c.lineWidth = 3;
   rr(c, px + 5.5, py - 2.5, T - 11, 45, 7); c.stroke();
   c.fillStyle = trim; c.fillRect(px + 4, py + 38, T - 8, 5);
+  drawTierStars(c, px, py, tier);
+}
+
+/** One star per milestone along the appliance front. */
+function drawTierStars(c: CanvasRenderingContext2D, px: number, py: number, tier: number): void {
   for (let i = 0; i < tier; i++) {
     const sx = px + T / 2 + (i - (tier - 1) / 2) * 12, sy = py + 35;
     c.beginPath();
@@ -239,6 +249,7 @@ function drawStationTier(c: CanvasRenderingContext2D, px: number, py: number, ti
  */
 export function drawTable(c: CanvasRenderingContext2D, x: number, y: number, venueId = 'street-cart'): void {
   const cx = x * T + T / 2, cy = y * T + T / 2;
+  if (draw3d(c, `table-${venueId}.still.0`, cx, cy + 16, false, 1.5)) return;   // D-009: rendered table + stools
   atlas.draw(c, `tb|${venueId}`, cx, cy, -44, -34, 88, 66, (k) => paintTable(k, venueId));
 }
 
