@@ -10,7 +10,7 @@ const SKEWERS = VENUE_1.stations[0], TACOS = VENUE_1.stations[1];
 
 test('stations: cookSec × 60 assisted ticks make exactly one dish; unassisted ticks make no progress', () => {
   const [run] = freshStations(VENUE_1);
-  const stats = { cooked: 0, served: 0 };
+  const stats = { cooked: 0, served: 0, wasted: 0 };
   const n = cookTicks(SKEWERS);
   eq(n, ticks(stationById(SKEWERS)!.cookSec));
   for (let i = 0; i < n - 1; i++) eq(stepStation(run!, VENUE_1, 1, true, stats), false);
@@ -23,7 +23,7 @@ test('stations: cookSec × 60 assisted ticks make exactly one dish; unassisted t
 
 test('stations: output slots cap the ready dishes; a locked station never cooks', () => {
   const runs = freshStations(VENUE_1);
-  const stats = { cooked: 0, served: 0 };
+  const stats = { cooked: 0, served: 0, wasted: 0 };
   for (let i = 0; i < 10000; i++) { stepStation(runs[0]!, VENUE_1, 1, true, stats); stepStation(runs[1]!, VENUE_1, 0, true, stats); }
   eq(runs[0]!.ready, outputSlots(VENUE_1, SKEWERS));
   eq(runs[1]!.ready, 0, 'locked tacos cooked');

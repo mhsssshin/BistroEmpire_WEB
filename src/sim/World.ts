@@ -21,7 +21,7 @@ import { NO_INTENT, type MoveIntent } from './input';
 import { hashState } from './hash';
 import { availablePads, drainAmount, nudgeOff, padCost, roundMoney } from './systems/Pads';
 import { freshTutorial, onTutorialEvent, skipTutorial, type TutorialState } from './systems/Tutorial';
-import { freshStations, stepStation, type DishStats, type StationRun } from './systems/Stations';
+import { freshStations, outputSlots, stepStation, type DishStats, type StationRun } from './systems/Stations';
 import { compactQueue, freshSpawner, stepSpawner, type SpawnerState } from './systems/Spawner';
 import { collectTable } from './systems/Tables';
 import {
@@ -106,7 +106,7 @@ export class World {
       cook: root.fork('cook') };
     this.state = {
       tick: 0, rng: this.rngStates(), venue: null, player: null, customers: [], spawner: freshSpawner(), stats: freshStats(),
-      stations: [], dishes: { cooked: 0, served: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
+      stations: [], dishes: { cooked: 0, served: 0, wasted: 0 }, cash: 0, lastAction: null, gems: 0, tutorial: freshTutorial(),
       staff: freshStaff(), autoIncome: new Array<number>(balance.staff.autoIncomeWindowSec).fill(0), hint: null,
       rush: freshRush(), goldenStars: 0, playBaseSec: 0, royaltyPerSec: 0, perks: { ...NO_PERKS },
       michelinLevel: 0, boostTicks: 0,
@@ -353,6 +353,17 @@ export class World {
     } else if (a?.kind === 'pickup') {
       const run = this.state.stations.find((r) => r.id === a.station);
       if (run && run.ready > 0) { run.ready--; p.carry.push(a.station); ctx.emit({ type: 'DishPickedUp', station: a.station }); }
+    } else if (a?.kind === 'swap') {
+      const run = this.state.stations.find((r) => r.id === a.station);
+      const back = this.state.stations.find((r) => r.id === a.drop);
+      const i = p.carry.indexOf(a.drop);
+      if (run && run.ready > 0 && i >= 0) {
+        p.carry.splice(i, 1);
+        if (back && back.ready < outputSlots(def, back.id)) back.ready++;
+        else this.state.dishes.wasted++;   // its station is full: the spare dish is thrown away
+        ctx.emit({ type: 'DishReturned', station: a.drop });
+        run.ready--; p.carry.push(a.station); ctx.emit({ type: 'DishPickedUp', station: a.station });
+      }
     } else if (a?.kind === 'serve') {
       const c = this.state.customers.find((x) => x.id === a.customer);
       const i = p.carry.indexOf(a.station);

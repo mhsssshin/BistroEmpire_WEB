@@ -222,7 +222,8 @@ table cash is banked immediately with the magnet effect.)
 Moving (intent) ; auto-interact each tick with the nearest interactable in radius, priority:
   1. CashStack on table -> collect (magnet arc) and clean table if no Cashier is assigned to it
   2. Pad -> drain cash at padDrainRate while standing (unlock when paid)
-  3. Station output -> pick up dish (carry stack up to playerCarryCap)
+  3. Station output -> pick up dish (carry stack up to playerCarryCap). Hands full and nobody ordered a carried dish but
+     someone waits for this station -> swap: the spare dish goes back to its own station (wasted if that output is full)
   4. Waiting customer whose order is in the carry stack -> serve
   5. Station without chef -> cook-assist (progress)
 ```

@@ -7,6 +7,7 @@ export type SimEvent =
   | { type: 'CustomerPaid'; id: number; table: string; price: number; tip: number }
   | { type: 'DishCooked'; station: string }
   | { type: 'DishPickedUp'; station: string }
+  | { type: 'DishReturned'; station: string }
   /** Player banked a table's CashStack; (x, y) = table centre in tiles, for the magnet arc. */
   | { type: 'CashCollected'; table: string; amount: number; x: number; y: number }
   /** Cash paid into a pad this tick (drain sound/particles in T14). */

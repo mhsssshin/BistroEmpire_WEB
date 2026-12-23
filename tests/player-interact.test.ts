@@ -46,6 +46,38 @@ test('interact: pickup beats serve beats cook at the counter; full hands skip pi
   eq(chooseInteraction(at(4.5, 3.3, [SKEWERS, SKEWERS, SKEWERS]), v), null, 'output full, hands full → nothing');
 });
 
+test('interact: full hands of unordered dishes swap one out for a dish a customer waits for (no lock-out)', () => {
+  const TACOS = VENUE_1.stations[1]!;
+  const v = { ...view(), stationLevels: { [SKEWERS]: 1, [TACOS]: 1 } };
+  v.stations[0]!.ready = 1;
+  const full = [TACOS, TACOS, TACOS];
+  eq(chooseInteraction(at(4.5, 3.3, full), v)?.kind, 'cook', 'nobody waiting for skewers → no swap');
+  v.customers.push(waiting(6, 3.5, 6.5, 'v1-t1'));
+  const s = chooseInteraction(at(4.5, 3.3, full), v);
+  eq(s?.kind, 'swap', 'skewers ordered, hands full of tacos nobody wants → swap');
+  eq(s?.kind === 'swap' && s.drop, TACOS);
+  v.customers.push(waiting(7, 5.5, 6.5, 'v1-t2', TACOS), waiting(8, 6.5, 6.5, 'v1-t3', TACOS), waiting(9, 7.5, 6.5, 'v1-t4', TACOS));
+  assert(chooseInteraction(at(4.5, 3.3, full), v)?.kind !== 'swap', 'every carried taco is ordered → keep them');
+});
+
+test('interact (world): a swapped-out dish goes back to its station, or is wasted when that output is full', () => {
+  const w = new World(1); w.loadVenue(VENUE_1);
+  const TACOS = VENUE_1.stations[1]!;
+  const v = w.state.venue!;
+  v.stationLevels[TACOS] = 1;
+  const sk = w.state.stations.find((r) => r.id === SKEWERS)!, ta = w.state.stations.find((r) => r.id === TACOS)!;
+  const p = w.state.player!;
+  const slot = VENUE_1.layout.stationSlots[SKEWERS]!.pos;
+  p.x = slot.x + 0.5; p.y = slot.y + 1.3; p.carry = [TACOS, TACOS, TACOS];
+  sk.ready = 1; ta.ready = 0;
+  w.state.dishes.cooked = 4;
+  w.state.customers.push({ ...waiting(99, slot.x + 0.5, slot.y + 4, 'v1-t1'), table: null } as CustomerState);
+  w.tick();
+  eq(p.carry.filter((x) => x === SKEWERS).length, 1, 'picked up the ordered skewers');
+  eq(p.carry.length, 3);
+  eq(ta.ready + w.state.dishes.wasted, 1, 'the taco went back or was wasted, never lost');
+});
+
 test('interact: serve only a customer whose order is carried; ties go to the nearest; radius is respected', () => {
   const v = view();
   v.customers.push(waiting(3, 3.5, 6.5, 'v1-t1', VENUE_1.stations[1]));
@@ -79,7 +111,7 @@ test('invariants: 5 sim-minutes of the bot — no dish or cash lost or duplicate
     for (let t = 0; t < 5 * 60 * 60; t++) {
       w.tick(firstLoopIntent(w));
       const s = w.state, ready = s.stations.reduce((a, r) => a + r.ready, 0);
-      eq(s.dishes.cooked, ready + s.player!.carry.length + s.dishes.served, `seed ${seed} tick ${t}: dishes`);
+      eq(s.dishes.cooked, ready + s.player!.carry.length + s.dishes.served + s.dishes.wasted, `seed ${seed} tick ${t}: dishes`);
       eq(s.dishes.served, s.stats.served, `seed ${seed} tick ${t}: served counters`);
       const onTables = s.venue!.tables.reduce((a, tb) => a + tb.cash, 0);
       assert(Math.abs(s.stats.cashDropped - s.stats.cashCollected - onTables) < 1e-9, `seed ${seed} tick ${t}: cash`);

@@ -22,7 +22,8 @@ export interface StationRun {
   need: number;
 }
 
-export interface DishStats { cooked: number; served: number }
+/** wasted = spare dishes thrown away by a full-hands swap whose station had no free output slot. */
+export interface DishStats { cooked: number; served: number; wasted: number }
 
 export function freshStations(def: VenueDef): StationRun[] {
   return def.stations.map((id) => ({ id, cooked: 0, ready: 0, need: 0 }));
